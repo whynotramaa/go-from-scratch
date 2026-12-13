@@ -1,5 +1,6 @@
 "use client";
 
+import { Chip } from "./Chip";
 import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
@@ -68,7 +69,7 @@ export function GlossaryDrawer({
             transition={{ type: "spring", stiffness: 380, damping: 38 }}
           >
             <div className="flex h-16 flex-none items-center justify-between border-b border-line px-8">
-              <span className="label label-bracket">Glossary</span>
+              <Chip tone="neutral" icon="book">Glossary</Chip>
               <button
                 type="button"
                 onClick={onClose}

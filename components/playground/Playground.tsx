@@ -58,8 +58,8 @@ export function Playground({
         <div className="mx-auto max-w-[1040px]">
           <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="label" style={{ color: "var(--accent-text)" }}>
-                [ Playground · Chapter {pad(chapter.number)} ]
+              <p>
+                <Chip icon="puzzle">Playground · Chapter {pad(chapter.number)}</Chip>
               </p>
               <h2 id="playground-title" className="display mt-5 text-[clamp(34px,4.2vw,52px)]">
                 Your turn
@@ -257,10 +257,12 @@ function PrimaryButton({
   return (
     <button
       type="button"
-      onClick={onClick}
-      disabled={disabled || busy}
+      onClick={() => {
+        if (!busy) onClick();
+      }}
+      disabled={disabled}
       aria-busy={busy}
-      className="inline-flex h-10 items-center gap-2.5 rounded-full bg-button pl-4 pr-4 text-[14px] font-medium text-on-button transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex h-10 items-center gap-2.5 rounded-full bg-button pl-4 pr-4 text-[14px] font-medium text-on-button transition-[opacity,transform] duration-150 enabled:hover:opacity-90 enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-3 disabled:shadow-[inset_0_0_0_1px_var(--line-strong)]"
     >
       <span className="grid h-4 w-4 place-items-center">
         {busy ? (
@@ -329,7 +331,7 @@ function Predict({ ex, code, passed }: { ex: Extract<Exercise, { kind: "predict"
                       setGuess(c);
                       setState("idle");
                     }}
-                    className="mt-1.5 accent-[var(--accent)]"
+                    className="radio mt-[3px]"
                   />
                   <span className="whitespace-pre-wrap font-mono text-[13.5px] text-ink">{c}</span>
                 </label>
@@ -463,7 +465,7 @@ function CodeExercise({
       <div className="overflow-hidden rounded-[12px] border border-line bg-code focus-within:border-line-strong">
         <div className="flex h-11 items-center gap-3 border-b border-line pl-5 pr-2">
           <span className="font-mono text-[12.5px] text-ink-2">kata.go</span>
-          {ex.race ? <span className="label text-[10px]">[ -race ]</span> : null}
+          {ex.race ? <Chip size="sm" tone="#F28C5B">-race</Chip> : null}
           <span className="ml-auto flex items-center gap-1">
             <SecondaryButton onClick={format}>
               <Icon name="format" size={14} />
@@ -637,7 +639,7 @@ function Recall({ ex, passed }: { ex: Extract<Exercise, { kind: "recall" }>; pas
                     setPick(i);
                     setChecked(false);
                   }}
-                  className="mt-1.5 accent-[var(--accent)]"
+                  className="radio mt-[3px]"
                 />
                 <span className="text-ink [&_code]:font-mono [&_code]:text-[0.88em]">
                   <InlineCode text={c} />

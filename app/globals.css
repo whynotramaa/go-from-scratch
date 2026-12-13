@@ -219,13 +219,6 @@ button {
   font-weight: 400;
 }
 
-.label-bracket::before {
-  content: "[\00a0";
-}
-.label-bracket::after {
-  content: "\00a0]";
-}
-
 .display {
   font-family: var(--font-display);
   font-weight: 300;
@@ -441,6 +434,23 @@ button {
 }
 .prose td code {
   white-space: nowrap;
+}
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.table-scroll table {
+  min-width: 480px;
+}
+@media (max-width: 639px) {
+  .prose :not(pre) > code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Wider-than-text breakout for figures and code */
@@ -710,4 +720,24 @@ button {
   .diagram-stage > svg.w-full {
     min-width: 520px;
   }
+}
+
+/* Custom radio: a thin ring, filled with the accent when chosen. */
+.radio {
+  appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+.radio:checked {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 8px var(--accent);
+}
+.radio:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

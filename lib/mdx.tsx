@@ -54,6 +54,11 @@ const components = {
     </SettleHeading>
   ),
   h3: ({ children }: { children: React.ReactNode }) => <h3 id={slugify(textOf(children))}>{children}</h3>,
+  table: (props: React.ComponentProps<"table">) => (
+    <div className="table-scroll" tabIndex={0} role="region" aria-label="Table">
+      <table {...props} />
+    </div>
+  ),
   Margin,
   Takeaway,
   Term,

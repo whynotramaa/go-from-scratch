@@ -238,7 +238,7 @@ const SCENES: Record<number, (p: Print) => void> = {
   3: (p) => {
     p.tone(circle(340, 120, 54), rad(340, 120, 54, 0.95, 0.5), "cream", 6, 0);
     sky(p, 120, 260, 0.2);
-    p.tone(rect(0, 270, W, 450), lin(0, 270, 0.05, 0, 560, 0.22), "accent", 9, 45);
+    p.tone(rect(0, 300, W, 420), lin(0, 300, 0.03, 0, 600, 0.12), "accent", 10, 45);
     const v: Pt = [240, 250];
     p.line(`M150 720L${v[0] - 6} ${v[1]}M330 720L${v[0] + 6} ${v[1]}`, "cream", 2.5);
     p.line(`M150 720C190 560 300 480 420 420M330 720C350 600 410 520 480 470`, "cream", 2);
@@ -246,7 +246,7 @@ const SCENES: Record<number, (p: Print) => void> = {
       const t = i / 11;
       const y = 700 - t * t * 430;
       const half = 100 - t * 88;
-      p.line(`M${240 - half} ${y}H${240 + half}`, "accent", 2 + (1 - t) * 3, 'opacity="0.8"');
+      p.line(`M${240 - half} ${y}H${240 + half}`, "accent", 1.5 + (1 - t) * 2.5, `opacity="${0.35 + t * 0.4}"`);
     }
     p.fill(rect(372, 330, 6, 90), "cream").fill(circle(375, 326, 9), "accent").tone(circle(375, 326, 34), rad(375, 326, 34, 0.6, 0), "accent", 5, 0);
   },
@@ -306,25 +306,36 @@ const SCENES: Record<number, (p: Print) => void> = {
   },
   // Climbers on a cliff, a rope clipped through anchors.
   8: (p) => {
-    p.tone(poly([0, 0], [300, 0], [260, 140], [320, 260], [240, 420], [290, 720], [0, 720]), lin(0, 0, 0.6, 300, 0, 0.22), "accent", 7, 60);
-    sky(p, 160, 280, 0.16);
-    const anchors: Pt[] = [[230, 380], [260, 290], [248, 200], [282, 120]];
-    p.line(`M210 470C220 430 236 400 ${anchors[0].join(" ")}S262 320 ${anchors[1].join(" ")}S240 230 ${anchors[2].join(" ")}S276 150 ${anchors[3].join(" ")}`, "cream", 2);
+    sky(p, 160, 300, 0.2);
+    const cliff = poly([0, 0], [250, 0], [232, 90], [276, 150], [250, 230], [300, 300], [262, 380], [244, 470], [300, 720], [0, 720]);
+    p.tone(cliff, lin(0, 0, 0.42, 300, 0, 0.12), "accent", 7, 60);
+    p.line("M250 0L232 90L276 150L250 230L300 300L262 380L244 470L300 720", "cream", 1.6, 'opacity="0.7"');
+    for (const [x0, y0, x1] of [[170, 160, 230], [120, 330, 220], [60, 520, 180]] as const) p.line(`M${x0} ${y0}L${x1} ${y0 - 18}`, "cream", 1.2, 'opacity="0.35"');
+    const anchors: Pt[] = [[262, 380], [292, 300], [266, 210], [262, 120]];
+    p.line(`M236 480C240 440 250 410 ${anchors[0].join(" ")}S292 330 ${anchors[1].join(" ")}S262 240 ${anchors[2].join(" ")}S256 150 ${anchors[3].join(" ")}`, "cream", 2);
     for (const [x, y] of anchors) p.outline(circle(x, y, 6), "cream", 2).fill(circle(x, y, 2.5), "cream");
     const climber = (x: number, y: number) => p.fill(circle(x, y - 22, 7), "cream").line(`M${x} ${y - 14}V${y + 6}M${x} ${y + 6}L${x - 8} ${y + 22}M${x} ${y + 6}L${x + 9} ${y + 20}M${x} ${y - 8}L${x + 12} ${y - 20}M${x} ${y - 6}L${x - 10} ${y + 2}`, "cream", 3);
-    climber(296, 112);
-    climber(212, 470);
+    climber(276, 112);
+    climber(236, 480);
   },
   // A tailor's pattern piece with adjustable marks.
   9: (p) => {
     sky(p, 240, 330, 0.18);
-    p.tone(rect(40, 60, 400, 400), lin(40, 60, 0.18, 440, 460, 0.42), "accent", 7, 30);
-    const piece = "M150 90L250 90L330 130L360 250L330 250L320 420L170 420L160 250L130 250L120 130Z";
-    p.line(piece, "cream", 2.2).line("M140 110L340 270", "cream", 1, 'stroke-dasharray="6 6" opacity="0.6"');
-    p.line("M120 130L100 130M360 250L388 250M320 420L320 444M170 420L170 444", "cream", 1.5);
-    p.line("M170 444H320", "cream", 1.5, 'stroke-dasharray="2 5"');
-    for (const [x, y] of [[100, 130], [388, 250]] as const) p.fill(circle(x, y, 5), p.accent).outline(circle(x, y, 9), "cream", 1.4);
-    p.line("M250 90C250 120 210 120 210 150", "cream", 1.5, 'stroke-dasharray="3 4"');
+    // A jacket laid flat on cloth, chalk lines for the adjustable seams.
+    p.tone(rect(30, 50, 420, 420), lin(30, 50, 0.12, 450, 470, 0.3), "accent", 7, 30);
+    const jacket = poly([200, 110], [280, 110], [360, 150], [420, 330], [388, 342], [340, 222], [338, 430], [142, 430], [140, 222], [92, 342], [60, 330], [120, 150]);
+    p.tone(jacket, lin(0, 110, 0.85, 0, 430, 0.55), "accent", 5, 45);
+    p.line("M200 110L280 110L360 150L420 330L388 342L340 222L338 430L142 430L140 222L92 342L60 330L120 150Z", "cream", 2.2);
+    p.line("M200 110L240 220L280 110M240 220V430", "cream", 1.8);
+    for (const y of [270, 320, 370]) p.fill(circle(252, y, 4.5), "cream");
+    p.line("M140 222L340 222M142 430L338 430", "cream", 1.2, 'stroke-dasharray="5 6" opacity="0.8"');
+    p.line("M120 150L90 128M360 150L392 128", "cream", 1.4, 'stroke-dasharray="3 5"');
+    // A tape measure across the bottom.
+    p.fill(poly([40, 470], [440, 452], [442, 474], [42, 492]), "cream", 0.95);
+    for (let i = 0; i <= 20; i++) {
+      const x = 50 + i * 19, y = 470 - i * 0.9;
+      p.line(`M${x} ${y}V${y + (i % 5 === 0 ? 12 : 6)}`, "#0a0a0a", 1.2, 'opacity="0.7"');
+    }
   },
   // A ramen shop: noren curtains, a lantern, a steaming bowl.
   10: (p) => {
@@ -353,13 +364,24 @@ const SCENES: Record<number, (p: Print) => void> = {
   },
   // A tool shed at golden hour: outlines on the wall, a beam of sun.
   12: (p) => {
-    p.tone(poly([300, 0], [480, 0], [480, 120], [120, 520], [20, 520]), lin(480, 0, 0.6, 60, 520, 0.08), "accent", 8, 45);
-    p.tone(rect(30, 60, 420, 360), 0.12, "accent", 10, 0);
-    for (let x = 60; x < 440; x += 40) for (let y = 90; y < 400; y += 40) p.fill(circle(x, y, 2), "cream", 0.35);
-    p.line("M100 110V330M76 110H124V150H76Z", "cream", 3);
-    p.line("M190 120L190 300L230 330L230 150Z", "cream", 2.5).line("M190 140L178 140M190 170L178 170M190 200L178 200M190 230L178 230M190 260L178 260", "cream", 1.5);
-    p.line("M300 110C330 110 340 140 320 160L320 330", "cream", 3).line("M290 100C278 120 290 150 310 150", "cream", 2.5);
-    p.line("M380 120V320M360 120H400", "cream", 3).tone(rect(366, 250, 28, 70), 0.9, "accent", 4, 0);
+    // Pegboard wall, a low sun beam, and tools hanging in their painted outlines.
+    p.tone(rect(30, 50, 420, 400), 0.1, "accent", 10, 0);
+    for (let x = 50; x < 440; x += 30) for (let y = 70; y < 440; y += 30) p.fill(circle(x, y, 2), "cream", 0.3);
+    p.tone(poly([330, 0], [480, 0], [480, 90], [130, 470], [40, 470]), lin(480, 0, 0.55, 60, 470, 0.06), "accent", 8, 45);
+    // hammer
+    p.fill(rect(84, 120, 76, 30), "cream").fill(rect(114, 150, 16, 170), "accent").outline(rect(114, 150, 16, 170), "cream", 1.4);
+    // saw
+    p.fill(poly([190, 140], [270, 150], [270, 330], [190, 360]), "cream", 0.95);
+    for (let y = 152; y < 330; y += 12) p.fill(poly([270, y], [280, y + 6], [270, y + 12]), "cream", 0.95);
+    p.fill(rect(214, 104, 34, 40), "accent").outline(rect(222, 112, 18, 22), "#0a0a0a", 3);
+    // wrench
+    p.line("M330 170L330 330", "cream", 14);
+    p.fill(circle(330, 150, 26), "cream").fill(rect(320, 116, 20, 34), mix(p.accent, "#0a0a0a", 0.1));
+    p.fill(circle(330, 344, 16), "cream").fill(circle(330, 344, 7), mix(p.accent, "#0a0a0a", 0.1));
+    // screwdriver
+    p.fill(rect(386, 130, 26, 80), "accent").line("M399 210V330", "cream", 6).line("M393 330H405", "cream", 3);
+    // workbench edge
+    p.line("M20 450H460", "cream", 2.5);
   },
   // A dojo: the wooden dummy and an ink circle.
   13: (p) => {
