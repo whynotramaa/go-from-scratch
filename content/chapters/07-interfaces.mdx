@@ -2,7 +2,7 @@
 number: 7
 title: Interfaces
 short: Interfaces
-hook: An interface in Go is a list of methods, and any type that has those methods fits it automatically. No implements keyword, no class hierarchy. It's the closest thing Go has to duck typing, except the compiler checks the duck before the program runs.
+hook: A Go interface is a list of methods, and any type that has those methods fits it automatically. There's no implements keyword and no class hierarchy. It's duck typing where the compiler checks the duck before the program runs.
 accent: "#6FA8FF"
 readTime: 30
 outcomes:
@@ -13,21 +13,19 @@ outcomes:
   - Write code against small standard interfaces like io.Reader and fmt.Stringer
 ---
 
-## A festival of masks
+## Interfaces describe behavior
 
-There's a festival where the main dance is open to anyone, with one rule: you must wear a mask that shows a sun. Nobody checks your name, your family or where you came from. If you're wearing the right mask, you can join the dance.
+A Go <Term id="interface">interface</Term> describes what a type can **do**, as a list of methods. Any type with those methods satisfies it, and never has to say so. There's no `implements` keyword and no class tree. The sketch shows the idea: entry depends on what you can do, not on who you are.
 
 <MasksSketch />
 
-A Go <Term id="interface">interface</Term> works like that dance. It describes what a type must be able to **do**, as a list of methods. Any type that has those methods can join in, and it never has to say so. There's no `implements` keyword and no family tree of classes.
+From Python this will feel like duck typing. The difference is **when** the check happens. Python finds out at run time, when you call a method that isn't there. Go finds out at compile time, so a missing method is a build error instead of a crash in production.
 
-If you've written Python, this will feel like duck typing: "if it walks like a duck and quacks like a duck, it's a duck". The difference is **when** the check happens. Python finds out at run time, when you call a method that isn't there. Go finds out at compile time, so a missing method is a build error, not a crash in production.
-
-If you've used TypeScript, Go interfaces will feel very familiar. TypeScript checks object shapes structurally, the same way. Go does it for real types and keeps the check when the program runs, which lets you ask an interface "what's actually in you?", as you'll see later.
+From TypeScript, Go interfaces will feel close to home, since TypeScript also checks shapes structurally. Go does it on real types and keeps the type information at run time, which lets you ask an interface what it's holding. More on that below.
 
 ## Satisfying an interface without saying so
 
-Let's define an interface and two types that fit it:
+An interface and two types that fit it:
 
 ```go title="main.go" run
 package main
@@ -77,32 +75,32 @@ square 4.00
 largest: square
 ```
 
-Look at `Circle` and `Square`. Neither one mentions `Shape`. They each just happen to have an `Area() float64` method and a `Name() string` method. That's enough. Go sees they have every method `Shape` asks for, so they **are** `Shape`s, and they can go into a `[]Shape` and be passed to `largest`.
+Neither `Circle` nor `Square` mentions `Shape`. Each happens to have `Area() float64` and `Name() string`, and that's enough. Go sees every method `Shape` requires, so both **are** `Shape`s, they fit in a `[]Shape`, and `largest` accepts them.
 
-`largest` doesn't know or care what kinds of shapes it gets. It only calls the two methods the interface promises. Next week someone can add a `Triangle` in a different package, and `largest` works with it without being changed or recompiled.
+`largest` doesn't know or care which shapes it gets. It only calls the two methods the interface promises. Someone can add a `Triangle` in another package next week, and `largest` works with it without being changed or recompiled.
 
-This has a lovely side effect. You can write an interface for a type **you don't own**. If a library has a type with a `Close()` method, and you write `type Closer interface { Close() error }`, that library type satisfies your interface, even though its authors have never heard of it.
+You can also write an interface for a type **you don't own**. If a library type has a `Close()` method and you write `type Closer interface { Close() error }`, the library type satisfies your interface though its authors never heard of it.
 
-If you want the compiler to confirm a type satisfies an interface, without using it anywhere yet, there's a small idiom for that:
+To have the compiler confirm a type satisfies an interface before you use it anywhere, there's an idiom:
 
 ```go
 var _ Shape = Circle{}
 ```
 
-That line makes a throwaway variable of type `Shape` and puts a `Circle` in it. If `Circle` ever loses a method, the build fails right there, with a clear message.
+That declares a throwaway `Shape` and assigns a `Circle` to it. If `Circle` ever loses a method, the build fails on that line with a clear message.
 
 <Margin lang="py">
-This is duck typing checked by the compiler. A Python `Protocol` with a type checker like mypy is the nearest thing, but in Go the check is part of the language and always on.
+This is duck typing checked by the compiler. A Python `Protocol` with mypy is the closest equivalent, except in Go the check is part of the language and always on.
 </Margin>
 
 <Takeaway>A type satisfies an interface by having its methods. No declaration needed, and the compiler checks it.</Takeaway>
 
-## What's inside an interface value
+## An interface value is a (type, value) pair
 
-To use interfaces well, you need a picture of what an interface variable holds. It's not the value itself. It's a pair of two things:
+To use interfaces well you need a picture of what an interface variable holds. It isn't the value itself. It's a pair:
 
-1. **The type**: which concrete type is stored inside (`Circle`, `*os.File`, and so on).
-2. **The value**: the actual data of that type.
+1. **The type**: which concrete type is stored (`Circle`, `*os.File`, and so on).
+2. **The value**: the data of that type.
 
 ```text
 var s Shape = Circle{R: 2}
@@ -114,13 +112,13 @@ var s Shape = Circle{R: 2}
 └────────────────────┘
 ```
 
-When you call `s.Area()`, Go looks at the type half, finds `Circle`'s `Area` method, and calls it with the value half. That's how one variable can run different code depending on what's inside.
+Calling `s.Area()` looks at the type half, finds `Circle`'s `Area` method, and calls it with the value half. That's how one variable runs different code depending on what it holds.
 
 Step through the diagram to watch the pair change as different things are stored:
 
 <InterfaceDiagram />
 
-You can see both halves with the `%T` and `%v` verbs:
+The `%T` and `%v` verbs show both halves:
 
 ```go title="main.go" run
 package main
@@ -155,15 +153,15 @@ main.Circle {2}
 *main.Square 9
 ```
 
-An empty interface variable has **both halves empty**, and only then is it equal to `nil`. Keep that sentence in mind, because it's the key to the next section.
+An empty interface variable has **both halves empty**, and only then does it equal `nil`. The next section depends on that sentence.
 
-Notice `*main.Square` too. `Square`'s method has a pointer receiver, so only `*Square` is a `Shape` (chapter 6's method sets), and we stored `&Square{...}`.
+Note `*main.Square` as well. `Square`'s method has a pointer receiver, so only `*Square` is a `Shape` (method sets, chapter 6), which is why the code stores `&Square{...}`.
 
 <Takeaway>An interface value is a (type, value) pair. It's nil only when both halves are empty.</Takeaway>
 
 ## The typed-nil trap
 
-Here's the most famous surprise in Go. It's worth understanding properly, because it usually shows up with errors, which are interfaces (chapter 8), at the worst possible time.
+This is Go's most famous surprise. It's worth understanding properly, because it usually turns up with errors, which are interfaces (chapter 8), at a bad moment.
 
 ```go title="main.go" run
 package main
@@ -194,18 +192,18 @@ false
 *main.NotFound
 ```
 
-`lookup("go")` didn't find a problem. `err` inside the function was a nil `*NotFound` pointer. And yet the caller's `err == nil` is **false**. Why?
+`lookup("go")` found no problem. `err` inside the function was a nil `*NotFound`. Yet the caller's `err == nil` is **false**.
 
-Because `lookup` returns an `error`, which is an interface. When we return `err`, Go builds an interface value from it, and the pair looks like this:
+`lookup` returns `error`, an interface. Returning `err` builds an interface value from it, and the pair looks like this:
 
 ```text
   type  │ *NotFound      ← not empty!
   value │ nil
 ```
 
-The value half is nil, but the type half says `*NotFound`. An interface is only nil when **both** halves are empty, so this one isn't. The caller thinks something went wrong.
+The value half is nil, but the type half says `*NotFound`. An interface is nil only when **both** halves are empty, so this one isn't, and the caller thinks something failed.
 
-The fix is simple: **when there's no error, return a plain `nil`**, never a typed variable that happens to be nil.
+The fix: **when there's no error, return a literal `nil`**, never a typed variable that happens to be nil.
 
 ```go
 func lookup(key string) error {
@@ -216,21 +214,21 @@ func lookup(key string) error {
 }
 ```
 
-The rule of thumb that keeps you safe: functions should return the `error` interface type, and write `return nil` directly for success. Don't declare a variable of your own error type and return it.
+The habit that keeps you out of this: functions return the `error` interface type and write `return nil` directly on success. Don't declare a variable of your own error type and return it.
 
 <Margin lang="js">
-There's no `null` versus `undefined` here, but the feeling is similar: two kinds of "nothing" that don't compare equal. In Go, it's "an empty interface" versus "an interface holding a nil pointer".
+It's not `null` versus `undefined`, but it feels similar: two kinds of "nothing" that don't compare equal. In Go it's an empty interface versus an interface holding a nil pointer.
 </Margin>
 
 <Takeaway>An interface holding a nil pointer is not nil. Return a literal nil for "no error".</Takeaway>
 
 ## any, type assertions and type switches
 
-An interface with no methods at all, `interface{}`, is satisfied by **every** type, since every type has at least zero methods. Go gives it a shorter name: `any`. A variable of type `any` can hold anything, a bit like a variable in JavaScript or Python.
+An interface with no methods, `interface{}`, is satisfied by **every** type, since every type has at least zero methods. Its short name is `any`. A variable of type `any` can hold anything, a bit like a JavaScript or Python variable.
 
-But to do something useful with what's inside, you have to get the concrete value back out. There are two tools for that.
+To do anything useful with what's inside, you have to get the concrete value back out. There are two ways.
 
-A **type assertion**, `v.(T)`, asks "is the type half `T`? If so, give me the value as a `T`". Use the two-result form, which tells you whether it worked instead of crashing:
+A **type assertion**, `v.(T)`, asks whether the type half is `T` and, if so, returns the value as a `T`. Use the two-result form, which reports failure instead of crashing:
 
 ```go title="main.go" run
 package main
@@ -279,21 +277,21 @@ something that prints as 1s
 some other type: float64
 ```
 
-The first half of `main` shows assertions. `v` holds a string, so asking for an `int` gives back the zero value `0` and `ok` is `false`. Asking for a `string` works.
+The first half of `main` uses assertions. `v` holds a string, so asking for an `int` returns the zero value `0` with `ok` false. Asking for a `string` works.
 
-The second tool is the **type switch**, the `switch x := v.(type)` form in `describe`. Each case names a type. Inside a case, `x` already has that type, so in the `int` case you can do arithmetic on it, and in the `string` case you can call `len`. The `nil` case catches an empty interface, and a case can even be another interface, like `fmt.Stringer`, which matches any type with a `String` method. `time.Second` is a `time.Duration`, which has one, so it prints as `1s`.
+The second way is the **type switch**, the `switch x := v.(type)` in `describe`. Each case names a type, and inside a case `x` already has that type, so the `int` case can do arithmetic and the `string` case can call `len`. The `nil` case catches an empty interface. A case can also be another interface, like `fmt.Stringer`, which matches any type with a `String` method. `time.Second` is a `time.Duration`, which has one, so it prints `1s`.
 
-The one-result form of an assertion, `n := v.(int)`, **panics** if the type is wrong, with a message like `interface conversion: interface {} is string, not int`. Only use it when a wrong type would be a bug in your own code.
+The single-result form, `n := v.(int)`, **panics** on the wrong type with a message like `interface conversion: interface {} is string, not int`. Use it only where a wrong type would be a bug in your own code.
 
-Use `any` sparingly. Every time you use it, you give up the compiler's help and take on the job of checking types yourself. It's right for things that truly accept anything, like `fmt.Println` or a JSON decoder. For most other code, a small interface with real methods, or a generic function (chapter 9), says more and catches more.
+Use `any` sparingly. Each use gives up the compiler's help and makes type checking your job. It's right for things that really accept anything, like `fmt.Println` or a JSON decoder. Elsewhere, a small interface with real methods, or a generic function (chapter 9), says more and catches more.
 
 <Takeaway>any holds any value. Get it back out with v.(T) and the comma-ok form, or with a type switch.</Takeaway>
 
-## Small interfaces do big work
+## Small interfaces go a long way
 
-The best interfaces in Go are tiny, often a single method. A one-method interface is easy to satisfy, so lots of types end up satisfying it, so code written against it works with all of them.
+The best Go interfaces are tiny, often one method. A one-method interface is easy to satisfy, so many types satisfy it, so code written against it works with all of them.
 
-The most important example in the standard library is <Term id="io-reader">io.Reader</Term>:
+The most important one in the standard library is <Term id="io-reader">io.Reader</Term>:
 
 ```go
 type Reader interface {
@@ -301,9 +299,9 @@ type Reader interface {
 }
 ```
 
-`Read` fills the byte slice `p` with up to `len(p)` bytes of data and says how many it wrote. When there's no more data, it returns the special error `io.EOF`. That's the whole contract.
+`Read` fills `p` with up to `len(p)` bytes and returns how many it wrote. When the data runs out it returns the sentinel error `io.EOF`. That's the entire contract.
 
-Files are Readers. Network connections are Readers. HTTP request bodies, strings, byte buffers and gzip streams are all Readers. And anything that takes a Reader works with every one of them:
+Files are Readers. So are network connections, HTTP request bodies, strings, byte buffers and gzip streams. Anything that accepts a Reader works with all of them:
 
 ```go title="main.go" run
 package main
@@ -355,13 +353,13 @@ func main() {
 QUIET WORDS
 ```
 
-`countBytes` reads four bytes at a time until it gets `io.EOF`. It would work exactly the same on a 10 GB file, because it never holds more than four bytes in memory.
+`countBytes` reads four bytes at a time until `io.EOF`. It would behave identically on a 10 GB file, because it never holds more than four bytes.
 
-`upper` is our own Reader. It wraps another Reader, and upper-cases each chunk as it passes through. Because it has a `Read` method with the right shape, it **is** an `io.Reader`, so we can hand it to `io.Copy` from the standard library, which copies from any Reader to any Writer. We wrote six lines and plugged straight into the whole `io` package.
+`upper` is our own Reader. It wraps another Reader and upper-cases each chunk on the way through. Since it has a `Read` method of the right shape it **is** an `io.Reader`, so we can pass it to `io.Copy`, which copies from any Reader to any Writer. Six lines of code, and it plugs into the whole `io` package.
 
-That's the Go style in one example: small interfaces, small types that satisfy them, and pieces that snap together.
+That's Go style in one example: small interfaces, small types that satisfy them, pieces that fit together.
 
-Other small interfaces you'll meet constantly:
+Other small interfaces you'll see constantly:
 
 | Interface | Method | Who uses it |
 | --- | --- | --- |
@@ -371,19 +369,19 @@ Other small interfaces you'll meet constantly:
 | `io.Closer` | `Close() error` | anything you need to release |
 | `sort.Interface` | `Len`, `Less`, `Swap` | the older way to sort a custom collection |
 
-Interfaces can also be built from other interfaces. `io.ReadWriter` is just `io.Reader` and `io.Writer` embedded together, so a type satisfies it by having both methods.
+Interfaces can embed other interfaces. `io.ReadWriter` is `io.Reader` and `io.Writer` together, and a type satisfies it by having both methods.
 
 <Margin lang="py">
-`io.Reader` plays the role of Python's file-like objects, which have a `.read()` method. The difference is that Go spells out the exact method signature, so "file-like" is checked by the compiler instead of being a convention.
+`io.Reader` plays the part of Python's file-like objects with a `.read()` method. Go spells out the exact signature, so "file-like" is checked by the compiler instead of being a convention.
 </Margin>
 
 <Takeaway>Keep interfaces small. One-method interfaces like io.Reader let tiny types plug into the whole standard library.</Takeaway>
 
-## Where interfaces belong
+## Define interfaces where they're used
 
-One last habit, and it's the opposite of what Java or C# would teach you. In Go, an interface usually belongs to the code that **uses** it, not the code that implements it.
+One last habit, and it's the opposite of what Java or C# teaches. In Go an interface usually belongs to the code that **uses** it, not the code that implements it.
 
-Say your package needs to save users somewhere. Don't write a big `UserRepository` interface next to your database type. Instead, in the package that needs saving, write the smallest interface that package actually calls:
+Say your package needs to save users. Don't write a big `UserRepository` interface next to your database type. In the package that does the saving, write the smallest interface it actually calls:
 
 ```go
 type userSaver interface {
@@ -391,8 +389,8 @@ type userSaver interface {
 }
 ```
 
-Your database type satisfies it without knowing. Your tests can pass a tiny fake that satisfies it too (chapter 13). And if the database type grows twenty more methods, nothing here has to change.
+Your database type satisfies it without knowing. Tests can pass a tiny fake that satisfies it too (chapter 13). And if the database type grows twenty more methods, nothing here changes.
 
-The short version, which you'll see again in chapter 19: **accept interfaces, return concrete types.** Functions take the smallest interface they need, and give back real structs so callers get every method.
+Chapter 19 repeats the short form: **accept interfaces, return concrete types.** Functions take the smallest interface they need and return real structs, so callers get every method.
 
 <Takeaway>Define interfaces where they're used, as small as the user needs. Accept interfaces, return structs.</Takeaway>
