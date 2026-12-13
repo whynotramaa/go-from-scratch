@@ -1,0 +1,14 @@
+kind: recall
+title: Who closes a channel?
+from: 10
+prompt: Which goroutine should close a channel?
+choices:
+  - Any receiver, when it's done
+  - The sender, when it has nothing more to send
+  - The garbage collector does it
+  - Whoever made it with make, always
+answer: 1
+explanation: |
+  Only the sender knows when there's nothing more to send. Closing from the receiving side risks a send on a closed channel, which panics.
+hints:
+  - Closing means "no more values". Who knows that?

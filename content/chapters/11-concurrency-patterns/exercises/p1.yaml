@@ -1,0 +1,44 @@
+kind: predict
+title: One stage, in order
+prompt: A single pipeline stage doubles each number. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func double(in <-chan int) <-chan int {
+  	out := make(chan int)
+  	go func() {
+  		defer close(out)
+  		for n := range in {
+  			out <- n * 2
+  		}
+  	}()
+  	return out
+  }
+
+  func main() {
+  	src := make(chan int, 3)
+  	src <- 1
+  	src <- 2
+  	src <- 3
+  	close(src)
+  	for v := range double(src) {
+  		fmt.Print(v, " ")
+  	}
+  	fmt.Println()
+  }
+choices:
+  - "2 4 6 "
+  - "6 4 2 "
+  - "the order changes from run to run"
+  - "2 4 6 and then a deadlock"
+answer: |
+  2 4 6 
+explanation: |
+  One goroutine handles the values one at a time, in the order the channel delivers them, so order is kept. The stage closes its output when its input runs dry, so the range in main ends.
+trap: |
+  Order is only lost when several goroutines work on the same stage. A single stage keeps it.
+hints:
+  - How many goroutines are working on the doubling?
+  - Who closes the output channel, and when?

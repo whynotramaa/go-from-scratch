@@ -1,0 +1,81 @@
+kind: fix
+title: Workers that never stop
+prompt: "`TotalLength` hands strings to two workers and adds up their lengths. It hangs. Find the missing line."
+starter: |
+  package kata
+
+  import "sync"
+
+  // TotalLength sums the lengths of words using two workers.
+  func TotalLength(words []string) int {
+  	jobs := make(chan string)
+  	lengths := make(chan int, len(words))
+
+  	var wg sync.WaitGroup
+  	for range 2 {
+  		wg.Go(func() {
+  			for w := range jobs {
+  				lengths <- len(w)
+  			}
+  		})
+  	}
+
+  	for _, w := range words {
+  		jobs <- w
+  	}
+  	wg.Wait()
+  	close(lengths)
+
+  	total := 0
+  	for n := range lengths {
+  		total += n
+  	}
+  	return total
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestTotalLength(t *testing.T) {
+  	if got := TotalLength([]string{"go", "is", "fun"}); got != 7 {
+  		t.Errorf("TotalLength = %d, want 7", got)
+  	}
+  }
+solution: |
+  package kata
+
+  import "sync"
+
+  // TotalLength sums the lengths of words using two workers.
+  func TotalLength(words []string) int {
+  	jobs := make(chan string)
+  	lengths := make(chan int, len(words))
+
+  	var wg sync.WaitGroup
+  	for range 2 {
+  		wg.Go(func() {
+  			for w := range jobs {
+  				lengths <- len(w)
+  			}
+  		})
+  	}
+
+  	for _, w := range words {
+  		jobs <- w
+  	}
+  	close(jobs)
+  	wg.Wait()
+  	close(lengths)
+
+  	total := 0
+  	for n := range lengths {
+  		total += n
+  	}
+  	return total
+  }
+explanation: |
+  The workers range over `jobs`, and a range over a channel only ends when the channel is closed. Nobody closed it, so `wg.Wait()` waited forever. The sender closes `jobs` once it's done feeding.
+hints:
+  - When does `for w := range jobs` end?
+  - Who's the sender on `jobs`?

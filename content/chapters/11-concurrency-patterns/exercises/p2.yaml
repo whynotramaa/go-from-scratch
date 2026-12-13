@@ -1,0 +1,45 @@
+kind: predict
+title: Counting a fan-in
+prompt: Two producers send into one channel. How many values arrive?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"sync"
+  )
+
+  func main() {
+  	out := make(chan string)
+  	var wg sync.WaitGroup
+  	for _, name := range []string{"left", "right"} {
+  		wg.Go(func() {
+  			for range 3 {
+  				out <- name
+  			}
+  		})
+  	}
+  	go func() {
+  		wg.Wait()
+  		close(out)
+  	}()
+  	counts := map[string]int{}
+  	for v := range out {
+  		counts[v]++
+  	}
+  	fmt.Println(counts)
+  }
+choices:
+  - "map[left:3 right:3]"
+  - "map[left:6]"
+  - "The order of keys changes from run to run"
+  - "It deadlocks"
+answer: |
+  map[left:3 right:3]
+explanation: |
+  Both producers send three values each, and the channel is closed only after both finish. The arrival order changes, but the counts don't, and `fmt` prints map keys sorted.
+trap: |
+  The interleaving of left and right is random. Counting hides the order, which is why it prints the same every time.
+hints:
+  - When is `out` closed?
+  - How does fmt order map keys when printing?

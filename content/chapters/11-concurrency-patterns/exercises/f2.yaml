@@ -1,0 +1,63 @@
+kind: fix
+title: Appending from many goroutines
+prompt: "`Lengths` returns the length of each word, in order, using an errgroup. The race detector fails it, and the order is wrong. Fix it."
+race: true
+starter: |
+  package kata
+
+  import "golang.org/x/sync/errgroup"
+
+  // Lengths returns len of each word, in the same order as words.
+  func Lengths(words []string) ([]int, error) {
+  	var out []int
+  	var g errgroup.Group
+  	for _, w := range words {
+  		g.Go(func() error {
+  			out = append(out, len(w))
+  			return nil
+  		})
+  	}
+  	err := g.Wait()
+  	return out, err
+  }
+tests: |
+  package kata
+
+  import (
+  	"slices"
+  	"testing"
+  )
+
+  func TestLengths(t *testing.T) {
+  	words := []string{"a", "bb", "ccc", "dddd", "eeeee", "ffffff", "g", "hh"}
+  	got, err := Lengths(words)
+  	if err != nil {
+  		t.Fatal(err)
+  	}
+  	if !slices.Equal(got, []int{1, 2, 3, 4, 5, 6, 1, 2}) {
+  		t.Errorf("Lengths = %v", got)
+  	}
+  }
+solution: |
+  package kata
+
+  import "golang.org/x/sync/errgroup"
+
+  // Lengths returns len of each word, in the same order as words.
+  func Lengths(words []string) ([]int, error) {
+  	out := make([]int, len(words))
+  	var g errgroup.Group
+  	for i, w := range words {
+  		g.Go(func() error {
+  			out[i] = len(w)
+  			return nil
+  		})
+  	}
+  	err := g.Wait()
+  	return out, err
+  }
+explanation: |
+  `append` reads and writes the shared slice header, so concurrent appends race and can lose values. Making the slice up front and writing each result into its own index means no two goroutines touch the same memory, and the order matches the input.
+hints:
+  - Several goroutines are changing the same slice header.
+  - If every goroutine had its own slot, would they ever collide?

@@ -1,0 +1,385 @@
+---
+number: 11
+title: Concurrency Patterns
+short: Concurrency patterns
+hook: "Goroutines and channels are the bricks. This chapter is about the buildings people make with them again and again: pipelines, worker pools, fan-out and fan-in, error groups, limits on how much runs at once, and timeouts. Learn these shapes, and most concurrent Go code starts to look familiar."
+accent: "#FFC857"
+readTime: 32
+outcomes:
+  - Build a pipeline of stages connected by channels, and shut it down cleanly
+  - Spread work across a fixed pool of workers and gather the results
+  - Run a group of tasks with errgroup and stop them all on the first error
+  - Limit how many things run at once with a semaphore
+  - Slow work down to a steady rate, and put deadlines on it
+---
+
+## A lantern factory
+
+Picture a lantern factory. Paper comes in at one end. One belt carries it to a folding station, the next to a gluing station, the next to painting. When painting is slow, the belt splits into three painting tables, and the finished lanterns merge back onto one belt at the end. If a table catches fire, the whole line stops.
+
+Every idea in this chapter is somewhere in that factory:
+
+- the belts and stations are a **pipeline**;
+- splitting one belt across three tables is **fan-out**, and merging them back is **fan-in**;
+- a fixed set of tables sharing one pile of work is a **worker pool**;
+- stopping the whole line when one table fails is an **error group**;
+- and only letting three people into the paint room at once is a **semaphore**.
+
+These aren't special features of Go. They're patterns built from goroutines, channels, `select` and `context`, the tools from chapter 10. Each one fits in a screen of code.
+
+## Pipelines
+
+A pipeline is a chain of stages. Each stage is a goroutine that receives values from an input channel, does one job, and sends results to an output channel. Each stage closes its output when its input runs dry, so the "end of work" signal flows down the line by itself.
+
+```go title="main.go" run
+package main
+
+import (
+	"context"
+	"fmt"
+)
+
+func generate(ctx context.Context, nums ...int) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for _, n := range nums {
+			select {
+			case out <- n:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out
+}
+
+func square(ctx context.Context, in <-chan int) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for n := range in {
+			select {
+			case out <- n * n:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out
+}
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	for v := range square(ctx, square(ctx, generate(ctx, 1, 2, 3))) {
+		fmt.Println(v)
+	}
+}
+```
+
+```output
+1
+16
+81
+```
+
+Read `main` from the inside out: `generate` produces 1, 2, 3. The first `square` turns them into 1, 4, 9. The second turns those into 1, 16, 81. Each stage runs in its own goroutine, so while the last stage is working on one number, the first is already producing the next.
+
+Each stage follows the same three rules, and they're worth memorising:
+
+1. **The stage owns its output channel**: it makes it, sends on it, and closes it with `defer close(out)`.
+2. **It stops when its input closes**, because `for n := range in` ends.
+3. **Every send also watches `ctx.Done()`.** If the consumer stops early (say it found what it was looking for), it cancels the context, and every stage's blocked send gives up instead of leaking a goroutine.
+
+Here's a value travelling down a three-stage line:
+
+<Flow
+  caption="A pipeline: each stage is a goroutine joined to the next by a channel. Closing flows downstream; cancellation reaches every stage through the context."
+  description="A three stage pipeline. generate sends 1, 2 and 3 on its channel. The first square stage receives each, squares it, and sends it on. The second square stage squares again. main ranges over the final channel and prints 1, 16 and 81. When generate runs out it closes its channel, each later stage's range loop ends and it closes its own output, so main's loop ends too."
+  stages={[
+    { name: "generate", note: "1, 2, 3" },
+    { name: "square", note: "1, 4, 9" },
+    { name: "square", note: "1, 16, 81" },
+    { name: "main", note: "range and print" },
+  ]}
+  steps={[
+    { at: 0, label: "send 3", state: "generate sends 3 down its channel, then runs out of numbers and closes it." },
+    { at: 1, label: "3 → 9", state: "The first square stage receives 3, sends 9, then sees the close and closes its own output." },
+    { at: 2, label: "9 → 81", state: "The second stage receives 9 and sends 81. Its input is closed now too, so it closes its output." },
+    { at: 3, label: "print 81", state: "main receives 81 and prints it. The channel is closed, so the range loop ends." },
+  ]}
+/>
+
+<Margin lang="py">
+A pipeline is like chaining Python generators, `square(square(generate(...)))`. The difference is that each Go stage runs at the same time as the others, on its own goroutine, instead of one value being pulled through the whole chain at a time.
+</Margin>
+
+<Takeaway>A pipeline stage owns and closes its output, ranges over its input, and watches ctx.Done() on every send.</Takeaway>
+
+## Worker pools: fan-out and fan-in
+
+When one stage is slow, you can run several copies of it. Several goroutines receiving from the **same** channel is **fan-out**: the channel hands each value to exactly one of them. Several goroutines sending into one channel is **fan-in**.
+
+Put them together with a fixed number of workers and you have a <Term id="worker-pool">worker pool</Term>, probably the most common concurrency pattern in real Go services:
+
+```go title="main.go" run
+package main
+
+import (
+	"fmt"
+	"strings"
+	"sync"
+)
+
+type job struct {
+	id   int
+	text string
+}
+
+type result struct {
+	id    int
+	words int
+}
+
+func main() {
+	docs := []string{"a b c", "hello world", "one", "go is fun to write", "x y"}
+
+	jobs := make(chan job)
+	results := make(chan result)
+
+	var wg sync.WaitGroup
+	for range 3 {
+		wg.Go(func() {
+			for j := range jobs {
+				results <- result{id: j.id, words: len(strings.Fields(j.text))}
+			}
+		})
+	}
+
+	go func() {
+		for i, d := range docs {
+			jobs <- job{id: i, text: d}
+		}
+		close(jobs)
+	}()
+
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+
+	counts := make([]int, len(docs))
+	for r := range results {
+		counts[r.id] = r.words
+	}
+	fmt.Println(counts)
+}
+```
+
+```output
+[3 2 1 5 2]
+```
+
+Four parts, each with one job:
+
+1. **Three workers** range over `jobs`. Whichever worker is free takes the next job. That's the fan-out.
+2. **A feeder goroutine** sends every job and then closes `jobs`, which makes each worker's `range` loop end.
+3. **A closer goroutine** waits for all the workers, then closes `results`. This is the same trick that fixed the deadlock exercise in chapter 10: the waiting happens in its own goroutine, so `main` can receive at the same time.
+4. **`main` collects** from `results`. All three workers send into it: that's the fan-in.
+
+Workers finish in an unpredictable order, so each result carries the job's `id`, and `main` puts it in the right slot. **Always assume results arrive out of order**, and plan how you'll match them back up.
+
+Why a fixed pool rather than one goroutine per job? Goroutines are cheap, so for small jobs, one per job is often fine. A pool is about protecting **something else**: a database that accepts 10 connections, an API with a rate limit, or the memory each job needs. The pool size is the limit.
+
+<Takeaway>A worker pool is N goroutines ranging over one jobs channel. Close jobs when done feeding, and close results after the workers finish.</Takeaway>
+
+## errgroup: tasks that can fail
+
+The worker pool above ignored errors. Real tasks fail, and when one does, you usually want to **stop the others** and report the first error. Doing that by hand takes a WaitGroup, a mutex for the error, and a context. The `errgroup` package wraps it all up.
+
+It lives in `golang.org/x/sync`, an official Go package kept outside the standard library. Add it with `go get golang.org/x/sync/errgroup`.
+
+```go title="main.go" run
+package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"golang.org/x/sync/errgroup"
+)
+
+func fetch(ctx context.Context, page string) (string, error) {
+	if page == "/broken" {
+		return "", fmt.Errorf("fetch %s: status 500", page)
+	}
+	select {
+	case <-time.After(30 * time.Millisecond):
+		return "ok " + page, nil
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+func main() {
+	pages := []string{"/home", "/broken", "/about"}
+	results := make([]string, len(pages))
+
+	g, ctx := errgroup.WithContext(context.Background())
+	for i, p := range pages {
+		g.Go(func() error {
+			body, err := fetch(ctx, p)
+			if err != nil {
+				return err
+			}
+			results[i] = body
+			return nil
+		})
+	}
+
+	err := g.Wait()
+	fmt.Println("error:", err)
+	fmt.Printf("%q\n", results)
+}
+```
+
+```output
+error: fetch /broken: status 500
+["" "" ""]
+```
+
+`errgroup.WithContext` gives you a group and a context. Each `g.Go` starts a task that returns an `error`. As soon as any task returns a non-nil error, the group **cancels the context**. The other two fetches were waiting in their `select`, see `ctx.Done()`, and give up early instead of finishing work nobody needs. `g.Wait()` waits for everyone and returns the **first** error.
+
+That's why every result is empty: the broken page failed straight away, and the slow ones were cancelled before they finished. Change `/broken` to `/contact`, and you'd get three `ok` results and a `nil` error.
+
+`errgroup` can also limit how many tasks run at once. Call `g.SetLimit(4)` before starting tasks, and `g.Go` will wait for a free slot. That's a worker pool with error handling in two lines.
+
+<Margin lang="js">
+`errgroup.WithContext` plus `Wait` is roughly `Promise.all`: run everything, fail fast on the first rejection. The extra part is the context, which actually stops the other tasks. A rejected `Promise.all` leaves the other promises running.
+</Margin>
+
+<Takeaway>errgroup runs tasks that return errors, cancels the shared context on the first failure, and gives you that error from Wait.</Takeaway>
+
+## Semaphores: at most N at once
+
+Sometimes you don't want a pool of long-lived workers. You just want to start one goroutine per item, but never have more than N running at once. That's a **semaphore**, and in Go the simplest one is a buffered channel used as a set of tickets:
+
+```go title="main.go" run
+package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+func main() {
+	sem := make(chan struct{}, 3)
+	var running, peak atomic.Int32
+
+	var wg sync.WaitGroup
+	for range 10 {
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			now := running.Add(1)
+			for {
+				old := peak.Load()
+				if now <= old || peak.CompareAndSwap(old, now) {
+					break
+				}
+			}
+			time.Sleep(10 * time.Millisecond)
+			running.Add(-1)
+		})
+	}
+	wg.Wait()
+	fmt.Println("most at once:", peak.Load())
+}
+```
+
+```output
+most at once: 3
+```
+
+Each goroutine must put a ticket into `sem` before it starts real work, and takes it back out when it's done. The buffer only holds three tickets, so a fourth goroutine's send blocks until someone finishes. Ten goroutines start, but at most three are ever doing the work.
+
+The `running` and `peak` counters are only there to prove the limit holds. `CompareAndSwap` updates `peak` only if no other goroutine changed it in between, which is how you safely keep a running maximum with atomics.
+
+`struct{}` is the empty struct, which takes no memory. It's the Go way to say "the value doesn't matter, only the fact that something was sent".
+
+<Takeaway>A buffered channel of size N is a semaphore: send to take a ticket, receive to give it back.</Takeaway>
+
+## Rate limiting and timeouts
+
+A semaphore limits how many things run **at once**. A rate limit controls how many start **per second**. The simplest version uses a `time.Ticker`, which delivers a value on its channel at a fixed interval:
+
+```go title="main.go" run
+package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func main() {
+	requests := []string{"a", "b", "c", "d", "e"}
+
+	tick := time.NewTicker(20 * time.Millisecond)
+	defer tick.Stop()
+
+	start := time.Now()
+	for _, r := range requests {
+		<-tick.C
+		fmt.Println("handled", r)
+	}
+	elapsed := time.Since(start)
+	fmt.Println("at least 100ms:", elapsed >= 100*time.Millisecond)
+}
+```
+
+```output
+handled a
+handled b
+handled c
+handled d
+handled e
+at least 100ms: true
+```
+
+Each request waits for the next tick, so the loop can never go faster than one request every 20 milliseconds. `defer tick.Stop()` releases the ticker when you're done.
+
+A ticker gives a perfectly even rate, which is often too strict: real limits usually allow short bursts. For that, use the **token bucket** in `golang.org/x/time/rate`. Its `Limiter` lets you say "10 per second, with bursts of up to 5", and `limiter.Wait(ctx)` blocks until you're allowed to go, or the context is cancelled. The Go runner that powers this book's playground uses a small token bucket of its own to limit runs per visitor.
+
+### Timeouts everywhere
+
+The last pattern is the simplest and the most important: **every operation that waits on something outside your program needs a deadline.** Network calls, database queries, calls to other services. Without one, a single slow dependency can pile up goroutines until your service falls over.
+
+You've seen the two tools already:
+
+- `context.WithTimeout(ctx, 2*time.Second)` for anything that accepts a context, which in Go is nearly everything that does I/O. The deadline also flows down to every call made with that context.
+- `select` with `time.After` for your own channel waits.
+
+A good habit is to set the timeout at the edge where you know the budget (an HTTP handler knows the client will wait at most 5 seconds) and pass the context down, so every inner call shares the same deadline.
+
+<Takeaway>A ticker or a token bucket controls the rate. A context deadline on every outside call keeps one slow dependency from sinking you.</Takeaway>
+
+## Choosing a pattern
+
+You now have a toolkit. Here's a rough guide to which tool fits which job:
+
+| You want to… | Reach for |
+| --- | --- |
+| Process a stream of items through several steps | a pipeline |
+| Do the same slow work on many items, with a fixed limit | a worker pool, or `errgroup` with `SetLimit` |
+| Run a few tasks and fail fast if any fails | `errgroup.WithContext` |
+| Start one goroutine per item, but cap how many run | a buffered-channel semaphore |
+| Keep a steady pace of requests | `time.Ticker` or `x/time/rate` |
+| Never wait forever | `context.WithTimeout` and `select` |
+
+And one warning: **concurrency isn't free.** Every goroutine, channel and lock is something a reader must understand and a test must cover. A plain `for` loop is often fast enough. Measure first (chapter 17), and add concurrency where it pays for itself.

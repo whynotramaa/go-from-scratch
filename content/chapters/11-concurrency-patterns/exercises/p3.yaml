@@ -1,0 +1,29 @@
+kind: predict
+title: The empty struct
+prompt: Semaphores often use `chan struct{}`. How big is the value being sent?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"unsafe"
+  )
+
+  func main() {
+  	var e struct{}
+  	var b bool
+  	fmt.Println(unsafe.Sizeof(e), unsafe.Sizeof(b))
+  }
+choices:
+  - "0 1"
+  - "1 1"
+  - "8 1"
+  - "0 0"
+answer: |
+  0 1
+explanation: |
+  The empty struct has no fields, so it takes no memory. That's why it's the usual "the value doesn't matter" type for signals and sets.
+trap: |
+  A `bool` would work too, but it costs a byte and makes readers wonder whether true and false mean different things.
+hints:
+  - How much memory do zero fields need?

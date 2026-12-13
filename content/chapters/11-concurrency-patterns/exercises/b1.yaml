@@ -1,0 +1,100 @@
+kind: build
+title: A stage that can be cancelled
+prompt: "Write the pipeline stage `Square(ctx context.Context, in <-chan int) <-chan int`. It sends the square of each input value, closes its output when `in` closes, and stops promptly (closing its output) when `ctx` is cancelled, even if nobody is reading."
+starter: |
+  package kata
+
+  import "context"
+
+  // Square squares each value from in until in closes or ctx is cancelled.
+  func Square(ctx context.Context, in <-chan int) <-chan int {
+  	out := make(chan int)
+  	close(out)
+  	return out
+  }
+tests: |
+  package kata
+
+  import (
+  	"context"
+  	"slices"
+  	"testing"
+  	"time"
+  )
+
+  func TestSquare(t *testing.T) {
+  	in := make(chan int, 3)
+  	in <- 2
+  	in <- 3
+  	in <- 4
+  	close(in)
+  	var got []int
+  	for v := range Square(context.Background(), in) {
+  		got = append(got, v)
+  	}
+  	if !slices.Equal(got, []int{4, 9, 16}) {
+  		t.Fatalf("got %v, want [4 9 16]", got)
+  	}
+  }
+
+  func TestSquareCancel(t *testing.T) {
+  	ctx, cancel := context.WithCancel(context.Background())
+  	in := make(chan int)
+  	go func() {
+  		for i := 0; ; i++ {
+  			select {
+  			case in <- i:
+  			case <-ctx.Done():
+  				return
+  			}
+  		}
+  	}()
+  	out := Square(ctx, in)
+  	<-out
+  	cancel()
+  	deadline := time.After(time.Second)
+  	for {
+  		select {
+  		case _, ok := <-out:
+  			if !ok {
+  				return
+  			}
+  		case <-deadline:
+  			t.Fatal("output not closed within 1s of cancel")
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import "context"
+
+  // Square squares each value from in until in closes or ctx is cancelled.
+  func Square(ctx context.Context, in <-chan int) <-chan int {
+  	out := make(chan int)
+  	go func() {
+  		defer close(out)
+  		for {
+  			select {
+  			case n, ok := <-in:
+  				if !ok {
+  					return
+  				}
+  				select {
+  				case out <- n * n:
+  				case <-ctx.Done():
+  					return
+  				}
+  			case <-ctx.Done():
+  				return
+  			}
+  		}
+  	}()
+  	return out
+  }
+explanation: |
+  Both the receive and the send can block, so both sit in a select with `ctx.Done()`. `defer close(out)` closes the output on every way out of the goroutine.
+hints:
+  - The stage needs its own goroutine, and it owns `out`.
+  - Which operations can block? Each one needs a way out.
+  - "`defer close(out)` covers every return path."

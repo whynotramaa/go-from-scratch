@@ -1,0 +1,14 @@
+kind: recall
+title: Finding data races
+from: 10
+prompt: Which command finds data races while your tests run?
+choices:
+  - go vet -race
+  - go test -race ./...
+  - go build -check
+  - gofmt -race
+answer: 1
+explanation: |
+  The race detector is a build mode. It watches memory accesses while the code runs, so it finds races in code your tests actually exercise.
+hints:
+  - It's a flag on the commands that run code.

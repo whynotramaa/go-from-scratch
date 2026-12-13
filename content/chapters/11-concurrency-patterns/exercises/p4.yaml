@@ -1,0 +1,37 @@
+kind: predict
+title: errgroup with no failures
+prompt: All three tasks succeed. What does main print?
+code: |
+  package main
+
+  import (
+  	"fmt"
+
+  	"golang.org/x/sync/errgroup"
+  )
+
+  func main() {
+  	var g errgroup.Group
+  	sizes := make([]int, 3)
+  	for i, w := range []string{"go", "gopher", "g"} {
+  		g.Go(func() error {
+  			sizes[i] = len(w)
+  			return nil
+  		})
+  	}
+  	err := g.Wait()
+  	fmt.Println(sizes, err)
+  }
+choices:
+  - "[2 6 1] <nil>"
+  - "[0 0 0] <nil>"
+  - "[1 2 6] <nil>"
+  - "The order changes from run to run"
+answer: |
+  [2 6 1] <nil>
+explanation: |
+  Each task writes its own slot, and `Wait` returns only after all of them finish. With no failures, the error is nil. A plain `errgroup.Group` works without a context when you don't need cancellation.
+trap: |
+  The tasks finish in any order, but writing by index puts each result in its place.
+hints:
+  - What does `Wait` return when every task returns nil?
