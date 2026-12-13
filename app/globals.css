@@ -53,6 +53,8 @@
   --header-glass: rgb(14 14 14 / 0.78);
   /* how much of the chapter accent survives when it's used as text */
   --atm: 100%;
+  --chip-ink: 72%;
+  --chip-mix: #fff;
 
   --syn-fg: #d6d6d6;
   --syn-comment: #6f7378;
@@ -91,6 +93,8 @@
   --scrim: rgb(30 26 20 / 0.28);
   --header-glass: rgb(246 244 239 / 0.82);
   --atm: 58%;
+  --chip-ink: 62%;
+  --chip-mix: #000;
 
   --syn-fg: #262626;
   --syn-comment: #8a857b;
@@ -122,6 +126,7 @@
   --accent: var(--cyan);
   --accent-ink: var(--on-accent);
   --measure: 68ch;
+  --icon-knock: var(--bg);
   --gutter: clamp(20px, 5vw, 48px);
   --section-gap: 96px;
   --header-h: 56px;
@@ -698,4 +703,11 @@ button {
 }
 .scrub:hover::-webkit-slider-thumb {
   transform: scale(1.25);
+}
+
+/* Small screens: keep diagram text legible; the stage scrolls sideways instead of shrinking it. */
+@media (max-width: 639px) {
+  .diagram-stage > svg.w-full {
+    min-width: 520px;
+  }
 }

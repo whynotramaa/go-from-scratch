@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Chip } from "@/components/Chip";
 import { chapterMetas, GO_VERSION, PARTS } from "@/lib/content";
 import { pad } from "@/lib/format";
 import { ChapterIndex, ContinueLink } from "@/components/ChapterIndex";
@@ -12,10 +13,10 @@ export default function Home() {
   return (
     <>
       <section className="frame pt-[calc(var(--header-h)+14vh)] pb-24 md:pb-32">
-        <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          <li className="label label-bracket">An interactive book</li>
-          <li className="label label-bracket">{chapters.length} chapters</li>
-          <li className="label label-bracket">{GO_VERSION.replace("go", "Go ")}</li>
+        <ul className="flex flex-wrap gap-2">
+          <li><Chip tone="#F2A541" icon="chapter">An interactive book</Chip></li>
+          <li><Chip tone="#C9A2F0" icon="layers">{chapters.length} chapters</Chip></li>
+          <li><Chip tone="#7FD1C1" icon="code">{GO_VERSION.replace("go", "Go ")}</Chip></li>
         </ul>
         <SettleHeading
           as="h1"

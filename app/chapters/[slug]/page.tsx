@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Chip } from "@/components/Chip";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { allChapters, getChapter, loadExercises, GO_VERSION } from "@/lib/content";
-import { pad } from "@/lib/format";
+import { artSrc, pad } from "@/lib/format";
 import { renderChapter } from "@/lib/mdx";
 import { SettleHeading } from "@/components/Motion";
 import { Outcomes } from "@/components/Prose";
@@ -32,6 +33,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
   const prev = chapters.find((c) => c.number === chapter.number - 1);
   const body = await renderChapter(chapter.body);
   const exercises = loadExercises(slug);
+  const plateTitle = /^## (.+)$/m.exec(chapter.body)?.[1] ?? chapter.title;
 
   // Code in exercises is highlighted on the server, like everywhere else.
   const rendered = Object.fromEntries(
@@ -51,19 +53,30 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
       <section
         className="frame relative pt-[calc(var(--header-h)+12vh)]"
       >
+        {/* The chapter's print, pinned beside the title like a plate in an archive. */}
+        <figure
+          aria-hidden
+          className="absolute right-[var(--gutter)] top-[calc(var(--header-h)+10vh)] hidden w-[190px] rotate-[2.2deg] rounded-[3px] bg-[#EFE6D2] p-[7px] pb-0 shadow-[0_18px_40px_-18px_rgba(0,0,0,.55)] xl:block 2xl:w-[230px]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={artSrc(chapter.number)} alt="" className="block aspect-[2/3] w-full rounded-[2px] object-cover object-top" />
+          <figcaption className="px-1 pb-2 pt-2 font-mono text-[9.5px] uppercase leading-[1.4] tracking-[0.12em] text-[#3a352c]">
+            Plate {pad(chapter.number)} · {plateTitle}
+          </figcaption>
+        </figure>
         <div className="mx-auto max-w-[var(--measure)]">
-          <p className="label">
-            <span style={{ color: "var(--accent-text)" }}>[ Chapter {pad(chapter.number)} ]</span>
-            <span className="ml-4">[ Part {chapter.part.id} · {chapter.part.name} ]</span>
+          <p className="flex flex-wrap gap-2">
+            <Chip icon="chapter">Chapter {pad(chapter.number)}</Chip>
+            <Chip tone="neutral" icon="layers">Part {chapter.part.id} · {chapter.part.name}</Chip>
           </p>
           <SettleHeading as="h1" className="display mt-6 text-[clamp(40px,5.4vw,72px)] text-ink">
             {chapter.title}
           </SettleHeading>
           <p className="mt-8 text-[clamp(20px,2.2vw,24px)] leading-[1.5] text-ink-2">{chapter.hook}</p>
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-            <li className="label label-bracket">{chapter.readTime} min read</li>
-            <li className="label label-bracket">{exercises.length} exercises</li>
-            <li className="label label-bracket">{GO_VERSION.replace("go", "Go ")}</li>
+          <ul className="mt-8 flex flex-wrap gap-2">
+            <li><Chip tone="neutral" icon="clock">{chapter.readTime} min read</Chip></li>
+            <li><Chip tone="neutral" icon="list">{exercises.length} exercises</Chip></li>
+            <li><Chip tone="neutral" icon="code">{GO_VERSION.replace("go", "Go ")}</Chip></li>
           </ul>
           <div className="mt-16 border-t border-line pt-8">
             <p className="label mb-5 text-[10.5px]">By the end you will be able to</p>

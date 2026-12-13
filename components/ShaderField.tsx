@@ -69,9 +69,11 @@ export function ShaderField({ accent, className = "" }: { accent: string; classN
     const uL = gl.getUniformLocation(prog, "light");
 
     const setColors = () => {
-      const light = document.documentElement.dataset.theme === "light";
+      // Follow the nearest themed ancestor, so a card pinned to dark stays dark.
+      const scope = (canvas.parentElement?.closest("[data-theme]") as HTMLElement | null) ?? document.documentElement;
+      const light = scope.dataset.theme === "light";
       gl.uniform3fv(uA, rgb(accent));
-      gl.uniform3fv(uB, rgb(getComputedStyle(document.documentElement).getPropertyValue("--raised").trim() || "#161616"));
+      gl.uniform3fv(uB, rgb(getComputedStyle(scope).getPropertyValue("--raised").trim() || "#161616"));
       gl.uniform1f(uL, light ? 1 : 0);
     };
     setColors();

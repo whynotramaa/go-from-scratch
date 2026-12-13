@@ -2,7 +2,7 @@ import { ICONS } from "./icons.generated";
 
 export type IconName = keyof typeof ICONS;
 
-/** Rune Icons (outline). Inline SVG, inherits currentColor. */
+/** Rune Icons (duotone, recoloured to follow the theme). Inline SVG, inherits currentColor. */
 export function Icon({
   name,
   size = 16,

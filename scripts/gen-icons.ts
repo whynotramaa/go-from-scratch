@@ -1,4 +1,4 @@
-// Extracts only the Rune Icons this site uses into a tiny module, so client
+// Duotone Rune Icons. Extracts only the Rune Icons this site uses into a tiny module, so client
 // bundles don't carry the whole icon set.
 import { buildSvg } from "runeicons";
 import { writeFileSync } from "node:fs";
@@ -10,17 +10,32 @@ const ICON = {
   arrowLeft: "arrows-arrow-left", arrowUpRight: "arrows-arrow-up-right",
   chevronDown: "arrows-chevron-down", chevronRight: "arrows-chevron-right",
   pass: "indicators-circle-check", fail: "indicators-circle-x", alert: "indicators-triangle-alert",
-  hint: "tools-sparkles", eye: "senses-eye", book: "documents-library", terminal: "code-terminal",
+  hint: "code-compass", eye: "senses-eye", book: "documents-library", terminal: "code-terminal",
   format: "code-braces", info: "indicators-info", menu: "layouts-menu", bookmark: "tools-bookmark",
   enter: "arrows-corner-down-right", sun: "nature-sun", moon: "nature-moon",
+  clock: "schedule-clock", list: "documents-clipboard-list", code: "code-code-xml", chapter: "documents-book-bookmark",
+  layers: "layouts-layers-2", pencil: "tools-pencil", puzzle: "other-puzzle", history: "schedule-history",
 } as const;
 
 const out: Record<string, { viewBox: string; inner: string }> = {};
+// Icons whose duotone puts the heavy tone on a large shape: swap the two tones
+// so they stay light at 13-16px.
+const SWAP = new Set(["search"]);
+
 for (const [k, id] of Object.entries(ICON)) {
-  const svg = buildSvg(id, "normal", 24);
+  const svg = buildSvg(id, "duotone", 24);
   if (!svg) throw new Error(`missing icon ${id}`);
   const viewBox = /viewBox="([^"]+)"/.exec(svg)![1];
-  const inner = svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace(/stroke-width="2"/g, 'stroke-width="1.6"').replace(/\r?\n/g, "");
+  let raw = svg;
+  if (SWAP.has(k)) raw = raw.replace(/#A4A5A6/g, "@@").replace(/#DDDDDD/g, "#A4A5A6").replace(/@@/g, "#DDDDDD");
+  const inner = raw.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace(/\r?\n/g, "")
+    // Duotone ships fixed greys. Map them onto the theme: the main tone follows
+    // currentColor, the light tone is currentColor at low opacity, and white
+    // knock-outs take the surface colour behind the icon.
+    .replace(/(fill|stroke)="#A4A5A6"/g, '$1="currentColor"')
+    .replace(/(fill|stroke)="#DDDDDD"/g, '$1="currentColor" $1-opacity="0.32"')
+    .replace(/(fill|stroke)="(?:white|#F3F3F3|#FFFFFF)"/gi, 'style="$1:var(--icon-knock)"')
+    .replace(/stroke-width="2"/g, 'stroke-width="1.8"');
   out[k] = { viewBox, inner };
 }
 writeFileSync(

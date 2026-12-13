@@ -52,6 +52,17 @@ export function Figure({
   }, [playing, count, playMs]);
 
   const interactive = !!steps && steps.length > 1;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const check = () => setScrollable(el.scrollWidth > el.clientWidth + 4);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <figure
@@ -60,7 +71,12 @@ export function Figure({
       aria-describedby={descId}
     >
       <div className="relative overflow-hidden rounded-[14px] border border-line bg-code">
-        <div className="px-4 py-8 sm:px-10 sm:py-12">{children(step, entered || !!reduced)}</div>
+        <div ref={stageRef} tabIndex={scrollable ? 0 : undefined} aria-label={scrollable ? "Diagram, scrolls sideways" : undefined} className="diagram-stage overflow-x-auto px-4 py-8 sm:px-10 sm:py-12">{children(step, entered || !!reduced)}</div>
+        {scrollable ? (
+          <p className="flex items-center gap-2 border-t border-line px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">
+            Swipe for more <span aria-hidden="true">→</span>
+          </p>
+        ) : null}
         {interactive ? (
           <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-6">
             <div className="flex items-center gap-1">

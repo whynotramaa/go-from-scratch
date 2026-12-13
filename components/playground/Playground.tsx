@@ -1,5 +1,6 @@
 "use client";
 
+import { Chip } from "../Chip";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { Exercise } from "@/lib/content";
@@ -10,6 +11,16 @@ import { Icon } from "../Icon";
 import { Editor } from "./Editor";
 
 type Rendered = Record<string, { code: React.ReactNode; solution: React.ReactNode }>;
+
+const PASS_TONE = "#5FCFB4";
+
+// Each kind of exercise gets its own chip colour and icon.
+const KIND = {
+  predict: { name: "Predict", tone: "#6FA8FF", icon: "eye" },
+  fix: { name: "Fix", tone: "#F28C5B", icon: "pencil" },
+  build: { name: "Build", tone: "#9BCB8F", icon: "puzzle" },
+  recall: { name: "Recall", tone: "#C9A2F0", icon: "history" },
+} as const;
 
 const GROUPS = [
   { kind: "predict", title: "Predict", blurb: "Read the code. Commit to an exact output. Then run it." },
@@ -54,11 +65,9 @@ export function Playground({
                 Your turn
               </h2>
             </div>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2">
-              <li className="label label-bracket">{goVersion.replace("go", "Go ")}</li>
-              <li className="label label-bracket" aria-live="polite">
-                {mounted ? passed : 0}/{exercises.length} passed
-              </li>
+            <ul className="flex flex-wrap gap-2">
+              <li><Chip tone="neutral" icon="code">{goVersion.replace("go", "Go ")}</Chip></li>
+              <li aria-live="polite"><Chip tone={PASS_TONE} icon="pass">{mounted ? passed : 0}/{exercises.length} passed</Chip></li>
             </ul>
           </div>
 
@@ -116,9 +125,9 @@ function ExerciseCard({
   return (
     <article className="grid gap-6 md:grid-cols-[120px_1fr] md:gap-8" aria-labelledby={`${ex.id}-title`}>
       <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-4">
-        <span className="label text-[10.5px]">
-          [ {ex.kind} {index + 1} ]
-        </span>
+        <Chip size="sm" tone={KIND[ex.kind].tone} icon={KIND[ex.kind].icon}>
+          {KIND[ex.kind].name} {index + 1}
+        </Chip>
         <StatusPill passed={passed} />
       </div>
       <div className="min-w-0">
@@ -166,9 +175,9 @@ function StatusPill({ passed }: { passed: boolean }) {
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", stiffness: 500, damping: 25 }}
-          className="label inline-flex items-center gap-1.5 text-[10.5px] text-cyan"
+          className="inline-flex"
         >
-          <Icon name="pass" size={14} /> Passed
+          <Chip size="sm" tone={PASS_TONE} icon="pass">Passed</Chip>
         </motion.span>
       ) : null}
     </AnimatePresence>
@@ -208,10 +217,11 @@ function Hints({ hints }: { hints: string[] }) {
         <button
           type="button"
           onClick={() => setShown((s) => s + 1)}
-          className="label mt-3 inline-flex items-center gap-2 text-[10.5px] transition-colors hover:text-ink"
+          className="mt-3 inline-flex rounded-[9px] transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98]"
         >
-          <Icon name="hint" size={13} />
-          {shown === 0 ? "Need a hint?" : `Another hint (${shown + 1} of ${hints.length})`}
+          <Chip size="sm" tone="#F2C14E" icon="hint">
+            {shown === 0 ? "Need a hint?" : `Another hint (${shown + 1} of ${hints.length})`}
+          </Chip>
         </button>
       ) : null}
     </div>

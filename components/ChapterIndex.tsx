@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ChapterMeta } from "@/lib/content";
-import { pad } from "@/lib/format";
+import { artSrc, pad } from "@/lib/format";
 import { passedIn, useProgress } from "@/lib/progress";
+import { Chip } from "./Chip";
 import { Icon } from "./Icon";
 import { ShaderField } from "./ShaderField";
-
-// Staggered heights, like panels pinned at slightly different levels on a wall.
-const OFFSETS = [0, 36, 12, 52, 20, 64, 8, 44, 28, 0, 56, 16, 40, 4, 60, 24, 48, 12, 32];
 
 export function ChapterIndex({
   chapters,
@@ -37,7 +35,7 @@ export function ChapterIndex({
     <>
       {/* Desktop: a wall of tall panels, one opens at a time */}
       <div
-        className="hidden h-[640px] items-start gap-[6px] lg:flex"
+        className="hidden h-[640px] items-stretch gap-2 lg:flex"
         onMouseLeave={() => setActive(null)}
         role="list"
         aria-label="Chapters"
@@ -58,59 +56,28 @@ export function ChapterIndex({
               onKeyDown={(e) => onKeyDown(e, i)}
               tabIndex={open ? 0 : -1}
               aria-label={`Chapter ${c.number}: ${c.title}. ${c.hook}`}
-              className="group relative block overflow-hidden rounded-[10px] outline-offset-4 transition-[flex-grow,transform,filter] duration-500 ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-1"
+              data-theme="dark"
+              className="group relative block overflow-hidden rounded-[12px] outline-offset-4 transition-[flex-grow,transform,filter] duration-500 ease-[cubic-bezier(.22,1,.36,1)]"
               style={{
                 flexGrow: open ? 14 : 1,
                 flexBasis: 0,
                 minWidth: 30,
-                height: `calc(100% - ${OFFSETS[i % OFFSETS.length]}px)`,
-                marginTop: OFFSETS[i % OFFSETS.length] / 2,
+                height: "100%",
               }}
             >
-              <div
-                aria-hidden
-                className="absolute inset-0 border transition-[background-color,border-color] duration-500"
-                style={{
-                  borderRadius: 10,
-                  borderColor: open ? `color-mix(in srgb, ${c.accent} 40%, transparent)` : "var(--line)",
-                  background: open ? `color-mix(in srgb, ${c.accent} 9%, var(--raised))` : "var(--raised)",
-                }}
-              />
-              {open ? (
-                <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[10px] [animation:fade-in_700ms_ease-out_both]">
-                  <ShaderField accent={c.accent} />
-                </div>
-              ) : null}
+              <Print n={c.number} accent={c.accent} open={open} shader />
+              {/* collapsed: a book spine, number and title set vertically */}
               <span
                 aria-hidden
-                className="absolute inset-x-0 top-0 h-[2px] transition-opacity duration-500"
-                style={{ background: c.accent, opacity: open ? 1 : 0.55 }}
-              />
-              {/* open: the number set large */}
-              <span
-                aria-hidden
-                className="display absolute left-7 top-6 text-[104px] leading-none transition-[opacity,transform] duration-500"
-                style={{
-                  color: `color-mix(in oklab, ${c.accent} var(--atm), #000)`,
-                  opacity: open ? 1 : 0,
-                  transform: open ? "none" : "translateY(-8px)",
-                  transitionDelay: open ? "80ms" : "0ms",
-                }}
-              >
-                {pad(c.number)}
-              </span>
-              {/* collapsed: the number, set vertically */}
-              <span
-                aria-hidden
-                className="label absolute bottom-4 left-1/2 -translate-x-1/2 text-[11px] transition-opacity duration-300"
+                className="absolute bottom-5 left-1/2 flex items-center gap-3 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.14em] transition-opacity duration-300"
                 style={{
                   writingMode: "vertical-rl",
                   transform: "translateX(-50%) rotate(180deg)",
-                  color: "var(--color-ink-3)",
                   opacity: open ? 0 : 1,
                 }}
               >
-                {pad(c.number)}
+                <span style={{ color: c.accent }}>{pad(c.number)}</span>
+                <span className="text-white/75 transition-colors group-hover:text-white">{c.short}</span>
               </span>
               {/* open: the card */}
               <div
@@ -123,12 +90,7 @@ export function ChapterIndex({
                   minWidth: 380,
                 }}
               >
-                <span
-                  className="label inline-block rounded-[4px] border px-2 py-1 text-[10.5px]"
-                  style={{ borderColor: c.accent, color: `color-mix(in oklab, ${c.accent} var(--atm), #000)` }}
-                >
-                  Chapter {pad(c.number)}
-                </span>
+                <Chip size="sm" tone={c.accent} icon="chapter">Chapter {pad(c.number)}</Chip>
                 <h3 className="display mt-4 text-[32px] leading-[1.05] text-ink">{c.title}</h3>
                 <p className="mt-3 max-w-[36ch] text-[15.5px] leading-[1.6] text-ink-2">{c.hook}</p>
                 <div className="mt-6 flex items-center gap-4">
@@ -156,29 +118,12 @@ export function ChapterIndex({
               key={c.slug}
               href={`/chapters/${c.slug}`}
               role="listitem"
+              data-theme="dark"
               className="relative block aspect-[9/13] w-[72vw] max-w-[320px] flex-none snap-start overflow-hidden rounded-[10px]"
             >
-                <>
-                  <div
-                    aria-hidden
-                    className="absolute inset-0 rounded-[10px] border"
-                    style={{
-                      borderColor: `color-mix(in srgb, ${c.accent} 28%, transparent)`,
-                      background: `color-mix(in srgb, ${c.accent} 7%, var(--raised))`,
-                    }}
-                  />
-                  <span aria-hidden className="display absolute left-5 top-4 text-[80px] leading-none" style={{ color: `color-mix(in oklab, ${c.accent} var(--atm), #000)` }}>
-                    {pad(c.number)}
-                  </span>
-                </>
-              <span aria-hidden className="absolute inset-x-0 top-0 h-[2px]" style={{ background: c.accent }} />
+              <Print n={c.number} accent={c.accent} open />
               <div className="absolute inset-x-0 bottom-0 p-5">
-                <span
-                  className="label inline-block rounded-[4px] border px-2 py-1 text-[10px]"
-                  style={{ borderColor: c.accent, color: `color-mix(in oklab, ${c.accent} var(--atm), #000)` }}
-                >
-                  Chapter {pad(c.number)}
-                </span>
+                <Chip size="sm" tone={c.accent} icon="chapter">Chapter {pad(c.number)}</Chip>
                 <h3 className="display mt-3 text-[26px] text-ink">{c.title}</h3>
                 <p className="mt-2 line-clamp-3 text-[14.5px] leading-[1.55] text-ink-2">{c.hook}</p>
                 <div className="mt-4 flex items-center gap-3">
@@ -193,6 +138,38 @@ export function ChapterIndex({
         })}
       </div>
     </>
+  );
+}
+
+/**
+ * A chapter's print: the art fills the panel, dimmed while collapsed, with a
+ * scrim at the bottom so the card's text always sits on calm, dark paper.
+ */
+function Print({ n, accent, open, shader = false }: { n: number; accent: string; open: boolean; shader?: boolean }) {
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[10px] bg-[#0b0b0b]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={artSrc(n)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover object-top transition-[filter,transform] duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
+        style={{ filter: open ? "none" : "brightness(.7) saturate(.85)", transform: open ? "scale(1)" : "scale(1.04)" }}
+      />
+      {shader && open ? (
+        <div className="absolute inset-0 opacity-30 mix-blend-screen [animation:fade-in_900ms_ease-out_both]">
+          <ShaderField accent={accent} />
+        </div>
+      ) : null}
+      <div
+        className="absolute inset-0 transition-opacity duration-500"
+        style={{
+          opacity: 1,
+          background: open ? "linear-gradient(to top, #0b0b0b 0%, rgba(11,11,11,.92) 34%, rgba(11,11,11,0) 62%)" : "linear-gradient(to top, rgba(11,11,11,.96) 0%, rgba(11,11,11,.9) 38%, rgba(11,11,11,0) 58%)",
+        }}
+      />
+    </div>
   );
 }
 
