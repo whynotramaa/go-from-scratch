@@ -48,7 +48,7 @@ Concurrency creates a problem. Say the collector has finished with object A (bla
 One more mechanism. If your program allocates faster than the collector can mark, the runtime makes the allocating goroutine help. This is **mark assist**: a goroutine that wants memory pays for it with some marking work. It's the GC applying back-pressure, and it appears in profiles as time in `runtime.gcAssistAlloc`.
 
 <Margin lang="java">
-The JVM offers several collectors and dozens of flags. Go has one collector and essentially two knobs. It doesn't move or compact objects, which keeps pointers stable and cgo simple, at the cost of some fragmentation.
+The JVM offers several collectors and dozens of flags. Go has one collector and two knobs. It doesn't move or compact objects, which keeps pointers stable and cgo simple, at the cost of some fragmentation.
 </Margin>
 
 <Takeaway>The GC marks everything reachable from stacks and globals, concurrently, using three colours. Write barriers keep it correct while your code changes pointers. What's left white is freed.</Takeaway>

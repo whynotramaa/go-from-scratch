@@ -212,7 +212,7 @@ status 500
   ]}
 />
 
-Order matters. `recoverer` sits outside `requireKey`, so a panic in the auth code is still caught. `logging` is outermost, so it sees every request, rejected ones included. When adding a middleware, decide which layer it belongs in.
+The layer order is deliberate. `recoverer` sits outside `requireKey`, so a panic in the auth code is still caught. `logging` is outermost, so it sees every request, rejected ones included. When adding a middleware, decide which layer it belongs in.
 
 `net/http`'s server recovers handler panics itself, so one bad request never kills the process. Your own recoverer is still worth having because it returns a clean 500 and logs the details your way.
 

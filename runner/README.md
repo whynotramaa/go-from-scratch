@@ -77,7 +77,7 @@ one run poison another's build, so each run copies the image's cache into its
 own tmpfs. That costs a few hundred milliseconds. A typical test run finishes
 in under a second.
 
-## Threat model, honestly
+## Threat model
 
 Containers share the host kernel. This setup stops network access, fork bombs,
 disk filling, memory exhaustion and runaway CPU. It does not defend against a
