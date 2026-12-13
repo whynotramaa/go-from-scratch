@@ -101,7 +101,7 @@ When two patterns could match, the **more specific** one wins, so `GET /users/me
 `mux.HandleFunc("GET /users/{id}", h)` is Express's `app.get("/users/:id", h)`, and `r.PathValue("id")` is `req.params.id`. There's no `res.json()`, but you'll write a three-line helper for that in a moment.
 </Margin>
 
-<Takeaway>A handler is func(w, r). ServeMux patterns take a method and wildcards, like "GET /users/{id}", read with r.PathValue.</Takeaway>
+<Takeaway>A handler is func(w, r). ServeMux patterns take a method and wildcards, like "GET /users/&#123;id&#125;", read with r.PathValue.</Takeaway>
 
 ## Middleware
 
