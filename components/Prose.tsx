@@ -16,7 +16,8 @@ const BRAIN = {
 export function Margin({ lang = "both", children }: { lang?: keyof typeof BRAIN; children: React.ReactNode }) {
   return (
     <aside
-      className="margin-note my-8 border-l border-[var(--accent)] pl-5 text-[15px] leading-[1.6] text-ink-2 2xl:float-right 2xl:clear-right 2xl:my-0 2xl:mr-[-312px] 2xl:w-[240px] 2xl:border-l-0 2xl:pl-0 2xl:text-[14px] [&_code]:text-[0.9em] [&_p+p]:mt-3"
+      className="margin-note my-8 rounded-[14px] px-5 py-4 text-[15px] leading-[1.6] text-ink-2 2xl:float-right 2xl:clear-right 2xl:my-0 2xl:mr-[-328px] 2xl:w-[264px] 2xl:text-[14px] [&_code]:text-[0.9em] [&_p+p]:mt-3"
+      style={{ background: "color-mix(in srgb, var(--accent) 7%, transparent)" }}
     >
       <Chip size="sm" icon="code" className="mb-3">
         {BRAIN[lang]}
@@ -29,7 +30,7 @@ export function Margin({ lang = "both", children }: { lang?: keyof typeof BRAIN;
 /** One-line takeaway that closes a section, set in a highlighter mark. */
 export function Takeaway({ children }: { children: React.ReactNode }) {
   return (
-    <p className="!mt-14 text-[clamp(20px,2.1vw,24px)] leading-[1.55] !text-ink">
+    <p className="!mt-14 text-[clamp(18.5px,2.1vw,24px)] leading-[1.55] !text-ink">
       <Mark>{children}</Mark>
     </p>
   );

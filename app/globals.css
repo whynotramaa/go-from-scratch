@@ -156,10 +156,56 @@ body {
   overflow-x: clip;
 }
 
+@media (max-width: 639px) {
+  body {
+    font-size: 16.5px;
+    line-height: 1.68;
+  }
+}
+
 @media (min-width: 1200px) {
   body {
     font-size: 19px;
   }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--fg) 16%, transparent) transparent;
+}
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--fg) 16%, transparent);
+  border-radius: 4px;
+}
+
+/* Sideways scrollers hide the bar; [data-cue] fades the edge that has more. */
+.code pre,
+.table-scroll,
+.diagram-stage,
+.x-scroll {
+  scrollbar-width: none;
+}
+.code pre::-webkit-scrollbar,
+.table-scroll::-webkit-scrollbar,
+.diagram-stage::-webkit-scrollbar,
+.x-scroll::-webkit-scrollbar {
+  display: none;
+}
+[data-cue="right"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+[data-cue="left"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+}
+[data-cue="both"] {
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
 }
 
 ::selection {
@@ -274,25 +320,6 @@ button {
 .ruled {
   position: relative;
 }
-@media (min-width: 900px) {
-  .ruled::before,
-  .ruled::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background-image: linear-gradient(to bottom, var(--line-strong) 40%, transparent 40%);
-    background-size: 1px 6px;
-    pointer-events: none;
-  }
-  .ruled::before {
-    left: calc(50% - var(--measure) / 2 - 56px);
-  }
-  .ruled::after {
-    left: calc(50% + var(--measure) / 2 + 56px);
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* Prose                                                               */
@@ -406,8 +433,9 @@ button {
 }
 
 .prose blockquote {
-  border-left: 1px solid var(--accent);
-  padding-left: 24px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
   color: var(--color-ink-2);
 }
 
@@ -447,6 +475,9 @@ button {
   min-width: 480px;
 }
 @media (max-width: 639px) {
+  .code {
+    font-size: 13px;
+  }
   .prose :not(pre) > code {
     white-space: normal;
     overflow-wrap: anywhere;
@@ -488,8 +519,6 @@ button {
   -moz-tab-size: 4;
   background: transparent !important;
   counter-reset: line;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
 }
 
 .code pre code {
@@ -654,14 +683,6 @@ button {
   }
 }
 
-@keyframes pulse-line {
-  0% {
-    box-shadow: 0 0 0 0 var(--accent);
-  }
-  100% {
-    box-shadow: 0 0 18px 2px transparent;
-  }
-}
 
 @keyframes fade-in {
   from {

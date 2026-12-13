@@ -164,7 +164,7 @@ export function Trace({
   return (
     <Figure caption={caption} description={description} steps={rows.map((r) => ({ label: r.label, state: r.state }))} wide={false}>
       {(i) => (
-        <div className="overflow-x-auto">
+        <div className="x-scroll overflow-x-auto">
           <table className="w-full font-mono text-[13px]">
             <thead>
               <tr>

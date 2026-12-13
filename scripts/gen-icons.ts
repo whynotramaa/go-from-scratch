@@ -18,24 +18,24 @@ const ICON = {
 } as const;
 
 const out: Record<string, { viewBox: string; inner: string }> = {};
-// Icons whose duotone puts the heavy tone on a large shape: swap the two tones
-// so they stay light at 13-16px.
-const SWAP = new Set(["search"]);
 
 for (const [k, id] of Object.entries(ICON)) {
   const svg = buildSvg(id, "duotone", 24);
   if (!svg) throw new Error(`missing icon ${id}`);
   const viewBox = /viewBox="([^"]+)"/.exec(svg)![1];
   let raw = svg;
-  if (SWAP.has(k)) raw = raw.replace(/#A4A5A6/g, "@@").replace(/#DDDDDD/g, "#A4A5A6").replace(/@@/g, "#DDDDDD");
-  const inner = raw.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace(/\r?\n/g, "")
+  let inner = raw.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace(/\r?\n/g, "")
     // Duotone ships fixed greys. Map them onto the theme: the main tone follows
     // currentColor, the light tone is currentColor at low opacity, and white
     // knock-outs take the surface colour behind the icon.
     .replace(/(fill|stroke)="#A4A5A6"/g, '$1="currentColor"')
     .replace(/(fill|stroke)="#DDDDDD"/g, '$1="currentColor" $1-opacity="0.32"')
     .replace(/(fill|stroke)="(?:white|#F3F3F3|#FFFFFF)"/gi, 'style="$1:var(--icon-knock)"')
-    .replace(/stroke-width="2"/g, 'stroke-width="1.8"');
+    .replace(/stroke-width="2"/g, 'stroke-width="1.8"')
+    // Mask shapes must stay white, or the icon vanishes on dark surfaces.
+    .replace(/<mask[\s\S]*?<\/mask>/g, (m) => m.replace(/style="fill:var\(--icon-knock\)"/g, 'fill="white"'));
+  // A solid lens reads as a blob at 16px: give it a rim and a lighter fill.
+  if (k === "search") inner = inner.replace(' stroke-opacity="0.32"', "").replace(/fill="currentColor"( fill-opacity="[\d.]+")?/, 'fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8"');
   out[k] = { viewBox, inner };
 }
 writeFileSync(

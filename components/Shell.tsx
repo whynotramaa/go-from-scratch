@@ -6,6 +6,7 @@ import type { ChapterMeta, GlossaryEntry } from "@/lib/content";
 import { Header } from "./Header";
 import { CommandPalette } from "./CommandPalette";
 import { GlossaryDrawer } from "./GlossaryDrawer";
+import { ScrollCue } from "./ScrollCue";
 
 type Ctx = {
   chapters: ChapterMeta[];
@@ -69,6 +70,7 @@ export function Shell({
     <BookContext.Provider value={value}>
       <div style={{ ["--accent" as string]: current?.accent ?? "var(--color-cyan)" }}>
         <Header />
+        <ScrollCue />
         <main id="main">{children}</main>
         <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
         <GlossaryDrawer

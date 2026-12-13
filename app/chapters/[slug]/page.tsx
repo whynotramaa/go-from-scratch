@@ -72,7 +72,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
           <SettleHeading as="h1" className="display mt-6 text-[clamp(40px,5.4vw,72px)] text-ink">
             {chapter.title}
           </SettleHeading>
-          <p className="mt-8 text-[clamp(20px,2.2vw,24px)] leading-[1.5] text-ink-2">{chapter.hook}</p>
+          <p className="mt-8 text-[clamp(18px,2.2vw,24px)] leading-[1.5] text-ink-2">{chapter.hook}</p>
           <ul className="mt-8 flex flex-wrap gap-2">
             <li><Chip tone="neutral" icon="clock">{chapter.readTime} min read</Chip></li>
             <li><Chip tone="neutral" icon="list">{exercises.length} exercises</Chip></li>
@@ -104,9 +104,9 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
       ) : null}
 
       {/* Next / previous */}
-      <nav aria-label="Chapter navigation" className="frame mt-[var(--section-gap)] grid gap-px overflow-hidden border-y border-line md:grid-cols-2">
+      <nav aria-label="Chapter navigation" className="frame mt-[var(--section-gap)] grid gap-3 md:grid-cols-2">
         {prev ? (
-          <Link href={`/chapters/${prev.slug}`} className="group py-10 md:pr-10">
+          <Link href={`/chapters/${prev.slug}`} className="group rounded-[16px] bg-fg/[0.04] p-7 transition-colors hover:bg-fg/[0.07] md:p-9">
             <span className="label flex items-center gap-2">
               <Icon name="arrowLeft" size={13} /> Previous
             </span>
@@ -118,10 +118,10 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
             </span>
           </Link>
         ) : (
-          <span />
+          <span className="hidden md:block" />
         )}
         {next ? (
-          <Link href={`/chapters/${next.slug}`} className="group border-t border-line py-10 text-right md:border-t-0 md:border-l md:pl-10">
+          <Link href={`/chapters/${next.slug}`} className="group rounded-[16px] bg-fg/[0.04] p-7 text-right transition-colors hover:bg-fg/[0.07] md:p-9">
             <span className="label flex items-center justify-end gap-2">
               Next <Icon name="arrowRight" size={13} />
             </span>

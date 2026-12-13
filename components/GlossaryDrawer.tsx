@@ -62,7 +62,7 @@ export function GlossaryDrawer({
             role="dialog"
             aria-modal="true"
             aria-label="Glossary"
-            className="absolute right-0 top-0 flex h-full w-full max-w-[440px] flex-col border-l border-line bg-raised outline-none"
+            className="absolute right-0 top-0 flex h-full w-full max-w-[440px] flex-col bg-raised shadow-[-24px_0_80px_-20px_rgba(0,0,0,0.35)] outline-none"
             initial={{ x: 40, opacity: 0.6 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 40, opacity: 0 }}
