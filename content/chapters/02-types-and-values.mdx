@@ -2,7 +2,7 @@
 number: 2
 title: Types and Values
 short: Types and values
-hook: In JavaScript a variable can hold anything, and in Python you find out what it holds when the program runs. In Go, every value has one type, decided before the program ever starts, and that one rule shapes everything else.
+hook: In JavaScript a variable can hold anything, and in Python you learn what it holds when the program runs. In Go every value has exactly one type, fixed before the program starts, and most of the language follows from that rule.
 accent: "#9BCB8F"
 readTime: 24
 outcomes:
@@ -13,29 +13,27 @@ outcomes:
   - Explain why len("é") is 2, and walk a string by bytes or by characters
 ---
 
-## A shop where every jar has one job
+## A variable's type never changes
 
-Picture an old apothecary. Every jar on the shelf is labelled, and every jar is shaped for exactly one thing. The tall thin jar holds cinnamon sticks. The round one holds powder. You can't pour honey into the cinnamon jar, because the jar was never made for honey.
+When you make a variable in Go, you also decide what kind of value it holds, and that decision is permanent. A variable made for whole numbers holds whole numbers for its entire life.
 
-Go's types work like those jars. When you make a variable, you also decide what kind of value it can hold, and that decision never changes. A variable made for whole numbers will only ever hold whole numbers.
-
-If you come from JavaScript, this will feel strict at first. In JavaScript you can write `let x = 5` and later `x = "five"`, and nobody stops you. Python is the same: a name is just a label you can stick on any object. Go says no. Once `x` is an `int`, it stays an `int` for its whole life.
+Coming from JavaScript this feels strict. There you can write `let x = 5` and later `x = "five"` and nothing complains. Python works the same way: a name is a label you can move to any object. Go refuses. Once `x` is an `int`, it stays an `int`.
 
 <Margin lang="js">
-TypeScript gets you part of the way, but its types disappear when the code runs. Go's types are real at run time too: the compiler uses them to decide exactly how many bytes each value takes in memory.
+TypeScript gets you partway, but its types vanish when the code runs. Go's types still exist at run time: the compiler uses them to decide exactly how many bytes each value occupies.
 </Margin>
 
-Why would anyone want this? Three reasons, and you'll feel all three within a week:
+You get three things in exchange, and you'll notice all of them within a week:
 
-1. **Mistakes show up early.** If you pass a string where a number is expected, the compiler tells you before the program runs, not your users after it ships.
-2. **The code tells you what it holds.** When you read someone else's function, the types tell you what goes in and what comes out. You don't have to guess.
-3. **The machine knows the size of everything.** An `int64` is always 8 bytes. That lets Go lay values out tightly in memory, which is a big part of why it's fast.
+1. **Mistakes show up early.** Pass a string where a number belongs and the compiler tells you, before the program runs and long before a user sees it.
+2. **Code documents itself.** A function's types tell you what goes in and what comes out without reading the body.
+3. **The compiler knows every size.** An `int64` is always 8 bytes, so Go can lay values out tightly in memory. That's a good part of why Go is fast.
 
 <Takeaway>Every Go value has exactly one type, fixed when the code is compiled. Variables never change type.</Takeaway>
 
 ## Three ways to make a variable
 
-Let's say you're writing a small inventory tool and you need to keep track of a count. Go gives you a few ways to make that variable. They all end up in the same place, but each one reads a little differently.
+Say you're writing a small inventory tool and need to track a count. Go has several ways to declare that variable. They all produce the same thing and differ only in how much you spell out.
 
 ```go title="main.go" run
 package main
@@ -57,34 +55,34 @@ func main() {
 int int float64 int32
 ```
 
-Let's go through them one by one.
+Going through them:
 
-- `var a int = 10` is the full form. You say the name, the type and the starting value. It's the most explicit, and also the longest.
-- `var b = 20` leaves out the type. Go looks at the value `20` and works out that `b` should be an `int`. This is called **type inference**.
-- `c := 30` is the short form, and you'll use it most of the time. The `:=` means "declare a new variable and give it this value". It only works inside functions.
-- `var x, y = 1, "one"` declares two at once. Each one gets its own type.
+- `var a int = 10` is the full form: name, type and starting value. Most explicit, most typing.
+- `var b = 20` drops the type. Go sees `20` and decides `b` is an `int`. This is **type inference**.
+- `c := 30` is the short form and the one you'll write most. `:=` means "declare a new variable with this value". It only works inside functions.
+- `var x, y = 1, "one"` declares two at once, each with its own type.
 
-The `%T` verb in `Printf` prints the type of a value, which is handy when you're not sure what Go decided. Notice that `3.0` became `float64` and `'g'` became `int32`. We'll come back to that `int32` in a moment, because it's hiding something interesting about text.
+The `%T` verb prints a value's type, which helps when you're not sure what Go inferred. `3.0` became `float64` and `'g'` became `int32`. That `int32` says something about how Go stores text, and we'll get to it later in this chapter.
 
 <Margin lang="py">
-`:=` looks like Python's walrus operator, but it isn't one. In Go it's the everyday way to make a new local variable. Plain `=` only assigns to a variable that already exists.
+`:=` looks like Python's walrus operator but isn't one. In Go it's the normal way to make a local variable. Plain `=` only assigns to a variable that already exists.
 </Margin>
 
-So which one should you use? A simple rule that most Go code follows:
+Most Go code follows a simple rule for choosing:
 
 - Inside a function, use `:=` when you have a starting value.
-- Use `var name Type` when you want the variable to start at its default, which we're about to meet.
-- At package level (outside any function), you must use `var`, because `:=` isn't allowed there.
+- Use `var name Type` when you want the variable to start at its default, covered next.
+- At package level (outside any function) you have to use `var`, because `:=` isn't allowed there.
 
-There's one more rule that surprises newcomers. If you declare a local variable and never use it, the program doesn't compile. You saw this with imports in chapter 1. Go treats an unused variable as a sign that something is wrong, maybe a typo or some leftover code, and it would rather you clean it up now.
+One more rule catches newcomers. Declare a local variable and never use it, and the program doesn't compile. You saw the same thing with imports in chapter 1. Go reads an unused variable as a probable typo or leftover, and makes you deal with it now.
 
 <Takeaway>Use := inside functions, var when you want the default value, and remember that unused locals are errors.</Takeaway>
 
 ## Zero values: nothing is ever undefined
 
-Here's a question that has caused countless bugs in JavaScript: what's in a variable before you put anything in it? In JavaScript the answer is `undefined`. In Python, a name that was never assigned doesn't exist at all, so touching it raises an error.
+What's in a variable before you put anything in it? In JavaScript it's `undefined`, and a lot of bugs start there. In Python a name that was never assigned doesn't exist, so touching it raises an error.
 
-Go has a calmer answer. Every variable starts with a sensible default called its <Term id="zero-value">zero value</Term>. You never get garbage, and you never get "undefined".
+In Go, every variable starts with a default called its <Term id="zero-value">zero value</Term>. You never get garbage memory and you never get "undefined".
 
 ```go title="main.go" run
 package main
@@ -108,7 +106,7 @@ func main() {
 "" []
 ```
 
-The pattern is easy to remember:
+The pattern is short:
 
 | Type | Zero value |
 | --- | --- |
@@ -118,17 +116,17 @@ The pattern is easy to remember:
 | pointers, slices, maps, channels, functions, interfaces | `nil` |
 | structs | every field set to its own zero value |
 
-This isn't only a safety net. Good Go code leans on it. A counter starts at `0`, so you can just start adding. An empty string is a perfectly fine "no name yet". Later in the book you'll see types like `sync.Mutex` and `bytes.Buffer` that are ready to use the moment you declare them, with no constructor call, because their zero value was designed to be useful.
+Good Go code relies on this on purpose. A counter starts at `0`, so you just start adding. An empty string is a fine "no name yet". Later you'll meet `sync.Mutex` and `bytes.Buffer`, which work the moment you declare them, no constructor, because their zero value was designed to be usable.
 
 <Margin lang="js">
-There's no `undefined` and no separate `null` for numbers or strings. A Go `int` can't be "missing". If you need to tell "zero" apart from "not set", you use a pointer or an extra `bool`, which we'll see in chapter 5.
+There's no `undefined`, and no `null` for numbers or strings. A Go `int` can't be "missing". When you need to tell zero apart from "not set", you use a pointer or an extra `bool`, which chapter 5 shows.
 </Margin>
 
 <Takeaway>Every variable starts at its zero value: 0, false, "", or nil. Good Go types make that zero value useful.</Takeaway>
 
-## The number types, and why there are so many
+## The number types
 
-JavaScript has one number type. Python has `int` (as big as you like) and `float`. Go has a whole shelf of them:
+JavaScript has one number type. Python has `int` (unbounded) and `float`. Go has a lot more:
 
 | Kind | Types | Notes |
 | --- | --- | --- |
@@ -138,9 +136,9 @@ JavaScript has one number type. Python has `int` (as big as you like) and `float
 | complex | `complex64`, `complex128` | rarely needed |
 | aliases | `byte` = `uint8`, `rune` = `int32` | for text, see below |
 
-That looks like a lot. In practice, you'll use `int` for almost every whole number and `float64` for almost every decimal. The sized types exist for when you need exact control, for example when reading a file format that says "the next 4 bytes are a number", or when you're storing millions of small values and want to save memory.
+In practice you'll use `int` for nearly every whole number and `float64` for nearly every decimal. The sized types are for when you need exact control: a file format that says "the next 4 bytes are a number", or millions of small values where memory adds up.
 
-Fixed sizes have a consequence you need to know about: numbers can **overflow**. An `int8` can hold values from -128 to 127. Go one past the top, and it wraps around to the bottom:
+Fixed sizes mean numbers can **overflow**. An `int8` holds -128 to 127. Add one past the top and it wraps to the bottom:
 
 ```go title="main.go" run
 package main
@@ -168,27 +166,27 @@ true
 false 0.30000000000000004
 ```
 
-Look at the first line. `127 + 1` gave `-128`, silently, with no error. This is how the hardware works, and Go doesn't hide it. With a normal `int` on a 64-bit machine the limit is about nine quintillion, so you'll rarely hit it by accident, but it's good to know it's there.
+`127 + 1` gave `-128`, silently, with no error. That's what the hardware does, and Go doesn't hide it. A plain `int` on a 64-bit machine tops out around nine quintillion, so you won't hit it by accident often, but the limit is there.
 
-Now look at the last two lines, because they're strange. `0.1+0.2 == 0.3` printed `true`, but the same sum with variables printed `false`. What happened?
+The last two lines are stranger. `0.1+0.2 == 0.3` printed `true`, but the same sum with variables printed `false`.
 
-The first comparison used only **constants**, which the compiler works out with perfect precision before the program runs. The second used `float64` **variables**, which have the usual tiny rounding errors that every language has. JavaScript and Python print `0.30000000000000004` too. Go just makes the difference between "exact at compile time" and "rounded at run time" visible. We'll look at constants properly in a moment.
+The first comparison used only **constants**, which the compiler evaluates with exact precision before the program runs. The second used `float64` **variables**, which carry the same small rounding error as floats in every language (JavaScript and Python print `0.30000000000000004` too). Go makes the line between "exact at compile time" and "rounded at run time" visible. Constants get their own section below.
 
 <Margin lang="py">
-Python's `int` grows as big as you need and never overflows. Go's don't grow. If you truly need huge numbers, the standard library has `math/big`, but it's slower and you have to ask for it.
+Python's `int` grows as large as needed and never overflows. Go's integers don't grow. For truly huge numbers there's `math/big` in the standard library, which is slower and has to be asked for explicitly.
 </Margin>
 
 <Takeaway>Use int and float64 unless you have a reason not to. Fixed-size numbers can overflow, and they do it silently.</Takeaway>
 
-## No surprise conversions
+## No implicit conversions
 
-Here's a situation from that inventory tool. You have a count of apples as an `int`, and a weight per apple as a `float64`. You want the total weight. In JavaScript or Python, you'd just multiply them. Try that in Go and the compiler stops you:
+Back to the inventory tool. You have a count of apples as an `int` and a weight per apple as a `float64`, and you want the total weight. JavaScript or Python would multiply them. Go stops you:
 
 ```go title="main.go" nofmt
 total := apples * weight // invalid operation: mismatched types int and float64
 ```
 
-Go never converts between types for you, not even between two kinds of number. You have to say what you want:
+Go never converts between types for you, not even between two numeric types. You write the conversion:
 
 ```go title="main.go" run
 package main
@@ -215,32 +213,32 @@ func main() {
 3 3.5 3.5
 ```
 
-`float64(apples)` is a **conversion**. It looks like a function call: the type name, then the value in brackets.
+`float64(apples)` is a **conversion**. It reads like a function call: the type name, then the value in parentheses.
 
-This might feel like extra typing, and it is. But think about what it protects you from. Look at the second example: `300` doesn't fit in a `uint8`, which only goes up to 255. Go did exactly what you asked and kept the low 8 bits, giving `44`. Because you had to write `uint8(...)` yourself, that lossy step is right there in the code where a reviewer can see it. In a language with automatic conversion, it would have happened quietly.
+Yes, it's extra typing. Look at the second example to see what it buys. `300` doesn't fit in a `uint8`, which stops at 255. Go did what you asked and kept the low 8 bits, which gives `44`. Because you had to write `uint8(...)`, the lossy step sits in the code where a reviewer can see it. With automatic conversion it would have happened silently.
 
-The last line shows another classic trap. `7/2` is `3`, not `3.5`, because both sides are integers, so Go does integer division and throws away the remainder. If either side is a float, you get `3.5`.
+The last line is a classic. `7/2` is `3`, not `3.5`: both operands are integers, so Go does integer division and drops the remainder. Make either side a float and you get `3.5`.
 
 <Margin lang="js">
-JavaScript's `"5" * 2` is `10` and `"5" + 2` is `"52"`. Go has no such rules to memorise. Mixing types is always a compile error, and converting strings to numbers is a separate job for the `strconv` package (chapter 12).
+In JavaScript `"5" * 2` is `10` and `"5" + 2` is `"52"`. Go has no such rules to memorize. Mixing types is always a compile error, and turning strings into numbers is a separate job for the `strconv` package (chapter 12).
 </Margin>
 
 <Takeaway>Go never converts types behind your back. Write the conversion yourself, and you'll see exactly where data can be lost.</Takeaway>
 
-## Constants, iota and the untyped trick
+## Constants, iota and untyped values
 
-Some values never change: the number of days in a week, a default port, a maximum retry count. For these, Go has `const`.
+Some values never change: days in a week, a default port, a retry limit. Those are `const`.
 
 ```go
 const maxRetries = 3
 const greeting = "hello"
 ```
 
-Constants are worked out by the compiler, so they can't hold anything that needs the program to be running, like the current time or a value read from a file.
+The compiler computes constants, so a constant can't hold anything that needs a running program, like the current time or something read from a file.
 
 ### Counting with iota
 
-A very common need is a set of related named values, what other languages call an enum. Go doesn't have an `enum` keyword. Instead it has a small helper called <Term id="iota">iota</Term>, which counts up by one on each line of a `const` block:
+You often want a set of related named values, what other languages call an enum. Go has no `enum` keyword. It has <Term id="iota">iota</Term>, which counts up by one on each line of a `const` block:
 
 ```go title="main.go" run
 package main
@@ -274,17 +272,15 @@ func main() {
 1024 1048576 1073741824
 ```
 
-Here's what's going on, step by step.
+In the first block, `iota` is `0` on the first line, so `Sunday` is `0`. The following lines have no `= ...`. When a line in a `const` block leaves out the right-hand side, Go repeats the previous expression. So `Monday` is also `Weekday = iota`, except `iota` is now `1`. `Tuesday` is `2`, `Wednesday` is `3`.
 
-In the first block, `iota` is `0` on the first line, so `Sunday` is `0`. The next lines have no `= ...` at all. When you leave the right-hand side out in a `const` block, Go repeats the previous expression. So `Monday` is also `Weekday = iota`, but now `iota` is `1`. Then `Tuesday` is `2` and `Wednesday` is `3`.
+The second block uses a trick. Its first line discards its value with `_` only to push `iota` to `1` for the next line. Each line then computes `1 << (10 * iota)`, which is 1 shifted left by 10, 20 and 30 bits: 1024, 1048576 and 1073741824. KB, MB and GB in three lines.
 
-The second block is a neat trick. The first line throws its value away with `_`, just to make `iota` start at `1` for the next line. Then each line computes `1 << (10 * iota)`, which means "1 shifted left by 10, 20, 30 bits": 1024, a million and something, a billion and something. That's KB, MB and GB in three short lines.
-
-We also made a new type, `Weekday`, built on `int`. That stops someone from passing a random `int` where a day is expected. In chapter 6 you'll give it a `String()` method so it prints `Monday` instead of `1`.
+The first block also defines a new type, `Weekday`, built on `int`, so nobody can pass an arbitrary `int` where a day belongs. In chapter 6 you'll give it a `String()` method so it prints `Monday` instead of `1`.
 
 ### Untyped constants
 
-Now for something subtle that explains a lot of Go code you'll read. When you write `const huge = 1 << 100`, what type is `huge`? It can't be `int64`, because that number is far too big. The answer is that it has no type yet. It's an <Term id="untyped-constant">untyped constant</Term>.
+This part explains a lot of Go code you'll read. When you write `const huge = 1 << 100`, what's the type of `huge`? It can't be `int64`, which is far too small. It has no type yet. It's an <Term id="untyped-constant">untyped constant</Term>.
 
 ```go title="main.go" run
 package main
@@ -311,15 +307,15 @@ func main() {
 0.33333334
 ```
 
-An untyped constant is like a number written on paper. It has perfect precision and no fixed size. It only picks a type at the moment you use it somewhere that needs one. `huge >> 98` brings it back down to `4`, which fits in an `int`, so that works fine even though `huge` itself never could.
+An untyped constant behaves like a number written on paper: exact, with no fixed size. It takes a type only when you use it somewhere that needs one. `huge >> 98` brings it down to `4`, which fits in an `int`, so that line compiles even though `huge` itself never could fit.
 
-This is also why `2 * time.Second` works. `time.Second` has the type `time.Duration`. The `2` is untyped, so it simply becomes a `time.Duration` too, and the multiplication is allowed. If `2` were a typed `int` variable, you'd need a conversion.
+This is why `2 * time.Second` works. `time.Second` has type `time.Duration`. The `2` is untyped, so it becomes a `time.Duration` as well and the multiplication is legal. If `2` were a typed `int` variable you'd need a conversion.
 
 <Takeaway>Constants are exact and often untyped. They take on a type only when you use them, which is why 2 * time.Second just works.</Takeaway>
 
 ## Strings are bytes, not characters
 
-Here's a puzzle. What's the length of the word "héllo"? Five letters, so five, right? Let's ask Go.
+How long is "héllo"? Five letters, so five. Go disagrees:
 
 ```go title="main.go" run
 package main
@@ -350,45 +346,45 @@ func main() {
 Héllo héllo
 ```
 
-`len(s)` says `6`. That's because a Go string is a sequence of **bytes**, and `len` counts bytes. Go source code and Go strings are normally UTF-8, a way of writing text where plain English letters take one byte each, but letters like `é` take two, Chinese characters take three, and most emoji take four.
+`len(s)` returns `6`, because a Go string is a sequence of **bytes** and `len` counts bytes. Go source and Go strings are normally UTF-8, an encoding where plain English letters take one byte, letters like `é` take two, Chinese characters take three and most emoji take four.
 
-So there are two different things you might mean by "length":
+So "length" can mean two things:
 
-- **Bytes**: what `len(s)` gives you. This is the size of the string in memory.
-- **Characters**: what `utf8.RuneCountInString(s)` gives you. Go calls a single Unicode character a <Term id="rune">rune</Term>.
+- **Bytes**: what `len(s)` returns. The size of the string in memory.
+- **Characters**: what `utf8.RuneCountInString(s)` returns. Go calls one Unicode character a <Term id="rune">rune</Term>.
 
-Remember that `'g'` printed as `int32` earlier? A rune is just an `int32` holding a character's number in Unicode. `'g'` is 103, `'é'` is 233.
+Earlier `'g'` printed as `int32`. A rune is an `int32` holding a character's Unicode number: `'g'` is 103, `'é'` is 233.
 
-Now look at `s[1]`. Indexing a string gives you one **byte**, not one character. Byte 1 is the first half of `é`, which is `195`. Turn that lonely byte into a string and you get `Ã`, which is nonsense. This is the most common string bug for people new to Go.
+Now `s[1]`. Indexing a string gives you one **byte**, not one character. Byte 1 is the first half of `é`, which is `195`. Turn that lone byte into a string and you get `Ã`, which is garbage. This is the most common string bug for people new to Go.
 
-The fix is to loop with `range`. When you `range` over a string, Go decodes it for you and hands you one rune at a time, along with the byte position where it starts. Notice how the positions jump from `1` to `3`, because `é` took two bytes.
+Loop with `range` instead. Ranging over a string decodes it and hands you one rune at a time, along with the byte offset where it starts. The offsets jump from `1` to `3` because `é` took two bytes.
 
-Try it yourself. Type anything into the box below, including emoji, and watch how the bytes and runes come apart:
+Type anything into the box below, emoji included, and watch bytes and runes diverge:
 
 <UTF8Explorer />
 
-Last thing: strings in Go can't be changed. If you want to edit one, convert it to a `[]byte` (a slice of bytes), change that, and convert back. That's what the last part of the program does. The original `s` stays the same, because the conversion made a copy.
+Go strings are also immutable. To edit one, convert it to a `[]byte`, change that, and convert back, which is what the end of the program does. The original `s` is untouched because the conversion copied it.
 
 <Margin lang="py">
-Python 3's `len("héllo")` is 5 because Python strings are sequences of code points. Go chose bytes because most text in a server goes straight from a network socket to a file or another socket, and bytes are what those deal in.
+Python 3's `len("héllo")` is 5 because Python strings are sequences of code points. Go chose bytes because most text in a server goes straight from a socket to a file or another socket, and those deal in bytes.
 </Margin>
 
 <Margin lang="js">
-JavaScript strings are UTF-16, so `"😀".length` is 2. Go would say 4 bytes, or 1 rune. Neither language's `length` means "characters", which is worth remembering everywhere.
+JavaScript strings are UTF-16, so `"😀".length` is 2. Go says 4 bytes, or 1 rune. Neither language's `length` means "characters", which is worth remembering everywhere.
 </Margin>
 
 <Takeaway>A string is a read-only slice of bytes. len counts bytes, s[i] gives a byte, and range gives you runes.</Takeaway>
 
-## Making your own types
+## Defining your own types
 
-You've already seen `type Weekday int`. This is one of the most useful tools in Go, so let's look at it a little more.
+You've seen `type Weekday int` already. It's one of the most useful things in the language.
 
 ```go
 type Celsius float64
 type Fahrenheit float64
 ```
 
-Both of these are stored exactly like a `float64`. But to the compiler they're different types, and you can't mix them up by accident:
+Both are stored exactly like a `float64`, but the compiler treats them as different types and won't let you mix them:
 
 ```go
 var boiling Celsius = 100
@@ -396,14 +392,14 @@ var body Fahrenheit = 98.6
 // boiling + body  → compile error: mismatched types Celsius and Fahrenheit
 ```
 
-That one line catches a whole class of bugs, the kind that lost NASA's Mars Climate Orbiter in 1999, when one team worked in metric units and another in imperial. The type `float64` that both are built on is called their **underlying type**. You can convert between types with the same underlying type, like `Fahrenheit(boiling*9/5 + 32)`, but you have to do it on purpose.
+That error catches the kind of bug that lost NASA's Mars Climate Orbiter in 1999, when one team's software produced imperial units and another's expected metric. The `float64` both types are built on is their **underlying type**. You can convert between types that share an underlying type, as in `Fahrenheit(boiling*9/5 + 32)`, but only explicitly.
 
-There's a second, rarer form with an equals sign:
+A second, rarer form uses an equals sign:
 
 ```go
 type MyByte = byte
 ```
 
-That's an **alias**. It's just a second name for exactly the same type, with no new rules. `byte` itself is an alias for `uint8`, and `rune` is an alias for `int32`. Aliases mostly exist to help large codebases move types between packages, so you'll seldom write one.
+That's an **alias**: a second name for the very same type, with no new rules. `byte` is an alias for `uint8` and `rune` is an alias for `int32`. Aliases mainly exist to help large codebases move a type from one package to another, so you'll rarely write one.
 
 <Takeaway>type Name Underlying makes a new, separate type. Use it to stop values with different meanings from mixing.</Takeaway>
