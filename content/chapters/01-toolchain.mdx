@@ -2,21 +2,23 @@
 number: 1
 title: The Toolchain
 short: Toolchain
-hook: Before you write much Go, meet the one command that builds, tests, formats and ships it. By the end of this chapter you'll turn a folder of code into a single file that runs anywhere.
+hook: "Before you write much Go, meet the one command that builds, tests, formats and ships it. By the end of this chapter you'll turn a folder of code into a single file that runs on almost any machine, with nothing else installed."
 accent: "#F2A541"
-readTime: 18
+readTime: 24
 outcomes:
   - Create a module, write a package, and run it with go run
-  - Explain what go build actually produces and why it needs no runtime installed
+  - Explain what go build actually produces and why the target machine needs no Go installed
   - Use gofmt, go vet and go test as everyday habits, not chores
   - Cross-compile one program for Linux, macOS and Windows from a single laptop
 ---
 
-## One tool, not twelve
+## A toolbox with one tool in it
 
-Think about the last JavaScript project you set up. You picked a package manager. Then a bundler. Then a formatter, a linter, a test runner, maybe a TypeScript config, and a few plugins to make them talk to each other. Python is calmer, but you still juggle pip or uv or poetry, a virtualenv, black, ruff, and pytest.
+Picture two kitchens. The first has a drawer for every gadget: a garlic press, an egg slicer, a cherry pitter, three kinds of peeler, each bought separately, each with its own instructions. The second has one very good knife. You learn to use that knife well, and it does nearly everything.
 
-Go hands you one binary called `go`, and it does nearly all of that.
+Setting up a JavaScript project is the first kitchen. You pick a package manager. Then a bundler. Then a formatter, a linter, a test runner, a TypeScript config, and a few plugins so they all agree with each other. Python is calmer, but you still juggle pip or uv or poetry, a virtual environment, black, ruff and pytest.
+
+Go is the second kitchen. It hands you one program called `go`, and it does nearly all of that work:
 
 ```bash
 go run .        # compile and run the current package
@@ -27,24 +29,26 @@ gofmt -w .      # format everything, one true style
 go mod tidy     # sync dependencies with your imports
 ```
 
+You don't need to remember these yet. Each one gets its own section in this chapter, and you'll type them so often that they become muscle memory within a week.
+
 <Margin lang="js">
-`go` is roughly npm + webpack + prettier + eslint-lite + jest, shipped by the same team and released together. No config files to argue about.
+`go` is roughly npm, webpack, prettier, a basic eslint and jest rolled into one, made by the same team and released together. There are no config files to argue about.
 </Margin>
 
-This isn't an accident. Go was designed at Google by people who were tired of waiting forty minutes for C++ builds and arguing about brace placement in code review. So they made the build fast and took the style debate off the table entirely.
+This design is deliberate. Go was created at Google around 2007 by people who were tired of two things: waiting forty minutes for large C++ programs to build, and arguing about brace placement in code review. So they made the build fast, and they removed the style debate entirely. A lot of what feels different about Go comes from those two decisions.
 
 <Takeaway>The go command is your build tool, test runner, formatter and package manager in one.</Takeaway>
 
 ## Your first module
 
-Say you want a small tool that greets people. Make a folder and tell Go it's a <Term id="module">module</Term>:
+Let's build something small: a tool that greets people. First make a folder, and tell Go that it's a <Term id="module">module</Term>, which is Go's word for a project:
 
 ```bash
 mkdir hello && cd hello
 go mod init example.com/hello
 ```
 
-That creates a tiny file called `go.mod`:
+That creates one tiny file called `go.mod`:
 
 ```text title="go.mod"
 module example.com/hello
@@ -52,13 +56,17 @@ module example.com/hello
 go 1.27.5
 ```
 
-The first line is the module's name, called its module path. It looks like a URL because, for published code, it usually is one: it's where other people's `go get` will fetch it from. For code that never leaves your laptop, any name works. The second line records which version of Go this module expects.
+Two lines, and both matter.
+
+The first line is the module's name, called its **module path**. It looks like a web address because, for code you publish, it usually is one. If you put this project on GitHub, the path would be something like `github.com/you/hello`, and that's exactly what other people would type to download it. For code that never leaves your laptop, any name works. `example.com/...` is a common choice for experiments, because that domain is reserved for examples and will never clash with real code.
+
+The second line records which version of Go this module was written for. Go uses it to decide which language features are allowed, and if someone with an older Go tries to build your code, it can download the right version automatically.
 
 <Margin lang="py">
-`go.mod` plays the role of `pyproject.toml`. There's no virtualenv to activate: dependencies are cached globally by version and each module just records which versions it wants.
+`go.mod` plays the role of `pyproject.toml`. There's no virtual environment to activate. Downloaded packages are stored once, by version, in a shared cache, and each module simply records which versions it wants.
 </Margin>
 
-Now the code. Every Go file starts by saying which <Term id="package">package</Term> it belongs to:
+Now the code. Create a file called `main.go`. Every Go file begins by saying which <Term id="package">package</Term> it belongs to:
 
 ```go title="main.go" run
 package main
@@ -74,19 +82,22 @@ func main() {
 hello, gopher
 ```
 
-Run it with `go run .` and you'll see the line above. Three things to notice:
+Type `go run .` (the dot means "the package in this folder") and you'll see that line. Behind the scenes, Go compiled your program into a temporary file, ran it, and threw the file away.
 
-1. `package main` is special. It tells Go this package becomes a program, not a library.
-2. `func main()` is where that program starts. No arguments, no return value.
-3. `fmt.Println` is called through the package name. You always see where a name comes from.
+Let's read the program line by line, because each line teaches something:
 
-That third point matters more than it looks. In Go, a name starting with a capital letter is **exported** (visible outside its package) and a lowercase name is private. `Println` is capitalised, so you can use it. There's no `export` keyword and no `__all__`; the first letter is the whole rule.
+1. `package main` is special. It tells Go that this package becomes a **program** you can run, rather than a library for other code to use.
+2. `import "fmt"` brings in the `fmt` package from the standard library. Its name is short for "format", and it handles printing and formatting text.
+3. `func main()` is where the program starts. It takes no arguments and returns nothing. When `main` finishes, the program ends.
+4. `fmt.Println` calls the `Println` function **through** its package name. In Go you always see where a name comes from.
 
-<Takeaway>A module is a folder with go.mod. A package is a folder of .go files. package main plus func main makes a program.</Takeaway>
+That last point hides one of Go's most important rules. Look at the capital P in `Println`. In Go, a name that starts with a capital letter is **exported**, meaning code outside its package can use it. A name that starts with a lower-case letter is private to its package. That's the whole system. There's no `public` or `export` keyword, and no `__all__` list. You can tell whether anything is public just by looking at its first letter.
+
+<Takeaway>A module is a project with a go.mod file. A package is a folder of .go files. package main plus func main makes a program you can run.</Takeaway>
 
 ## Packages are folders
 
-As your tool grows, you'll want to split it up. In Go, every directory is one package, and every `.go` file in that directory must declare the same package name.
+As the tool grows, you'll want to split it into pieces. Go's rule here is simple: **every folder is one package**, and every `.go` file in a folder must declare the same package name. Let's move the greeting into its own package:
 
 ```text
 hello/
@@ -108,7 +119,9 @@ func Hello(name string) string {
 }
 ```
 
-And `main.go` imports it by module path plus folder:
+The comment above `Hello` isn't just a note to yourself. Go's documentation tools read comments that sit directly above an exported name, and show them as that name's documentation. By convention, the comment starts with the name it describes.
+
+Now `main.go` imports the new package by its full path, which is the module path plus the folder name:
 
 ```go title="main.go"
 package main
@@ -124,13 +137,15 @@ func main() {
 }
 ```
 
-There's no relative import like `./greet` or `from . import greet`. Imports are always the full path from the module root. It reads as a little verbose at first, but it means any import line tells you exactly where the code lives.
+Running this prints `hello, gopher`. Notice that there's no relative import like `./greet` in JavaScript or `from . import greet` in Python. An import is always the full path from the module root. It looks a little long at first, but it means any import line tells you exactly where the code lives, no matter which file you're reading.
+
+The parentheses around the imports are just a way to list several at once. By convention, standard library packages come first, then a blank line, then everything else. You won't have to arrange that yourself: the formatter does it for you, as you'll see shortly.
 
 <Margin lang="both">
-Go has no circular imports. If `a` imports `b`, then `b` can never import `a`. The compiler refuses. You'll find this forces cleaner layering than you're used to.
+Go doesn't allow circular imports. If package `a` imports `b`, then `b` can never import `a`, and the compiler refuses to build. This feels restrictive at first, but it pushes you towards a clean, layered design where dependencies only point one way.
 </Margin>
 
-Go is also strict about unused things. Import a package you don't use and the build fails:
+Go is also strict about things you don't use. Import a package and never use it, and the build fails:
 
 ```bash
 $ go build
@@ -138,25 +153,27 @@ $ go build
 ./main.go:5:2: "os" imported and not used
 ```
 
-This feels harsh in your first week. By the second week you'll notice your files never carry dead imports, and nobody ever has to clean them up.
+The same goes for a local variable you declare and never read. In your first week, this feels harsh. You comment out one line to test something, and suddenly the build fails because an import is now unused. By the second week you'll notice the benefit: Go files never carry dead imports or forgotten variables, and nobody ever has to clean them up. Most editors also add and remove imports automatically as you type.
 
-<Takeaway>One folder is one package. Imports are full paths. Unused imports are errors, not warnings.</Takeaway>
+<Takeaway>One folder is one package. Imports are full paths from the module root. Unused imports and variables are errors, not warnings.</Takeaway>
 
 ## What go build really makes
 
-Here's the part that changes how you think about deployment. Run `go build` and look at what you get:
+Here's the part that changes how you think about running software on a server. Build the program and look at what you get:
 
 ```bash
 $ go build -o hello .
 $ ls -lh hello
--rwxr-xr-x  1 you  staff  2.2M  hello
+-rwxr-xr-x  1 you  staff  2.3M  hello
 $ file hello
 hello: ELF 64-bit LSB executable, x86-64, statically linked
 ```
 
-One file. About 2 MB. **Statically linked**, which means it carries everything it needs inside it: your code, the parts of the standard library you used, and the Go runtime (the garbage collector and goroutine scheduler you'll meet later).
+The `-o hello` part just names the output file. What it produced is **one file**, about 2 MB, and the important words are **statically linked**. That means the file carries everything it needs inside it: your code, the parts of the standard library you used, and the Go **runtime**, the built-in machinery that manages memory and runs goroutines, which you'll meet in later chapters.
 
-Copy that file to any Linux machine of the same architecture and run it. No Go installed there. No `node_modules`, no `requirements.txt`, no "works on my machine".
+So you can copy that one file to any Linux machine with the same kind of processor and run it. That machine doesn't need Go installed. It doesn't need a `node_modules` folder or a `requirements.txt`. There's no "it works on my machine", because everything the program needs travels with it.
+
+Step through the diagram below to see what happens between your source files and that finished binary:
 
 <Flow
   caption="go build turns a module into one self-contained executable. Step through to follow your code down the pipeline."
@@ -179,19 +196,21 @@ Copy that file to any Linux machine of the same architecture and run it. No Go i
   ]}
 />
 
-Compare that with the other two worlds you know. A Python program needs a Python interpreter and its packages on the target machine. A Node program needs Node and its `node_modules`. A Go program needs a kernel.
+You don't need to understand every stage now. The useful idea is that most mistakes are caught early, at the parse and type-check stages, before any machine code exists. By the time you have a binary, a whole class of bugs is already impossible.
 
-This is why so much infrastructure software is written in Go. Docker, Kubernetes, Terraform, and Caddy all ship as single binaries. The deployment story is "copy one file".
+Compare this with the worlds you may know. A Python program needs a Python interpreter and its packages installed on the machine that runs it. A Node program needs Node and its `node_modules`. A Go program needs an operating system, and that's all.
+
+This is a big reason so much infrastructure software is written in Go. Docker, Kubernetes, Terraform and Caddy all ship as single binaries. Installing them is downloading a file. Deploying your own Go service can be just as simple: copy one file to the server and start it.
 
 <Callout title="Why is the build so fast?">
-Go's grammar is simple to parse, there's no header file mess like C, and imports must be used, so the compiler never chases code you don't need. Compiled packages are cached in your build cache, so the second build only recompiles what changed. A medium project usually builds in a second or two.
+Go's grammar is simple to parse. There are no header files to read over and over, as in C and C++. Every import must be used, so the compiler never reads code you don't need. And compiled packages are kept in a build cache, so the second build only recompiles what changed. A medium-sized project usually builds in a second or two.
 </Callout>
 
-<Takeaway>go build gives you one static binary with the runtime inside. Deployment is copying a file.</Takeaway>
+<Takeaway>go build gives you one static binary with the runtime inside. Deploying it can be as simple as copying a file.</Takeaway>
 
 ## Cross-compiling with GOOS and GOARCH
 
-You're on a Mac. Your server runs Linux on ARM. Your colleague uses Windows. In many languages that means three build machines. In Go it means three environment variables:
+Suppose you work on a Mac. Your server runs Linux on an ARM processor. A colleague uses Windows. In many languages, building for all three means three different machines, or a complicated setup. In Go, it means setting two environment variables:
 
 ```bash
 GOOS=linux   GOARCH=arm64 go build -o hello-linux-arm64 .
@@ -199,9 +218,9 @@ GOOS=darwin  GOARCH=arm64 go build -o hello-mac .
 GOOS=windows GOARCH=amd64 go build -o hello.exe .
 ```
 
-`GOOS` is the target operating system and `GOARCH` is the target CPU. The compiler already knows how to produce code for every supported pair, so there's nothing extra to install. `go tool dist list` prints all of them; there are around fifty.
+`GOOS` is the target operating system (`darwin` is the internal name for macOS) and `GOARCH` is the target processor: `amd64` for most Intel and AMD chips, `arm64` for Apple Silicon and many servers. The Go compiler already knows how to produce code for every supported combination, so there's nothing extra to install. Run `go tool dist list` to see them all; there are nearly fifty.
 
-Your program can ask where it's running:
+A program can also ask where it's running:
 
 ```go title="main.go" run
 package main
@@ -220,19 +239,19 @@ func main() {
 hello from linux/amd64
 ```
 
-That output is from the machine this book was built on. Build it with `GOOS=windows` and the very same source prints `hello from windows/amd64`, because `runtime.GOOS` is baked in at compile time.
+That output came from the Linux machine this book was built on. Build the same source with `GOOS=windows` and the program prints `hello from windows/amd64` instead, because the values are fixed when the program is compiled, not looked up when it runs.
 
 <Margin lang="both">
-The one catch is cgo: if your code calls C libraries, cross-compiling needs a C cross-compiler too. Pure Go code, which is almost everything, cross-compiles freely. You'll meet cgo in chapter 18.
+There's one catch, called cgo. If your code calls libraries written in C, cross-compiling also needs a C compiler for the target. Pure Go code, which is almost all Go code, cross-compiles freely. You'll meet cgo in chapter 18.
 </Margin>
 
-<Takeaway>Set GOOS and GOARCH, run go build, and you have a binary for another platform. No extra toolchain needed.</Takeaway>
+<Takeaway>Set GOOS and GOARCH, run go build, and you have a binary for another platform. No extra tools needed.</Takeaway>
 
 ## gofmt ends the style argument
 
-Imagine a codebase where every file looks like one person wrote it. Same indentation, same spacing, same brace position. That's every Go codebase, because of `gofmt`.
+Imagine opening any file in a large codebase and finding that it looks exactly like every other file. Same indentation, same spacing, same brace positions, as if one careful person wrote all of it. That's every Go codebase, thanks to a tool called `gofmt`.
 
-Hand it messy code:
+Give it messy code:
 
 ```go title="messy.go" nofmt
 package main
@@ -242,7 +261,7 @@ fmt.Println( "tidy" )
 }
 ```
 
-Run `gofmt -w messy.go` and you get:
+Run `gofmt -w messy.go` (the `-w` means "write the result back to the file") and you get:
 
 ```go title="messy.go"
 package main
@@ -254,17 +273,19 @@ func main() {
 }
 ```
 
-There are no options to tweak. Tabs for indentation, always. You can't configure it, and that's the point: the Go proverb is "gofmt's style is no one's favourite, yet gofmt is everyone's favourite". Every editor runs it on save, so you'll rarely run it by hand.
+There are no settings. Indentation is always tabs. Braces always go on the same line. You can't configure any of it, and that's the whole point. A well-known Go saying puts it this way: "gofmt's style is no one's favourite, yet gofmt is everyone's favourite." Nobody gets exactly the style they'd choose, but everybody gets to stop arguing about it, and code reviews can focus on what the code does.
+
+In practice, your editor runs gofmt every time you save, so you'll rarely run it by hand. Most Go programmers also use `goimports`, which formats the same way and also adds and removes import lines for you.
 
 <Margin lang="py">
-This is `black` with zero settings, enforced by the whole community. Opening a stranger's Go project feels like opening your own.
+This is `black` with zero options, used by the entire community. Opening a stranger's Go project feels like opening your own.
 </Margin>
 
-<Takeaway>gofmt has no options. Run it on save and never think about formatting again.</Takeaway>
+<Takeaway>gofmt has no options. Let your editor run it on save and never think about formatting again.</Takeaway>
 
 ## go vet catches what compiles but is wrong
 
-Some code compiles fine and is still clearly a mistake. Here `%d` asks for a number but gets a string:
+Some code is perfectly legal Go and still clearly a mistake. Here, `%d` asks `Printf` for a whole number, but the program passes it a string:
 
 ```go title="main.go" run
 package main
@@ -281,20 +302,20 @@ func main() {
 hello, %!d(string=Ana)
 ```
 
-It runs, and Go even tells you in the output that something's off. But you'd rather hear about it before shipping. `go vet` reads your code and flags it:
+It compiles and runs. Go even marks the problem in the output with `%!d(...)`, telling you the `%d` verb got a string. But you'd much rather hear about it before your users see it. That's what `go vet` is for. It reads your code and reports things like this:
 
 ```bash
 $ go vet .
 main.go:7:21: fmt.Printf format %d has arg name of wrong type string
 ```
 
-`go vet` checks for a list of things that are legal but almost always bugs: wrong format verbs, copying a lock by value, unreachable code, struct tags with typos, and more. `go test` runs a subset of these checks automatically before your tests, so you get some of it for free.
+The message gives the file, the line (7) and the column (21), then says exactly what's wrong. `go vet` checks for a list of things that are legal but almost always bugs: wrong formatting verbs, copying a lock by value, code that can never run, typos in struct tags, and more. You'll meet several of these later in the book. `go test` runs the most important vet checks automatically before your tests, so you get some of this protection for free.
 
-<Takeaway>Compiling is not the same as correct. go vet catches common mistakes the compiler allows.</Takeaway>
+<Takeaway>Compiling isn't the same as correct. go vet catches common mistakes that the compiler allows.</Takeaway>
 
 ## A first taste of go test
 
-Tests live next to the code in files ending with `_test.go`. They're plain Go functions whose names start with `Test`:
+Go has testing built in. Tests live right next to the code they test, in files whose names end with `_test.go`. A test is an ordinary Go function whose name starts with `Test`:
 
 ```go title="greet/greet_test.go"
 package greet
@@ -310,18 +331,20 @@ func TestHello(t *testing.T) {
 }
 ```
 
+The test calls `Hello`, compares what it **got** with what it **wanted**, and if they differ, reports a failure with `t.Errorf`. The `%q` verb prints a value in quotes, which makes empty strings and stray spaces easy to spot. Run it:
+
 ```bash
 $ go test ./...
 ok      example.com/hello/greet  0.002s
 ```
 
-No test framework to install and no assertion library. Just `if`, and `t.Errorf` to report. It feels bare at first, and then you notice your tests read like ordinary code. Chapter 13 goes much deeper.
+`./...` means "this folder and every folder below it", so this runs every test in the module. There's no test framework to install and no special assertion library. Just an `if` and a way to report. It can feel bare at first, coming from Jest or pytest. Then you notice that your tests read like ordinary code, and that anyone who knows Go can understand them. Chapter 13 goes much deeper.
 
 <Takeaway>Tests are ordinary Go in _test.go files, run with go test. Nothing to install.</Takeaway>
 
 ## Where things live on your machine
 
-A couple of environment details save you confusion later:
+Go keeps a few things in standard places. Knowing where saves confusion later:
 
 | Thing | Where | What it's for |
 | --- | --- | --- |
@@ -330,12 +353,20 @@ A couple of environment details save you confusion later:
 | `GOMODCACHE` | `~/go/pkg/mod` | read-only cache of every module version |
 | build cache | `go env GOCACHE` | compiled packages, reused between builds |
 
-Run `go env` to see all of them. Older Go tutorials talk about putting your code inside `GOPATH`. Ignore those: since modules arrived, your code can live anywhere.
+Run `go env` to see all of these, and many more. If you find an older Go tutorial telling you to put all your code inside `GOPATH`, ignore it. That was how Go worked before modules arrived in 2018. Today your code can live in any folder you like.
 
-`go install` builds a program and drops it in `~/go/bin`. That's how you install Go tools:
+Finally, `go install` builds a program and puts it in `~/go/bin`. That's how you install command-line tools written in Go:
 
 ```bash
 go install golang.org/x/tools/cmd/stringer@latest
 ```
 
-<Takeaway>Your code lives anywhere. Go caches modules and builds for you, and go install puts tools in ~/go/bin.</Takeaway>
+The `@latest` asks for the newest released version; you can also name an exact one, like `@v0.30.0`. Add `~/go/bin` to your `PATH` once, and every tool you install this way is available everywhere.
+
+<Takeaway>Your code can live anywhere. Go caches modules and builds for you, and go install puts tools in ~/go/bin.</Takeaway>
+
+## What you have now
+
+You've met the whole toolchain: `go mod init` to start a project, `go run` to try it, `go build` to make a binary for any platform, `gofmt` and `go vet` to keep it tidy and correct, and `go test` to check it. That's the loop you'll use for the rest of this book, and for every Go project after it.
+
+Next, we'll look at what goes inside those files: the types and values every Go program is built from.

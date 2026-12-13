@@ -91,7 +91,7 @@ for (const file of chapters) {
       const r = sh("go", ["test", "-count=1", "-timeout=60s", ...extra, "."], dir);
       if (r.code !== 0 && !flags.includes("fails")) fail(where, `go test exit ${r.code}\n${r.out}`);
       else if (output !== undefined) {
-        const t = (s: string) => norm(s).replace(/^cpu: .*$/m, "cpu: X").replace(/\d+(\.\d+)?(ns|µs|ms|s)\b/g, "T").replace(/^(Benchmark[^\s-]+)(-\d+)?\s+\d+/gm, "$1 N").replace(/\d+(\.\d+)? ns\/op/g, "T ns/op").replace(/[ \t]+/g, " ");
+        const t = (s: string) => norm(s).replace(/^cpu: .*$/m, "cpu: X").replace(/\d+(\.\d+)?(ns|µs|ms|s)\b/g, "T").replace(/^(Benchmark[^\s-]+)(-\d+)?\s+\d+/gm, "$1 N").replace(/\d+(\.\d+)? ns\/op/g, "T ns/op").replace(/(\d+) B\/op/g, (_m, n: string) => `${Number(Number(n).toPrecision(3))} B/op`).replace(/[ \t]+/g, " ");
         if (t(r.out) !== t(output)) fail(where, `test output mismatch\n--- want\n${output}--- got\n${r.out}`);
       }
       rmSync(dir, { recursive: true, force: true });
@@ -124,6 +124,7 @@ for (const file of chapters) {
     const where = `${slug}/${f}`;
     const ex = YAML.parse(readFileSync(join(exDir, f), "utf8"));
     if (ex.kind === "predict") {
+      if (ex.choices && !ex.choices.some((c: string) => norm(c) === norm(ex.answer))) fail(where, "predict answer is not one of the choices");
       if (ex.verify === false) continue;
       checks++;
       gofmtCheck(where, ex.code);
