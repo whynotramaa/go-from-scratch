@@ -1,0 +1,32 @@
+kind: predict
+title: Named results and defer
+prompt: The deferred function changes a named result. What's returned?
+code: |
+  package main
+
+  import "fmt"
+
+  func price() (total int) {
+  	defer func() {
+  		total += 5
+  	}()
+  	total = 100
+  	return total * 2
+  }
+
+  func main() {
+  	fmt.Println(price())
+  }
+choices:
+  - "100"
+  - "200"
+  - "205"
+  - "105"
+answer: |
+  205
+explanation: |
+  `return total * 2` first sets the named result `total` to 200. Then deferred functions run, and this one adds 5. The function returns 205.
+trap: |
+  It feels like `return` should be the very last thing that happens. With named results, deferred functions still get a turn after the value is set.
+hints:
+  - "`return x` sets the named result, then runs defers."

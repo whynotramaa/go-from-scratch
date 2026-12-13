@@ -1,0 +1,42 @@
+kind: fix
+title: Scale didn't scale
+prompt: "`Scale` should multiply both fields of the point in place. The test shows the point unchanged. Fix the function, not the test."
+starter: |
+  package kata
+
+  // Point is a position on a grid.
+  type Point struct{ X, Y int }
+
+  // Scale multiplies p's coordinates by k, in place.
+  func Scale(p Point, k int) {
+  	p.X *= k
+  	p.Y *= k
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestScale(t *testing.T) {
+  	p := Point{2, 3}
+  	Scale(&p, 4)
+  	if p != (Point{8, 12}) {
+  		t.Errorf("after Scale, p = %+v, want {X:8 Y:12}", p)
+  	}
+  }
+solution: |
+  package kata
+
+  // Point is a position on a grid.
+  type Point struct{ X, Y int }
+
+  // Scale multiplies p's coordinates by k, in place.
+  func Scale(p *Point, k int) {
+  	p.X *= k
+  	p.Y *= k
+  }
+explanation: |
+  To change the caller's struct, the function needs its address. With a `*Point` parameter, `p.X` follows the pointer automatically, so the body doesn't change at all.
+hints:
+  - The test passes `&p`. What type is that?
+  - Field access through a pointer looks the same as through a value.

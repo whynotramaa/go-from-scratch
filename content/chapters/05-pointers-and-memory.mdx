@@ -1,0 +1,268 @@
+---
+number: 5
+title: Pointers and Memory
+short: Pointers and memory
+hook: JavaScript and Python decide for you when a value is shared and when it's copied. Go lets you choose, with pointers. They're far gentler than the pointers you may fear from C, and once you see them as address cards, they're simple.
+accent: "#F4D35E"
+readTime: 26
+outcomes:
+  - Read and write the two pointer operators, & and *
+  - Decide whether a function should take a value or a pointer
+  - Explain why changing a slice inside a function sometimes reaches the caller and sometimes doesn't
+  - Describe the stack and the heap, and what escape analysis decides
+  - Explain why Go has pointers but no pointer arithmetic
+---
+
+## The mail carrier's card
+
+A mail carrier doesn't carry houses around. They carry small cards with addresses written on them. The card isn't the house, but it tells you exactly where the house is, and with it you can walk up and drop something through the door.
+
+A <Term id="pointer">pointer</Term> is that card. It holds the **address** of a value in memory. With the pointer, you can read the value or change it, from anywhere in your program, without copying the value itself.
+
+<AddressSketch />
+
+Why does Go need this, when JavaScript and Python don't make you think about it? Because of what you learned in the last two chapters: in Go, **assignment copies**. When you assign an `int`, an array or a struct, or pass one to a function, the receiver gets its own copy. That's simple and safe, but sometimes you really do want two parts of your program to work on **the same** value. A pointer is how you say so.
+
+In JavaScript and Python, the language makes that choice for you. Numbers and strings behave like copies, and objects and lists are always shared. Go makes you choose, and it makes the choice visible in the code.
+
+## & and *: making and following the card
+
+There are only two operators to learn:
+
+- `&x` means "the address of `x`". It makes a pointer.
+- `*p` means "the value at the address in `p`". It follows the pointer.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func main() {
+	x := 10
+	p := &x
+	fmt.Println(*p)
+
+	*p = 20
+	fmt.Println(x)
+
+	var q *int
+	fmt.Println(q == nil)
+
+	r := new(int)
+	*r = 3
+	fmt.Println(*r)
+}
+```
+
+```output
+10
+20
+true
+3
+```
+
+Line by line:
+
+- `p := &x` makes a pointer to `x`. Its type is `*int`, read as "pointer to int".
+- `*p` reads the value `p` points at: 10.
+- `*p = 20` writes through the pointer. There's only one `x`, and we just changed it. That's why `x` prints 20.
+- `var q *int` is a pointer that points nowhere. Its zero value is `nil`. Following a nil pointer (`*q`) crashes the program, so check for `nil` when a pointer might be empty.
+- `new(int)` makes a fresh, zeroed `int` somewhere in memory and gives you a pointer to it. You won't use `new` much, because `&` on a struct literal does the same job more readably.
+
+The star means two different things depending on where it is, which confuses everyone at first. **In a type**, like `*int`, it means "pointer to". **In an expression**, like `*p`, it means "follow this pointer". Read it that way and it settles quickly.
+
+<Takeaway>&x makes a pointer to x. *p follows a pointer. A pointer's zero value is nil.</Takeaway>
+
+## Values or pointers in functions
+
+Here's where pointers earn their place. A function gets a **copy** of each argument. If you want a function to change the caller's variable, you pass a pointer to it.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func doubleValue(n int) {
+	n *= 2
+}
+
+func doublePointer(n *int) {
+	*n *= 2
+}
+
+type Counter struct {
+	Hits int
+}
+
+func bump(c *Counter) {
+	c.Hits++
+}
+
+func main() {
+	n := 5
+	doubleValue(n)
+	fmt.Println(n)
+	doublePointer(&n)
+	fmt.Println(n)
+
+	c := Counter{}
+	bump(&c)
+	bump(&c)
+	fmt.Println(c.Hits)
+
+	pc := &Counter{Hits: 5}
+	pc.Hits++
+	fmt.Println(pc.Hits)
+}
+```
+
+```output
+5
+10
+2
+6
+```
+
+`doubleValue` doubled its own copy, which vanished when it returned, so `n` stayed 5. `doublePointer` got the address of `n`, and wrote through it, so `n` became 10.
+
+Look at `bump`. Its parameter is a `*Counter`, yet we wrote `c.Hits++`, not `(*c).Hits++`. Go follows the pointer for you when you reach a field through it. That's why pointers to structs look almost like plain structs in everyday code. There's no `->` like in C.
+
+And `&Counter{Hits: 5}` is the common way to make a struct and get a pointer to it in one step.
+
+### When to pass a pointer
+
+Here's a rule of thumb that works for most code:
+
+1. **Pass a pointer when the function must change the caller's value.** That's the `bump` case.
+2. **Pass a pointer when the value is large**, like a struct with many fields, and copying it on every call would be wasteful. A few words of data (a couple of ints, a string, a small struct) are cheap to copy, so don't bother.
+3. **Pass a pointer when the value must not be copied**, like a struct holding a lock (`sync.Mutex`, chapter 10). Copying a lock makes two separate locks, which is a nasty bug.
+4. **Otherwise, pass a value.** Values are easier to reason about. Nobody else can change your copy behind your back.
+
+<Margin lang="py">
+In Python, a function that changes a list you passed in changes your list. In Go, that only happens when the function gets a pointer, or a type that already contains one, which is what the next section is about.
+</Margin>
+
+<Takeaway>Functions get copies. Pass a pointer when the function must change the caller's value, or when the value is big or must not be copied.</Takeaway>
+
+## Slices and maps already hold a pointer
+
+Here's something that puzzles everyone for a week. If functions get copies, why does this work?
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func setFirst(s []int) {
+	s[0] = 99
+}
+
+func addOne(s []int) {
+	s = append(s, 1)
+}
+
+func addKey(m map[string]int) {
+	m["new"] = 1
+}
+
+func main() {
+	nums := []int{1, 2, 3}
+	setFirst(nums)
+	addOne(nums)
+	fmt.Println(nums)
+
+	m := map[string]int{}
+	addKey(m)
+	fmt.Println(m)
+}
+```
+
+```output
+[99 2 3]
+map[new:1]
+```
+
+`setFirst` changed the caller's slice, but `addOne` didn't. Remember the slice header from chapter 4: a pointer, a length and a capacity. When you pass a slice, the **header** is copied, but the copy still points at the same backing array. So:
+
+- `s[0] = 99` writes into the shared array. The caller sees it.
+- `s = append(s, 1)` changes the **function's own header** (its length, and maybe its pointer). The caller's header still says length 3, so the caller never sees the new element.
+
+That's why the Go convention is for functions that grow a slice to **return it**, just like `append` itself does: `nums = addOne(nums)`.
+
+Maps are simpler. A map value is really a pointer to the map's internal data, so passing a map lets the function add and remove keys, and the caller sees every change. Channels (chapter 10) work the same way.
+
+<Takeaway>A copied slice header still points at the same array, so element writes are shared but appends aren't. Return the slice if you grow it.</Takeaway>
+
+## The stack and the heap
+
+Every Go program puts values in one of two places in memory.
+
+The **stack** is a scratch pad for each function call. When a function starts, it gets a fresh section of the stack for its local variables. When it returns, that whole section is thrown away in one step. It's extremely fast, because there's nothing to clean up: you just move a marker back.
+
+The **heap** is the shared storage for values that must live longer than the function that made them. Getting space on the heap costs more, and the heap needs a **garbage collector** to find values nobody points at anymore and reclaim them. Chapter 16 shows how Go's collector does that.
+
+Step through this diagram to see where values end up as functions are called and return:
+
+<StackHeapDiagram />
+
+In C, you choose: local variables go on the stack, and you call `malloc` for the heap. In Go, **you don't choose**. The compiler decides for each value, with a step called <Term id="escape-analysis">escape analysis</Term>. The rule is simple to say: if the compiler can prove a value is never used after its function returns, it goes on the stack. If it can't prove that, the value "escapes" to the heap.
+
+You can ask the compiler to explain its choices with `-gcflags=-m`:
+
+```go title="main.go" build
+package main
+
+type point struct{ x, y int }
+
+//go:noinline
+func sum() int {
+	p := point{1, 2}
+	return p.x + p.y
+}
+
+//go:noinline
+func newPoint() *point {
+	p := point{1, 2}
+	return &p
+}
+
+func main() {
+	total := sum()
+	p := newPoint()
+	_, _ = total, p
+}
+```
+
+```bash
+$ go build -gcflags=-m .
+./main.go:13:2: moved to heap: p
+```
+
+In `sum`, the point is used and thrown away inside the function, so it lives on the stack and costs almost nothing. In `newPoint`, we return its address. The caller will use it after `newPoint` has returned, so it can't live in that function's stack section. The compiler moves it to the heap and tells us so. (The `//go:noinline` lines stop the compiler from merging these tiny functions into `main`, which would change the result. You won't need them in real code.)
+
+Notice that returning `&p` is perfectly **safe** in Go. In C, returning the address of a local variable is a classic crash, because the stack section is gone. Go simply moves `p` somewhere it can live as long as needed. You never get a pointer to dead memory.
+
+How much does escaping cost? On the machine used to check this book, a benchmark showed `sum` taking under a nanosecond with no heap allocations, and `newPoint` about 14 nanoseconds with one 16-byte allocation. That's tiny for one call, but it adds up inside hot loops, and every heap value is more work for the garbage collector. Chapter 17 shows how to measure this in your own code.
+
+<Margin lang="js">
+In JavaScript, almost every object lives on the heap, and the engine works hard to avoid that behind your back. In Go, many structs never touch the heap at all, which is a big reason Go programs use less memory than you might expect.
+</Margin>
+
+<Takeaway>The compiler puts a value on the stack when it can prove it's not used after the function returns, and on the heap otherwise. Returning a pointer to a local is safe.</Takeaway>
+
+## What Go doesn't let you do
+
+If you've heard horror stories about pointers in C, here's the good news. Go keeps the useful part of pointers and drops the dangerous parts:
+
+- **No pointer arithmetic.** You can't write `p + 1` to move to the next value in memory. To walk through a row of values, you use a slice, which checks every index.
+- **No dangling pointers.** As you saw, Go moves values to the heap when needed, and the garbage collector never frees a value while a pointer to it still exists.
+- **No manual freeing.** There's no `free` and no `delete` for memory. When nothing points at a value, the garbage collector reclaims it.
+- **Bounds are checked.** Reading `s[10]` on a slice of length 3 stops the program with a clear error instead of reading random memory.
+
+There is an escape hatch called `unsafe` for the rare code that truly needs raw memory access, like talking to the operating system. You'll meet it in chapter 18, and you'll see why its name is a warning.
+
+<Margin lang="py">
+Python's `id(x)` shows you an object's identity, which in CPython happens to be its memory address. A Go pointer is the same idea, except that you can also follow it to read and change the value.
+</Margin>
+
+<Takeaway>Go pointers can't be moved with arithmetic, can't dangle, and never need freeing. They're address cards, not raw memory.</Takeaway>

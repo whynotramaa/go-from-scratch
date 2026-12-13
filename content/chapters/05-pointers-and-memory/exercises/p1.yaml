@@ -1,0 +1,29 @@
+kind: predict
+title: Through the pointer
+prompt: Two names, one value. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	a := 1
+  	p := &a
+  	b := a
+  	*p = 5
+  	fmt.Println(a, b, *p)
+  }
+choices:
+  - "5 5 5"
+  - "5 1 5"
+  - "1 1 5"
+  - "1 5 5"
+answer: |
+  5 1 5
+explanation: |
+  `p` points at `a`, so writing `*p` changes `a`. `b := a` copied the value 1 before that, and `b` is its own variable.
+trap: |
+  `b := a` copies an int. Only a pointer shares.
+hints:
+  - Which of these variables does `p` point at?
+  - When was `b` given its value?

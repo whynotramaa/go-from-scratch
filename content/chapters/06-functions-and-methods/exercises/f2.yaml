@@ -1,0 +1,46 @@
+kind: fix
+title: Make it a Stringer
+prompt: "The test puts a `Temp` into a `fmt.Stringer` variable and expects `\"21.5C\"`. It doesn't compile. Fix `Temp` so it satisfies the interface."
+starter: |
+  package kata
+
+  import "fmt"
+
+  // Temp is a temperature in Celsius.
+  type Temp struct{ C float64 }
+
+  // Format prints the temperature with one decimal.
+  func (t *Temp) Format() string {
+  	return fmt.Sprintf("%.1fC", t.C)
+  }
+tests: |
+  package kata
+
+  import (
+  	"fmt"
+  	"testing"
+  )
+
+  func TestStringer(t *testing.T) {
+  	var s fmt.Stringer = Temp{C: 21.456}
+  	if got := s.String(); got != "21.5C" {
+  		t.Errorf("String() = %q, want %q", got, "21.5C")
+  	}
+  }
+solution: |
+  package kata
+
+  import "fmt"
+
+  // Temp is a temperature in Celsius.
+  type Temp struct{ C float64 }
+
+  // String prints the temperature with one decimal.
+  func (t Temp) String() string {
+  	return fmt.Sprintf("%.1fC", t.C)
+  }
+explanation: |
+  Two problems. `fmt.Stringer` wants a method called `String`. And the test stores a `Temp` value, whose method set only holds value-receiver methods, so the receiver must be `(t Temp)`.
+hints:
+  - What method does `fmt.Stringer` require?
+  - The test stores a value, not a pointer. Which receivers are in a value's method set?

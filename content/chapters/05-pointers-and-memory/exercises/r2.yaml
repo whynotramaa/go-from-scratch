@@ -1,0 +1,14 @@
+kind: recall
+title: Limiting capacity
+from: 4
+prompt: Which slice expression makes a slice of `a[2:4]` whose append can never write into `a`?
+choices:
+  - "a[2:4]"
+  - "a[2:4:4]"
+  - "a[2:4:len(a)]"
+  - "copy(a[2:4])"
+answer: 1
+explanation: |
+  The third index sets capacity. With `a[2:4:4]` there's no spare room, so append has to allocate a new array.
+hints:
+  - The third number limits how far the window can stretch.

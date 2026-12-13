@@ -1,0 +1,57 @@
+kind: build
+title: A memoising wrapper
+prompt: "Write `Memo(f func(int) int) func(int) int`. It returns a function that behaves like `f`, but remembers results, so `f` is called at most once for each input. Use a closure over a map."
+starter: |
+  package kata
+
+  // Memo wraps f so each input is computed only once.
+  func Memo(f func(int) int) func(int) int {
+  	return f
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestMemo(t *testing.T) {
+  	calls := 0
+  	square := func(n int) int {
+  		calls++
+  		return n * n
+  	}
+  	m := Memo(square)
+  	for _, n := range []int{3, 4, 3, 3, 4, 5} {
+  		if got := m(n); got != n*n {
+  			t.Fatalf("m(%d) = %d, want %d", n, got, n*n)
+  		}
+  	}
+  	if calls != 3 {
+  		t.Errorf("f called %d times, want 3", calls)
+  	}
+  	other := Memo(square)
+  	other(3)
+  	if calls != 4 {
+  		t.Errorf("each Memo needs its own cache: calls = %d, want 4", calls)
+  	}
+  }
+solution: |
+  package kata
+
+  // Memo wraps f so each input is computed only once.
+  func Memo(f func(int) int) func(int) int {
+  	cache := map[int]int{}
+  	return func(n int) int {
+  		if v, ok := cache[n]; ok {
+  			return v
+  		}
+  		v := f(n)
+  		cache[n] = v
+  		return v
+  	}
+  }
+explanation: |
+  The map is made once per call to `Memo` and captured by the returned closure, so it lives as long as the closure does. The comma-ok lookup tells a cached 0 apart from a missing key.
+hints:
+  - Make a map inside `Memo`, before the returned function.
+  - The returned function checks the map before calling `f`.
+  - "Use `v, ok := cache[n]` so a stored 0 still counts as cached."

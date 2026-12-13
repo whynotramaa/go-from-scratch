@@ -1,0 +1,46 @@
+kind: fix
+title: Collect evens
+prompt: "`AddEvens` should append the even numbers from `src` to `dst`, and the caller should get them. The test shows nothing added. Change the function's signature and body so the test passes."
+starter: |
+  package kata
+
+  // AddEvens appends the even values of src to dst.
+  func AddEvens(dst []int, src []int) {
+  	for _, v := range src {
+  		if v%2 == 0 {
+  			dst = append(dst, v)
+  		}
+  	}
+  }
+tests: |
+  package kata
+
+  import (
+  	"slices"
+  	"testing"
+  )
+
+  func TestAddEvens(t *testing.T) {
+  	got := []int{0}
+  	got = AddEvens(got, []int{1, 2, 3, 4})
+  	if !slices.Equal(got, []int{0, 2, 4}) {
+  		t.Errorf("got %v, want [0 2 4]", got)
+  	}
+  }
+solution: |
+  package kata
+
+  // AddEvens appends the even values of src to dst and returns it.
+  func AddEvens(dst []int, src []int) []int {
+  	for _, v := range src {
+  		if v%2 == 0 {
+  			dst = append(dst, v)
+  		}
+  	}
+  	return dst
+  }
+explanation: |
+  `append` returns a new header, and the function's `dst` is only a copy of the caller's. Returning the slice, the same way `append` does, is the Go convention. A `*[]int` parameter would also work but reads worse.
+hints:
+  - The test expects a return value.
+  - Who sees the header that `append` returns?

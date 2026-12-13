@@ -1,0 +1,14 @@
+kind: recall
+title: Which switch case runs?
+from: 3
+prompt: "In a Go switch, two cases are true. Without `fallthrough`, what happens?"
+choices:
+  - Both run, top to bottom
+  - Only the first true case runs
+  - Only the last true case runs
+  - It's a compile error
+answer: 1
+explanation: |
+  Cases are tested in order and the first match wins. Each case stops by itself.
+hints:
+  - Go cases don't fall through by default.

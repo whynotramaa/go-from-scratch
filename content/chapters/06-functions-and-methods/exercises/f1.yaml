@@ -1,0 +1,45 @@
+kind: fix
+title: The deposit that vanished
+prompt: "`Deposit` should add to the wallet's balance. The test sees no change. Fix the method."
+starter: |
+  package kata
+
+  // Wallet holds money in cents.
+  type Wallet struct {
+  	Cents int
+  }
+
+  // Deposit adds n cents to the wallet.
+  func (w Wallet) Deposit(n int) {
+  	w.Cents += n
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestDeposit(t *testing.T) {
+  	var w Wallet
+  	w.Deposit(250)
+  	w.Deposit(50)
+  	if w.Cents != 300 {
+  		t.Errorf("Cents = %d, want 300", w.Cents)
+  	}
+  }
+solution: |
+  package kata
+
+  // Wallet holds money in cents.
+  type Wallet struct {
+  	Cents int
+  }
+
+  // Deposit adds n cents to the wallet.
+  func (w *Wallet) Deposit(n int) {
+  	w.Cents += n
+  }
+explanation: |
+  A value receiver works on a copy, so the change is lost when the method returns. A pointer receiver changes the real wallet.
+hints:
+  - What does the method get, the wallet or a copy?
+  - One character fixes it.

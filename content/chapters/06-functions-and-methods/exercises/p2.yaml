@@ -1,0 +1,34 @@
+kind: predict
+title: A value receiver
+prompt: Both methods change the counter. Which change sticks?
+code: |
+  package main
+
+  import "fmt"
+
+  type Tally struct{ n int }
+
+  func (t Tally) AddValue()    { t.n++ }
+  func (t *Tally) AddPointer() { t.n++ }
+
+  func main() {
+  	var t Tally
+  	t.AddValue()
+  	t.AddPointer()
+  	t.AddValue()
+  	t.AddPointer()
+  	fmt.Println(t.n)
+  }
+choices:
+  - "4"
+  - "2"
+  - "0"
+  - "It doesn't compile: t isn't a pointer"
+answer: |
+  2
+explanation: |
+  `AddValue` changes a copy each time. `AddPointer` changes the real `t`. Go takes `&t` for you when you call a pointer method on a variable, so it compiles.
+trap: |
+  In JavaScript and Python, methods always change the real object through `this` or `self`. A Go value receiver is a copy.
+hints:
+  - What does a value receiver get?

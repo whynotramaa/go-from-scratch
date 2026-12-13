@@ -1,0 +1,65 @@
+kind: build
+title: Swap and Reset
+prompt: "Write `Swap(a, b *int)` that swaps the two values, and `Reset(c *Counter)` that sets every field of the counter back to its zero value. `Reset(nil)` must do nothing and not crash."
+starter: |
+  package kata
+
+  // Counter tracks hits and misses.
+  type Counter struct {
+  	Hits, Misses int
+  	Label        string
+  }
+
+  // Swap exchanges the values a and b point to.
+  func Swap(a, b *int) {}
+
+  // Reset sets c back to its zero value. A nil c is ignored.
+  func Reset(c *Counter) {}
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestSwap(t *testing.T) {
+  	x, y := 1, 2
+  	Swap(&x, &y)
+  	if x != 2 || y != 1 {
+  		t.Errorf("after Swap: x=%d y=%d, want 2 1", x, y)
+  	}
+  }
+
+  func TestReset(t *testing.T) {
+  	c := &Counter{Hits: 3, Misses: 1, Label: "api"}
+  	Reset(c)
+  	if *c != (Counter{}) {
+  		t.Errorf("after Reset: %+v, want zero", *c)
+  	}
+  	Reset(nil)
+  }
+solution: |
+  package kata
+
+  // Counter tracks hits and misses.
+  type Counter struct {
+  	Hits, Misses int
+  	Label        string
+  }
+
+  // Swap exchanges the values a and b point to.
+  func Swap(a, b *int) {
+  	*a, *b = *b, *a
+  }
+
+  // Reset sets c back to its zero value. A nil c is ignored.
+  func Reset(c *Counter) {
+  	if c == nil {
+  		return
+  	}
+  	*c = Counter{}
+  }
+explanation: |
+  Go's multiple assignment swaps without a temporary variable. `*c = Counter{}` replaces the whole struct the pointer points at with a fresh zero value in one line.
+hints:
+  - "Go can assign two things at once: `x, y = y, x`."
+  - "`*c = ...` writes a whole new struct through the pointer."
+  - Check for nil before you follow the pointer.

@@ -1,0 +1,32 @@
+kind: predict
+title: append inside a function
+prompt: One function writes an element, the other appends. What does main see?
+code: |
+  package main
+
+  import "fmt"
+
+  func edit(s []string) {
+  	s[0] = "X"
+  	s = append(s, "new")
+  }
+
+  func main() {
+  	s := []string{"a", "b"}
+  	edit(s)
+  	fmt.Println(s, len(s))
+  }
+choices:
+  - "[X b new] 3"
+  - "[a b] 2"
+  - "[X b] 2"
+  - "[a b new] 3"
+answer: |
+  [X b] 2
+explanation: |
+  The function's copy of the slice header points at the same array, so `s[0] = "X"` is shared. The `append` only changes the function's own header, so `main` still sees a length of 2.
+trap: |
+  It's half reference and half copy, which is why Go functions that grow a slice return it.
+hints:
+  - What gets copied when you pass a slice?
+  - Which slice header does `append` update?

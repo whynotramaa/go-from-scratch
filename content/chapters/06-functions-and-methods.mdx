@@ -1,0 +1,415 @@
+---
+number: 6
+title: Functions and Methods
+short: Functions and methods
+hook: Go functions return more than one value, close over their surroundings, and can be passed around like any other value. Methods are just functions with a receiver, and the choice between a value and a pointer receiver is the one design decision you'll make most often.
+accent: "#F28C5B"
+readTime: 28
+outcomes:
+  - Return several values from a function, and know when to name them
+  - Write variadic functions and pass a slice into one
+  - Use functions as values, and explain how a closure keeps its variables alive
+  - Attach methods to your own types and choose between value and pointer receivers
+  - Explain what a method set is and why it decides which interfaces a type satisfies
+---
+
+## A kitchen line
+
+Picture the line in a busy restaurant kitchen. One cook chops, the next one fries, the next one plates. Each cook takes something in, does one job, and passes the result down the counter. Some cooks hand back two things at once, a plate and a ticket. And some stations come with their own tools that belong only to them.
+
+That's this chapter in one picture. **Functions** are the cooks: they take inputs and pass results along. **Methods** are cooks that belong to one particular station, one type, and work with its tools.
+
+You already know functions well from JavaScript and Python. Go's functions will feel familiar, with four differences you'll use every day:
+
+1. They can return **several values** at once, without wrapping them in an array or tuple.
+2. Every parameter and result has a **type**.
+3. There are **no default parameter values** and **no keyword arguments**.
+4. There's **no overloading**: one name means one function.
+
+## Multiple results
+
+A Go function can return any number of values. You list their types in brackets after the parameters.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func divmod(a, b int) (int, int) {
+	return a / b, a % b
+}
+
+func split(total int) (big, small int) {
+	big = total * 2 / 3
+	small = total - big
+	return
+}
+
+func main() {
+	q, r := divmod(17, 5)
+	fmt.Println(q, r)
+
+	_, onlyRemainder := divmod(17, 5)
+	fmt.Println(onlyRemainder)
+
+	fmt.Println(split(30))
+}
+```
+
+```output
+3 2
+2
+20 10
+```
+
+`divmod` returns two ints, and the caller takes both with `q, r :=`. If you only need one of them, put `_` in the place of the other. Go won't let you ignore a result by accident, but `_` says "I'm ignoring this on purpose".
+
+`split` shows **named results**. The results `big` and `small` are declared at the top like local variables, starting at their zero values. A bare `return` sends back whatever they hold. Named results are useful as documentation, because a reader can see what each result means from the signature alone. Bare `return`s, though, get hard to follow in long functions, so most Go code keeps them for short ones.
+
+The most common use of multiple results is returning a value **and an error**, like `strconv.Atoi` did in chapter 3. Chapter 8 is all about that pattern.
+
+<Margin lang="py">
+Python's `return a, b` really returns a single tuple, which you can then unpack. Go has no tuple. The two results are separate, and you can't store "both of them" in one variable.
+</Margin>
+
+<Takeaway>Functions can return several values. Take what you need and use _ for the rest.</Takeaway>
+
+## Variadic functions
+
+Sometimes you want a function to take any number of arguments, like `fmt.Println` does. Put `...` before the type of the last parameter:
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func sum(nums ...int) int {
+	total := 0
+	for _, n := range nums {
+		total += n
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(sum(), sum(1, 2, 3))
+
+	scores := []int{4, 5, 6}
+	fmt.Println(sum(scores...))
+}
+```
+
+```output
+0 6
+15
+```
+
+Inside the function, `nums` is just a `[]int`. With no arguments, it's an empty (nil) slice, which ranges zero times.
+
+If you already have a slice, you can't pass it as-is, because a `[]int` isn't an `int`. You **spread** it with `...` after the argument: `sum(scores...)`. It looks like JavaScript's spread operator, but it goes on the other side, after the value.
+
+<Margin lang="js">
+`sum(...scores)` in JavaScript is `sum(scores...)` in Go. And Go's spread only works for the variadic parameter itself, not for filling in any parameters you like.
+</Margin>
+
+<Takeaway>...T makes the last parameter take any number of values. Pass a slice into it with s...</Takeaway>
+
+## Functions are values
+
+In Go, a function is a value like any other. You can store it in a variable, put it in a map, pass it to another function, or return it. A function's type is written with `func`: `func(int) int` takes an int and returns one.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func apply(xs []int, f func(int) int) []int {
+	out := make([]int, 0, len(xs))
+	for _, x := range xs {
+		out = append(out, f(x))
+	}
+	return out
+}
+
+func main() {
+	double := func(n int) int { return n * 2 }
+	fmt.Println(apply([]int{1, 2, 3}, double))
+
+	fmt.Println(apply([]int{1, 2, 3}, func(n int) int { return n * n }))
+
+	ops := map[string]func(int, int) int{
+		"+": func(a, b int) int { return a + b },
+		"*": func(a, b int) int { return a * b },
+	}
+	fmt.Println(ops["*"](6, 7))
+}
+```
+
+```output
+[2 4 6]
+[1 4 9]
+42
+```
+
+`apply` takes a function as its second parameter and calls it for each element. You can hand it a named variable like `double`, or write the function right there in the call. A function written without a name like that is called an anonymous function, or a **function literal**.
+
+The `ops` map shows a pattern you'll see in small interpreters and command routers: a table of functions picked by name.
+
+Go has no arrow functions, so a function literal always spells out `func`, its parameter types and its result type. It's wordier than `n => n * 2`, but you always know exactly what goes in and what comes out.
+
+<Takeaway>Functions are values with types like func(int) int. Pass them, store them and return them.</Takeaway>
+
+## Closures: functions that remember
+
+A function literal can use variables from the code around it. When it does, it keeps those variables alive, even after the surrounding function has returned. A function together with the variables it remembers is called a <Term id="closure">closure</Term>.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func counter() func() int {
+	n := 0
+	return func() int {
+		n++
+		return n
+	}
+}
+
+func main() {
+	a := counter()
+	b := counter()
+	fmt.Println(a(), a(), a())
+	fmt.Println(b())
+}
+```
+
+```output
+1 2 3
+1
+```
+
+Every call to `counter` makes a new `n` and a new little function that captures it. `a` and `b` each have their own `n`, so `a` counts 1, 2, 3 while `b` starts again at 1.
+
+The important word is **captures**. The closure doesn't copy `n`'s value when it's made. It holds on to the variable itself, so every call sees and changes the same `n`. Here's what happens, step by step:
+
+<Trace
+  caption="Each call to counter() makes a fresh n. The returned closure keeps that n alive and changes it on every call."
+  description="A trace of the counter closure. Calling counter() for a creates n equal to 0 owned by a. Each call to a increments that n and returns it: 1, 2, 3. Calling counter() for b creates a separate n starting at 0, and b() returns 1, without affecting a's n."
+  columns={["call", "a's n", "b's n", "returns"]}
+  rows={[
+    { label: "a := counter()", state: "A new n is made, set to 0, and captured by a.", cells: ["a := counter()", "0", "-", "-"] },
+    { label: "b := counter()", state: "A second, separate n is made and captured by b.", cells: ["b := counter()", "0", "0", "-"] },
+    { label: "a()", state: "a adds one to its own n and returns 1.", cells: ["a()", "1", "0", "1"] },
+    { label: "a()", state: "Same n, so it returns 2.", cells: ["a()", "2", "0", "2"] },
+    { label: "a()", state: "Returns 3. b's n hasn't moved.", cells: ["a()", "3", "0", "3"] },
+    { label: "b()", state: "b changes only its own n and returns 1.", cells: ["b()", "3", "1", "1"] },
+  ]}
+/>
+
+Because `n` is used after `counter` returns, escape analysis (chapter 5) moves it to the heap. You don't have to do anything for that. It just works.
+
+Closures are everywhere in Go. You'll see them in `defer func() { ... }()`, in HTTP middleware (chapter 15), in the functions you start as goroutines (chapter 10), and in `sort.Slice` and `slices.SortFunc` calls.
+
+<Margin lang="js">
+This is exactly how JavaScript closures work, so your instincts carry over. The loop-variable trap that used to bite here was fixed in Go 1.22, as chapter 3 showed.
+</Margin>
+
+<Takeaway>A closure captures variables, not values. Each closure keeps its own captured variables alive for as long as it exists.</Takeaway>
+
+## Methods: functions with a home
+
+A <Term id="receiver">receiver</Term> turns a function into a method. You write it in brackets before the function's name, and then you call the method with a dot, as you'd expect.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+type Rect struct {
+	W, H float64
+}
+
+func (r Rect) Area() float64 {
+	return r.W * r.H
+}
+
+func (r *Rect) Scale(k float64) {
+	r.W *= k
+	r.H *= k
+}
+
+func main() {
+	r := Rect{W: 3, H: 4}
+	fmt.Println(r.Area())
+
+	r.Scale(2)
+	fmt.Println(r.W, r.H, r.Area())
+
+	area := r.Area
+	r.W = 1
+	fmt.Println(area())
+}
+```
+
+```output
+12
+6 8 48
+48
+```
+
+`Area` has a **value receiver**, `(r Rect)`. It gets a copy of the rectangle, which is fine, because it only reads it.
+
+`Scale` has a **pointer receiver**, `(r *Rect)`. It gets the address of the rectangle, so its changes stick. Notice that we called `r.Scale(2)` on a plain `Rect` variable, not a pointer. Go saw that `Scale` needs a pointer and quietly took `&r` for us. It does the reverse too: you can call a value method on a pointer.
+
+The last lines show a **method value**. `r.Area` without brackets gives you a function you can call later, with the receiver already bound. Because `Area` has a value receiver, the receiver is copied at the moment you write `r.Area`, which is why changing `r.W` afterwards doesn't change the result.
+
+There's no `this` or `self` keyword in Go. The receiver is an ordinary parameter, and you choose its name. The convention is a short name, usually the first letter of the type, used the same way in every method.
+
+<Margin lang="py">
+`func (r Rect) Area()` is Go's version of `def area(self):`. The receiver is written before the name instead of being the first parameter, and its name is up to you, usually one letter, not `self`.
+</Margin>
+
+### Methods on any type you own
+
+Methods aren't only for structs. You can attach them to any named type defined in your package. Remember `Weekday` from chapter 2, which printed as a plain number? Give it a `String` method, and `fmt` uses it automatically:
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+type Weekday int
+
+const (
+	Sunday Weekday = iota
+	Monday
+	Tuesday
+)
+
+var names = [...]string{"Sunday", "Monday", "Tuesday"}
+
+func (d Weekday) String() string {
+	return names[d]
+}
+
+type Celsius float64
+
+func (c Celsius) String() string {
+	return fmt.Sprintf("%.1f°C", float64(c))
+}
+
+func main() {
+	fmt.Println(Monday, Tuesday)
+	fmt.Println(Celsius(21.456))
+}
+```
+
+```output
+Monday Tuesday
+21.5°C
+```
+
+How did `fmt.Println` know to call `String`? Through an interface called `fmt.Stringer`, and how that works is the whole of chapter 7. (`[...]string` makes an array whose length Go counts for you.)
+
+<Takeaway>A method is a function with a receiver. Value receivers get a copy, pointer receivers can change the original.</Takeaway>
+
+## Choosing a receiver
+
+Value or pointer receiver? This is one of the most common small design decisions in Go, and the rules match the ones for function parameters in chapter 5:
+
+- Use a **pointer receiver** if the method changes the receiver.
+- Use a **pointer receiver** if the struct is large, or holds something that must not be copied, like a `sync.Mutex`.
+- Otherwise a **value receiver** is fine, and is often clearer for small, read-only types like `Point`, `Celsius` or `time.Time`.
+- **Be consistent.** If any method on a type needs a pointer receiver, give all of its methods pointer receivers. Mixing them confuses readers, and it confuses interfaces too, as you'll see next.
+
+Here's the bug a wrong choice creates. A value receiver changes only a copy, and Go doesn't warn you:
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+type Account struct {
+	Balance int
+}
+
+func (a Account) DepositWrong(n int) {
+	a.Balance += n
+}
+
+func (a *Account) Deposit(n int) {
+	a.Balance += n
+}
+
+func main() {
+	acc := Account{}
+	acc.DepositWrong(50)
+	fmt.Println(acc.Balance)
+	acc.Deposit(50)
+	fmt.Println(acc.Balance)
+}
+```
+
+```output
+0
+50
+```
+
+`DepositWrong` compiled, ran, added 50 to a copy, and threw the copy away. If you take one habit from this chapter, take this one: **a method that changes its receiver needs a `*`**.
+
+<Takeaway>A method that changes its receiver needs a pointer receiver. Keep all of a type's receivers the same kind.</Takeaway>
+
+## Method sets
+
+There's one more rule, and it matters a lot in the next chapter. Each type has a <Term id="method-set">method set</Term>, the list of methods that belong to it:
+
+- The method set of a value type `T` contains only the methods with **value receivers**.
+- The method set of a pointer type `*T` contains **both** value-receiver and pointer-receiver methods.
+
+```text
+type Rect struct{...}
+func (r Rect)  Area()          ← in the method set of Rect and *Rect
+func (r *Rect) Scale(k)        ← in the method set of *Rect only
+
+method set of Rect:   { Area }
+method set of *Rect:  { Area, Scale }
+```
+
+"But I just called `r.Scale(2)` on a plain `Rect`!" you might say. That's true, and it worked because `r` was a variable, so Go could take its address for you. That shortcut is a convenience for calls. It doesn't change the method set.
+
+The method set is what decides whether a type **satisfies an interface**. An interface lists the methods a type must have, and only the method set counts. Watch what happens when we ask a plain `Rect` to be a `Scaler`:
+
+```go title="main.go" run fails stderr
+package main
+
+type Scaler interface {
+	Scale(k float64)
+}
+
+type Rect struct{ W, H float64 }
+
+func (r *Rect) Scale(k float64) {
+	r.W *= k
+	r.H *= k
+}
+
+func main() {
+	r := Rect{3, 4}
+	var s Scaler = r
+	s.Scale(2)
+}
+```
+
+```output
+# play
+./main.go:16:17: cannot use r (variable of struct type Rect) as Scaler value in variable declaration: Rect does not implement Scaler (method Scale has pointer receiver)
+```
+
+The first line just names the module being built (`play` here; yours will show your own module path). The second line says exactly what's wrong: `Scale` has a pointer receiver, so it belongs to `*Rect`, not `Rect`. The fix is `var s Scaler = &r`.
+
+Why does Go insist on this? Because if it let a plain `Rect` value act as a `Scaler`, the interface would hold a **copy** of `r`. Calling `Scale` would change the copy, and the change would silently vanish, just like `DepositWrong` above. Go refuses to compile instead of letting you fall into that.
+
+You'll meet this error again, probably more than once. Now you'll know what it means.
+
+<Takeaway>A value's method set holds only value-receiver methods. A pointer's holds both. Interfaces check the method set.</Takeaway>

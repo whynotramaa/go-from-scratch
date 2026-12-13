@@ -1,0 +1,14 @@
+kind: recall
+title: Map order
+from: 4
+prompt: You range over the same map twice in one program. What can you say about the order of keys?
+choices:
+  - Always insertion order
+  - Always sorted
+  - It may differ between the two loops
+  - Always the same within one run
+answer: 2
+explanation: |
+  Go randomises map iteration order on purpose. Sort the keys when order matters.
+hints:
+  - Go doesn't promise any order at all.

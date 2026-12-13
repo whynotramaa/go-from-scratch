@@ -1,0 +1,34 @@
+kind: predict
+title: A nil pointer check
+prompt: What prints here?
+code: |
+  package main
+
+  import "fmt"
+
+  type Node struct {
+  	Val  int
+  	Next *Node
+  }
+
+  func main() {
+  	list := &Node{Val: 1, Next: &Node{Val: 2}}
+  	sum := 0
+  	for n := list; n != nil; n = n.Next {
+  		sum += n.Val
+  	}
+  	fmt.Println(sum, list.Next.Next == nil)
+  }
+choices:
+  - "3 true"
+  - "3 false"
+  - "1 true"
+  - "It panics: nil pointer dereference"
+answer: |
+  3 true
+explanation: |
+  The loop follows `Next` pointers until it reaches `nil`, adding 1 and 2. The last node's `Next` was never set, so it's the zero value, `nil`.
+trap: |
+  It doesn't panic because we only compare with nil. We never follow the nil pointer.
+hints:
+  - What's the zero value of a pointer field?

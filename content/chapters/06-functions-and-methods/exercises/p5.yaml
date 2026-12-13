@@ -1,0 +1,31 @@
+kind: predict
+title: A method value
+prompt: The method value is taken before the field changes. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  type Greeter struct{ Name string }
+
+  func (g Greeter) Hello() string { return "hi " + g.Name }
+
+  func main() {
+  	g := Greeter{Name: "Ana"}
+  	say := g.Hello
+  	g.Name = "Bo"
+  	fmt.Println(say(), g.Hello())
+  }
+choices:
+  - "hi Bo hi Bo"
+  - "hi Ana hi Bo"
+  - "hi Ana hi Ana"
+  - "hi Bo hi Ana"
+answer: |
+  hi Ana hi Bo
+explanation: |
+  `g.Hello` binds the receiver at that moment, and with a value receiver that means a copy of `g` with "Ana". The later call `g.Hello()` uses the updated `g`.
+trap: |
+  In JavaScript, a bound method keeps a reference to the object, so you'd see "Bo" both times.
+hints:
+  - When is the receiver copied for a method value?

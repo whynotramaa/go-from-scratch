@@ -1,0 +1,27 @@
+kind: predict
+title: Spreading a slice
+prompt: How many arguments does `count` see in each call?
+code: |
+  package main
+
+  import "fmt"
+
+  func count(xs ...string) int { return len(xs) }
+
+  func main() {
+  	words := []string{"a", "b", "c"}
+  	fmt.Println(count(), count(words...), count("x", "y"))
+  }
+choices:
+  - "0 3 2"
+  - "0 1 2"
+  - "1 3 2"
+  - "It doesn't compile: count needs an argument"
+answer: |
+  0 3 2
+explanation: |
+  A variadic parameter can receive zero values. `words...` spreads the slice so each element counts as one argument.
+trap: |
+  Without the `...`, `count(words)` wouldn't compile at all, because a `[]string` isn't a `string`.
+hints:
+  - Inside the function, `xs` is a slice.

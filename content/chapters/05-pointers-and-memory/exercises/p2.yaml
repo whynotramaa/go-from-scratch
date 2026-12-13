@@ -1,0 +1,34 @@
+kind: predict
+title: A struct passed by value
+prompt: The function sets a field. Does the caller see it?
+code: |
+  package main
+
+  import "fmt"
+
+  type User struct{ Name string }
+
+  func rename(u User) { u.Name = "Bo" }
+
+  func renamePtr(u *User) { u.Name = "Cy" }
+
+  func main() {
+  	u := User{Name: "Ana"}
+  	rename(u)
+  	fmt.Print(u.Name, " ")
+  	renamePtr(&u)
+  	fmt.Println(u.Name)
+  }
+choices:
+  - "Bo Cy"
+  - "Ana Cy"
+  - "Ana Ana"
+  - "Bo Bo"
+answer: |
+  Ana Cy
+explanation: |
+  `rename` gets a copy of the struct and changes only the copy. `renamePtr` gets the address and changes the real one.
+trap: |
+  In JavaScript and Python, objects are always shared, so both functions would change the name. In Go, a struct is copied unless you pass a pointer.
+hints:
+  - Does `rename` get the struct, or a copy of it?

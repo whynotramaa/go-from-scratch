@@ -1,0 +1,14 @@
+kind: recall
+title: Growing a slice in a function
+from: 5
+prompt: What's the Go convention for a function that appends to a slice it was given?
+choices:
+  - Take a *[]T and write through it
+  - Return the new slice, like append does
+  - Use a global variable
+  - Slices grow in place, so nothing special is needed
+answer: 1
+explanation: |
+  The function's slice header is a copy, so the caller won't see a new length. Returning the slice, as `append` does, is the usual fix.
+hints:
+  - Think of how you call append itself.

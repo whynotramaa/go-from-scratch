@@ -1,0 +1,14 @@
+kind: recall
+title: Returning the address of a local
+from: 5
+prompt: A function returns `&p` where `p` is a local struct. What happens?
+choices:
+  - It crashes later, like in C
+  - It's a compile error
+  - The compiler moves p to the heap, and it's safe
+  - p is copied into the caller's stack
+answer: 2
+explanation: |
+  Escape analysis sees that `p` outlives the function and puts it on the heap. You never get a pointer to dead memory in Go.
+hints:
+  - Go has no dangling pointers.
