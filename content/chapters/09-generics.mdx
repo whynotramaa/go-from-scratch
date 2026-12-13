@@ -19,6 +19,8 @@ A tailor has a pattern for a jacket. It isn't cut for one person. It has marked 
 
 Generics work like that pattern. You write a function or a type with **placeholders for types**, called <Term id="type-parameter">type parameters</Term>. Each time the code is used, the placeholders get filled in with real types. And a **constraint** says what kinds of types the placeholders accept, so the compiler can still check everything.
 
+<TailorPattern />
+
 Before generics arrived in Go 1.18, you had two choices for code that should work with many types: write it out again for each type, or use `interface{}` (now `any`) and give up type checking. Generics give you a third way.
 
 If you've used TypeScript generics, the idea is identical: `function first<T>(xs: T[]): T`. Python's type hints (`def first(xs: list[T]) -> T`) are close too, except that Python's are only checked by a separate tool, and Go's are checked by the compiler on every build.
@@ -75,11 +77,7 @@ func main() {
 
 Let's read the signature of `Map` slowly:
 
-```text
-func Map[T, U any](xs []T, f func(T) U) []U
-        └──┬───┘   └────────┬─────────┘ └┬┘
-   type parameters    ordinary parameters  result
-```
+<MapSignature />
 
 The part in **square brackets** is new. It says: this function has two type parameters, `T` and `U`, and each can be `any` type. After that, `T` and `U` are used like real types. `xs` is a slice of `T`, `f` turns a `T` into a `U`, and the result is a slice of `U`.
 
@@ -138,6 +136,8 @@ func main() {
 
 Notice the result type. `Sum` of `Cents` returns `Cents`, not a plain `int`. The generic function kept the exact type all the way through, which an `any`-based version could never do.
 
+<ConstraintGate />
+
 ### The tilde
 
 What's the `~` in front of each type? Remember from chapter 2 that `type Cents int` makes a new type whose **underlying type** is `int`. Without the tilde, `int` in a constraint means exactly `int` and nothing else. With the <Term id="tilde">tilde</Term>, `~int` means "`int`, or any type whose underlying type is `int`", and that includes `Cents`.
@@ -172,6 +172,8 @@ func main() {
 ```
 
 The compiler even suggests the fix. As a rule, put `~` in front of types in your constraints, unless you really do mean that exact type only.
+
+<TildeFamily />
 
 <Takeaway>A constraint lists the methods or types a type parameter accepts. Write ~int to include named types built on int.</Takeaway>
 
@@ -230,6 +232,8 @@ func main() {
 `Largest` needs `>`, so it asks for `cmp.Ordered`. `IndexOf` only needs `==`, so `comparable` is enough, and that's why it works with `Point`, a struct. Structs can be compared with `==` (chapter 4), but they can't be ordered with `<`.
 
 Always ask for the **smallest** constraint that does the job. The more you ask for, the fewer types can use your function.
+
+<ConstraintRings />
 
 These two are so useful that most of what you'd write with them already exists: `slices.Index`, `slices.Max`, `slices.Sort`, `maps.Keys`, and the built-in `min` and `max` functions are all generic. Reach for them before writing your own.
 
@@ -292,6 +296,8 @@ true false
 `Stack[T any]` is a stack of anything. When you use it, you fill in the type: `Stack[string]`, `Stack[int]`, `Stack[*User]`. The zero value works straight away, with no constructor needed, just like we promised in chapter 2.
 
 The `Pop` method shows a handy trick. When the stack is empty, it must return **something** of type `T`, but it doesn't know what `T` is. `var zero T` gives you the zero value of whatever `T` is: an empty string for strings, 0 for ints, nil for pointers.
+
+<StackOfT />
 
 `Set[T comparable]` is a map from `T` to `struct{}`, a type that takes no memory at all. It's the Go way to write a set, because Go has no built-in one. The keys must be comparable, because they're map keys.
 

@@ -6,7 +6,7 @@ import { Shell } from "@/components/Shell";
 import { themeScript } from "@/components/ThemeToggle";
 import "./globals.css";
 
-// Licensed fonts, served from /public/fonts. Both are variable.
+// Licensed fonts, served from /public/fonts. All are variable. Caveat is OFL.
 const season = localFont({
   src: "../public/fonts/SeasonVF.woff2",
   variable: "--font-season",
@@ -22,6 +22,14 @@ const matter = localFont({
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "Arial", "sans-serif"],
   adjustFontFallback: "Arial",
+});
+
+const caveat = localFont({
+  src: "../public/fonts/Caveat-VF.woff2",
+  variable: "--font-caveat",
+  weight: "400 700",
+  display: "swap",
+  fallback: ["Comic Sans MS", "cursive"],
 });
 
 export const metadata: Metadata = {
@@ -41,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${season.variable} ${matter.variable} ${GeistMono.variable}`}
+      className={`${season.variable} ${matter.variable} ${caveat.variable} ${GeistMono.variable}`}
       data-theme="dark"
       suppressHydrationWarning
     >

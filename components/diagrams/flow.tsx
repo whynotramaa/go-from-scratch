@@ -26,41 +26,62 @@ export function Flow({
     <Figure caption={caption} description={description} steps={steps?.map((s) => ({ label: s.label, state: s.state }))}>
       {(i, entered) => {
         const at = steps ? steps[i].at : -1;
+        const n = stages.length;
         return (
-          <div>
-            <ol className="flex flex-col items-stretch gap-2 md:flex-row md:items-stretch md:gap-0">
+          <div className="mx-auto max-w-[880px]">
+            <ol className="flow-track relative flex flex-col gap-0 md:flex-row md:gap-3">
               {stages.map((s, j) => {
                 const lit = j === at;
                 const passed = steps ? j < at : false;
                 return (
-                  <li key={s.name} className="flex flex-col items-stretch md:flex-1 md:flex-row md:items-center">
-                    <motion.div
-                      initial={false}
-                      animate={{ opacity: entered ? 1 : 0, y: entered ? 0 : 8 }}
-                      transition={{ delay: entered ? j * 0.07 : 0, type: "spring", stiffness: 260, damping: 30 }}
-                      className="flex-1 rounded-[10px] border px-4 py-4 transition-colors duration-300"
+                  <motion.li
+                    key={s.name}
+                    initial={false}
+                    animate={{ opacity: entered ? 1 : 0, y: entered ? 0 : 10 }}
+                    transition={{ delay: entered ? j * 0.08 : 0, type: "spring", stiffness: 260, damping: 30 }}
+                    className="relative flex gap-4 pb-7 md:flex-1 md:flex-col md:gap-0 md:pb-0"
+                  >
+                    {j < n - 1 ? (
+                      <span
+                        aria-hidden
+                        className="absolute left-[17px] top-[38px] bottom-0 w-[2px] md:left-[38px] md:right-[-10px] md:top-[17px] md:bottom-auto md:h-[2px] md:w-auto"
+                        style={{
+                          background: passed || lit
+                            ? "linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 30%, transparent))"
+                            : "repeating-linear-gradient(90deg, color-mix(in srgb, var(--fg) 22%, transparent) 0 5px, transparent 5px 10px)",
+                        }}
+                      />
+                    ) : null}
+                    <span
+                      className="relative z-[1] grid h-9 w-9 flex-none place-items-center rounded-full font-mono text-[13px] transition-[background-color,color,box-shadow] duration-300"
                       style={{
-                        borderColor: lit ? "var(--accent)" : "var(--line-strong)",
-                        background: lit ? "color-mix(in srgb, var(--accent) 14%, var(--raised))" : "var(--raised)",
+                        background: lit ? "var(--accent)" : passed ? "color-mix(in srgb, var(--accent) 22%, var(--code))" : "var(--code)",
+                        color: lit ? "var(--accent-ink)" : passed ? "var(--accent-text)" : "var(--ink-3)",
+                        boxShadow: lit
+                          ? "0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent)"
+                          : `inset 0 0 0 1.5px ${passed ? "color-mix(in srgb, var(--accent) 60%, transparent)" : "color-mix(in srgb, var(--fg) 22%, transparent)"}`,
                       }}
                     >
-                      <span className="block font-mono text-[13.5px]" style={{ color: lit ? "var(--accent-text)" : passed ? "var(--ink-2)" : "var(--ink)" }}>
+                      {j + 1}
+                    </span>
+                    <span className="min-w-0 pt-1.5 md:pt-4 md:pr-2">
+                      <span
+                        className="block font-mono text-[14px] leading-[1.35] transition-colors duration-300"
+                        style={{ color: lit ? "var(--accent-text)" : at >= 0 && !passed ? "var(--ink-2)" : "var(--ink)" }}
+                      >
                         {s.name}
                       </span>
-                      {s.note ? <span className="mt-1 block text-[13px] leading-[1.5] text-ink-3">{s.note}</span> : null}
-                    </motion.div>
-                    {j < stages.length - 1 ? (
-                      <span aria-hidden className="grid place-items-center py-1 text-ink-4 md:px-2 md:py-0">
-                        <Icon name="arrowRight" size={14} className="rotate-90 md:rotate-0" />
-                      </span>
-                    ) : null}
-                  </li>
+                      {s.note ? (
+                        <span className="mt-1 block font-[family-name:var(--font-hand)] text-[21px] leading-[1.1] text-ink-3">{s.note}</span>
+                      ) : null}
+                    </span>
+                  </motion.li>
                 );
               })}
             </ol>
             {returnLabel ? (
-              <p className="mt-6 flex items-center gap-3 font-mono text-[12px] text-ink-3">
-                <Icon name="arrowLeft" size={14} />
+              <p className="mt-8 flex items-center gap-3 font-[family-name:var(--font-hand)] text-[22px] text-ink-3">
+                <Icon name="reset" size={16} />
                 {returnLabel}
               </p>
             ) : null}

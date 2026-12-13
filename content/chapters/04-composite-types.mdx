@@ -22,6 +22,8 @@ That picture is the key to this whole chapter. In Go:
 - the **shelf** is an **array**: a fixed row of values, side by side in memory;
 - the **window** is a **slice**: a small view onto part of an array.
 
+<ShelfWindow />
+
 Most of the time you'll only work with the window. It's what JavaScript arrays and Python lists turn into when you write Go. But because a slice is a view and not the books themselves, two windows can look at the same shelf. Change a book through one window, and it changes in the other too. Keep that in mind, and slices will never surprise you.
 
 After slices, we'll look at maps (Go's dictionaries) and structs (Go's way to group named fields together, a little like a plain object or a dataclass).
@@ -55,6 +57,8 @@ Two things to see here. First, an array starts full of zero values, as you'd exp
 
 That's very different from JavaScript and Python, where `b = a` makes two names for the same list. A Go array is a value, like an `int`. Assigning it, or passing it to a function, copies every element.
 
+<ArrayCopy />
+
 Because their size is fixed and they're copied around, you'll rarely use arrays directly. Their main job is to be the shelf underneath slices. You'll see them now and then for small fixed things, like a `[16]byte` holding an ID, or a `[3]float64` for a point in space.
 
 <Takeaway>An array's length is part of its type, and assigning an array copies all of it.</Takeaway>
@@ -65,14 +69,7 @@ A <Term id="slice">slice</Term> is what you'll use for nearly every list in Go. 
 
 Under the hood, a slice is a tiny structure of three fields, called the <Term id="slice-header">slice header</Term>:
 
-```text
-slice header                    backing array
-┌──────────┐
-│ ptr  ────┼────────▶ [ 2 | 3 | 5 | 7 | 11 | 13 ]
-│ len  = 3 │           ▲───────▲
-│ cap  = 6 │           what len can see
-└──────────┘
-```
+<SliceHeaderSketch />
 
 - **ptr** points at the first element the slice can see.
 - **len** is how many elements the slice can see right now.
@@ -106,6 +103,8 @@ func main() {
 [0 0 0] 3 10
 true 0
 ```
+
+<Reslice />
 
 Walk through each line:
 
@@ -208,6 +207,8 @@ Let's go slowly.
 
 That last step is the bug. It's silent, it only happens when there happens to be spare capacity, and it can be very far from where the slices were made.
 
+<SharedArrayBug />
+
 The fix is the **three-index slice**, `a[low:high:max]`. The third number limits the capacity. `a[1:3:3]` sees positions 1 and 2, and has a capacity of exactly 2. When we append to `c`, there's no room, so `append` makes a fresh array. `a` is safe.
 
 When you return part of a slice from a function, or keep a slice for later while the caller keeps using theirs, think about this. Either limit the capacity, or make a real copy, which is next.
@@ -308,6 +309,8 @@ There's a lot packed into that program, so let's take it a piece at a time.
 **Missing keys give you the zero value.** `ages["zed"]` doesn't throw an error the way Python's `dict["zed"]` would, and it doesn't give you `undefined` like JavaScript. It gives you `0`, the zero value for `int`. That's handy for counting: `counts[w]++` works even the first time you see a word, because a missing count starts at 0.
 
 **Use the "comma ok" form to tell "missing" from "zero".** If a key could really map to `0`, ask for a second value: `age, ok := ages["zed"]`. `ok` is `true` only if the key was there.
+
+<MapLookup />
 
 **`delete` removes a key.** Deleting a key that isn't there is fine and does nothing.
 
@@ -413,6 +416,8 @@ true
 ```
 
 `Person` embeds `Address`. You can write `p.City` as a shortcut, and it means exactly `p.Address.City`. Go has simply **promoted** the inner fields to the outer struct. The `Address` is still a complete value inside `Person`, and you can still reach it by its type name.
+
+<EmbedPerson />
 
 It's tempting to read this as "Person is an Address", like a subclass. It isn't. A `Person` **has** an `Address`, and Go saves you some typing. You can't pass a `Person` where an `Address` is expected. This difference matters a lot once we get to methods (chapter 6) and interfaces (chapter 7), where embedding becomes Go's main tool for building types out of smaller ones. That's called <Term id="struct-embedding">struct embedding</Term>, and you'll see it all over the standard library.
 

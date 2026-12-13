@@ -28,6 +28,8 @@ That shop is a Go program doing many things at once:
 
 Before we start, one word on two words. **Concurrency** means structuring a program as several independent tasks that can make progress at overlapping times. **Parallelism** means actually running things at the same instant, on several CPU cores. Go gives you concurrency, and when your machine has several cores, it also runs your goroutines in parallel, without you changing any code.
 
+<ConcVsPar />
+
 If you know JavaScript, you know a single thread with an event loop, where `async` functions take turns. If you know Python, you know threads limited by the GIL (or `asyncio`, which is like JavaScript's model). Go is different from both: goroutines really do run at the same time, on all your cores, and any goroutine can block without stopping the others.
 
 ## Starting goroutines
@@ -65,6 +67,8 @@ func main() {
 
 `wg.Go(f)` starts `f` in a new goroutine and counts it. `wg.Wait()` blocks until every goroutine it started has returned. Each goroutine writes only to its **own** slot of `results`, so they never touch the same memory, and the result is the same every time.
 
+<WaitGroupFork />
+
 `WaitGroup.Go` was added in Go 1.25. In older code you'll see the longer form, which does the same thing by hand:
 
 ```go
@@ -78,6 +82,8 @@ go func() {
 Notice that the closure uses `i` safely. Since Go 1.22, every loop iteration has its own `i` (chapter 3). Before that, all five goroutines might have seen the same `i`, which was one of the most common Go bugs of all time.
 
 How cheap is a goroutine? It starts with a stack of just a few kilobytes, which grows as needed (chapter 16). An operating system thread usually reserves a megabyte or more. So starting ten thousand goroutines is normal, and even a million is possible on an ordinary laptop.
+
+<GoroutineSize />
 
 <Margin lang="js">
 `go f()` is a bit like calling an `async` function without `await`: it starts, and you carry on. But a goroutine isn't tied to an event loop. It can block on a slow call, and other goroutines keep running on other threads.
@@ -263,6 +269,8 @@ queued
 queue full, try later
 ```
 
+<SelectRace />
+
 In the first `select`, two things race: the lookup's result and a timer from `time.After`. The timer fires first, so we give up.
 
 Now look closely at `slowLookup`. Its channel has a buffer of **one**. That's not an accident. After we give up, nobody will ever receive from that channel. With an unbuffered channel, the goroutine's send would block **forever**, and the goroutine would never finish. That's called a <Term id="goroutine">goroutine</Term> leak, and we'll come back to it. With a buffer of one, the send succeeds, the goroutine ends, and the channel is garbage collected.
@@ -314,6 +322,8 @@ Previous write at 0x00c000018138 by goroutine 9:
 ```
 
 It names the line (`count++`), and shows two goroutines that touched it without any coordination. `count++` looks like one step, but it's really three: read `count`, add one, write it back. Two goroutines can both read 41, both add one, and both write 42. One increment is lost. Without `-race`, the program might print 1000, or 987, or 1000 again, depending on luck.
+
+<LostUpdate />
 
 **Always run your tests with `-race`** (`go test -race ./...`) in CI. It's one of Go's best tools, and it only finds races in code that actually runs, so good test coverage makes it stronger.
 
@@ -428,6 +438,8 @@ true
 
 Inside `work`, each step waits on two things: the context's `Done()` channel, which closes when the context is cancelled, and the next 10ms tick. When the deadline passes, `Done()` closes, the select picks that case, and `work` returns. `ctx.Err()` tells you why: `context.DeadlineExceeded` for a timeout, or `context.Canceled` when someone called `cancel`.
 
+<ContextTree />
+
 The conventions are strict, and the whole Go ecosystem follows them:
 
 - `ctx` is the **first parameter** of any function that does I/O or long work: `func Fetch(ctx context.Context, url string)`.
@@ -470,6 +482,8 @@ exit status 2
 
 The send on line 7 waits for a receiver, but the only goroutine that could receive is the one that's stuck sending. Go notices that **every** goroutine is blocked, and stops with a clear message. That detection only works when everything is stuck, though. If even one other goroutine is still running, say a web server, a partial deadlock just hangs quietly.
 
+<DeadlockSketch />
+
 A **goroutine leak** is quieter still: a goroutine blocks forever while the rest of the program carries on. It never finishes, and nothing ever frees its memory. You saw the classic shape in the `select` section: a goroutine sending its result on an unbuffered channel that nobody will receive from after a timeout. Do that once per request, and a server slowly fills its memory with stuck goroutines.
 
 The habits that prevent both:
@@ -488,6 +502,8 @@ The Go memory model says when one goroutine is guaranteed to see another's write
 - Closing a channel happens before a receive that sees the close.
 - An `Unlock` of a mutex happens before the next `Lock` returns.
 - `wg.Wait()` returns only after everything the waited-for goroutines did.
+
+<HappensBefore />
 
 That's why every correct example in this chapter used one of these tools. `results[i] = i * i` was visible to `main` because of `wg.Wait()`. The map in `Stats` was safe because of the mutex.
 

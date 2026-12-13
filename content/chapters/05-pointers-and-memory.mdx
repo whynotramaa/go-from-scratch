@@ -71,6 +71,8 @@ Line by line:
 
 The star means two different things depending on where it is, which confuses everyone at first. **In a type**, like `*int`, it means "pointer to". **In an expression**, like `*p`, it means "follow this pointer". Read it that way and it settles quickly.
 
+<AmpStar />
+
 <Takeaway>&x makes a pointer to x. *p follows a pointer. A pointer's zero value is nil.</Takeaway>
 
 ## Values or pointers in functions
@@ -124,6 +126,8 @@ func main() {
 ```
 
 `doubleValue` doubled its own copy, which vanished when it returned, so `n` stayed 5. `doublePointer` got the address of `n`, and wrote through it, so `n` became 10.
+
+<ValueVsPointer />
 
 Look at `bump`. Its parameter is a `*Counter`, yet we wrote `c.Hits++`, not `(*c).Hits++`. Go follows the pointer for you when you reach a field through it. That's why pointers to structs look almost like plain structs in everyday code. There's no `->` like in C.
 
@@ -187,6 +191,8 @@ map[new:1]
 - `s[0] = 99` writes into the shared array. The caller sees it.
 - `s = append(s, 1)` changes the **function's own header** (its length, and maybe its pointer). The caller's header still says length 3, so the caller never sees the new element.
 
+<SliceArgument />
+
 That's why the Go convention is for functions that grow a slice to **return it**, just like `append` itself does: `nums = addOne(nums)`.
 
 Maps are simpler. A map value is really a pointer to the map's internal data, so passing a map lets the function add and remove keys, and the caller sees every change. Channels (chapter 10) work the same way.
@@ -240,6 +246,8 @@ $ go build -gcflags=-m .
 
 In `sum`, the point is used and thrown away inside the function, so it lives on the stack and costs almost nothing. In `newPoint`, we return its address. The caller will use it after `newPoint` has returned, so it can't live in that function's stack section. The compiler moves it to the heap and tells us so. (The `//go:noinline` lines stop the compiler from merging these tiny functions into `main`, which would change the result. You won't need them in real code.)
 
+<EscapeTwoWays />
+
 Notice that returning `&p` is perfectly **safe** in Go. In C, returning the address of a local variable is a classic crash, because the stack section is gone. Go simply moves `p` somewhere it can live as long as needed. You never get a pointer to dead memory.
 
 How much does escaping cost? On the machine used to check this book, a benchmark showed `sum` taking under a nanosecond with no heap allocations, and `newPoint` about 14 nanoseconds with one 16-byte allocation. That's tiny for one call, but it adds up inside hot loops, and every heap value is more work for the garbage collector. Chapter 17 shows how to measure this in your own code.
@@ -258,6 +266,8 @@ If you've heard horror stories about pointers in C, here's the good news. Go kee
 - **No dangling pointers.** As you saw, Go moves values to the heap when needed, and the garbage collector never frees a value while a pointer to it still exists.
 - **No manual freeing.** There's no `free` and no `delete` for memory. When nothing points at a value, the garbage collector reclaims it.
 - **Bounds are checked.** Reading `s[10]` on a slice of length 3 stops the program with a clear error instead of reading random memory.
+
+<NoFootguns />
 
 There is an escape hatch called `unsafe` for the rare code that truly needs raw memory access, like talking to the operating system. You'll meet it in chapter 18, and you'll see why its name is a warning.
 

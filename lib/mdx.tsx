@@ -8,6 +8,7 @@ import { Mark, SettleHeading } from "@/components/Motion";
 import { SliceDiagram, InterfaceDiagram, StackHeapDiagram } from "@/components/diagrams/memory";
 import { SchedulerDiagram, ChannelDiagram, GCDiagram, MapDiagram } from "@/components/diagrams/runtime";
 import { Flow, UTF8Explorer, Trace } from "@/components/diagrams/flow";
+import * as drawings from "@/components/drawings";
 import { DeferSketch, CooksSketch, BatonSketch, MasksSketch, AddressSketch } from "@/components/diagrams/sketches";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -47,6 +48,7 @@ function textOf(children: React.ReactNode): string {
 }
 
 const components = {
+  ...drawings,
   CodeBlock,
   h2: ({ children }: { children: React.ReactNode }) => (
     <SettleHeading as="h2" id={slugify(textOf(children))}>

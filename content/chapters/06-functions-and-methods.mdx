@@ -19,6 +19,8 @@ Picture the line in a busy restaurant kitchen. One cook chops, the next one frie
 
 That's this chapter in one picture. **Functions** are the cooks: they take inputs and pass results along. **Methods** are cooks that belong to one particular station, one type, and work with its tools.
 
+<KitchenLine />
+
 You already know functions well from JavaScript and Python. Go's functions will feel familiar, with four differences you'll use every day:
 
 1. They can return **several values** at once, without wrapping them in an array or tuple.
@@ -63,6 +65,8 @@ func main() {
 ```
 
 `divmod` returns two ints, and the caller takes both with `q, r :=`. If you only need one of them, put `_` in the place of the other. Go won't let you ignore a result by accident, but `_` says "I'm ignoring this on purpose".
+
+<TwoResults />
 
 `split` shows **named results**. The results `big` and `small` are declared at the top like local variables, starting at their zero values. A bare `return` sends back whatever they hold. Named results are useful as documentation, because a reader can see what each result means from the signature alone. Bare `return`s, though, get hard to follow in long functions, so most Go code keeps them for short ones.
 
@@ -190,6 +194,8 @@ func main() {
 ```
 
 Every call to `counter` makes a new `n` and a new little function that captures it. `a` and `b` each have their own `n`, so `a` counts 1, 2, 3 while `b` starts again at 1.
+
+<ClosureBackpacks />
 
 The important word is **captures**. The closure doesn't copy `n`'s value when it's made. It holds on to the variable itself, so every call sees and changes the same `n`. Here's what happens, step by step:
 
@@ -358,6 +364,8 @@ func main() {
 
 `DepositWrong` compiled, ran, added 50 to a copy, and threw the copy away. If you take one habit from this chapter, take this one: **a method that changes its receiver needs a `*`**.
 
+<ReceiverCopy />
+
 <Takeaway>A method that changes its receiver needs a pointer receiver. Keep all of a type's receivers the same kind.</Takeaway>
 
 ## Method sets
@@ -367,14 +375,7 @@ There's one more rule, and it matters a lot in the next chapter. Each type has a
 - The method set of a value type `T` contains only the methods with **value receivers**.
 - The method set of a pointer type `*T` contains **both** value-receiver and pointer-receiver methods.
 
-```text
-type Rect struct{...}
-func (r Rect)  Area()          ← in the method set of Rect and *Rect
-func (r *Rect) Scale(k)        ← in the method set of *Rect only
-
-method set of Rect:   { Area }
-method set of *Rect:  { Area, Scale }
-```
+<MethodSetSketch />
 
 "But I just called `r.Scale(2)` on a plain `Rect`!" you might say. That's true, and it worked because `r` was a variable, so Go could take its address for you. That shortcut is a convenience for calls. It doesn't change the method set.
 

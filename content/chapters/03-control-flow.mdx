@@ -19,6 +19,8 @@ Picture a train yard at night. Trains come in on one track, and a set of switche
 
 That's what control flow is: deciding which line of code runs next. Every language has it, and you already know the ideas well, from `if`, loops and `switch` in JavaScript to `if`, `for`, `while` and `match` in Python.
 
+<TrainYard />
+
 Go keeps the ideas but trims the vocabulary. There's one loop keyword instead of three. There's a `switch` that never runs into the next case by accident. And there's `defer`, which has no exact twin in JavaScript or Python, and which you'll use in almost every Go program that opens a file or a connection.
 
 Before we start, two small things that will trip your fingers for the first day:
@@ -61,6 +63,8 @@ failed: strconv.Atoi: parsing "4x2": invalid syntax
 `strconv.Atoi` turns text into an `int`, and it returns two things: the number and an error. You'll learn why Go returns errors this way in chapter 8. For now, look at the shape. We call the function, keep its results in `n` and `err`, and check `err`, all on one line. When the `if` ends, `n` and `err` are gone, so they can't leak into the code below and get mixed up with something else.
 
 You'll see this pattern everywhere in Go code. It keeps each variable as close as possible to the place it's used.
+
+<IfScope />
 
 <Takeaway>An if can start with a short statement. Variables made there exist only inside that if and its else.</Takeaway>
 
@@ -111,6 +115,8 @@ range over a number 2
 ```
 
 Four loops, one keyword. Let's look at each:
+
+<FourLoops />
 
 1. **The classic three-part loop.** Start, condition, step, exactly like C or JavaScript. Remember, no brackets.
 2. **A loop with only a condition.** That's Go's `while`. It keeps going as long as `n < 100` is true.
@@ -189,6 +195,8 @@ after changing nums[i]: [10 20 30]
 
 Look closely at the middle loop. We multiplied `v` by ten, and nothing happened to `nums`. That's because `v` is a **copy** of each element, not the element itself. Changing the copy changes nothing in the slice. To change the slice, use the index and write to `nums[i]`, as the last loop does.
 
+<RangeCopy />
+
 This catches people coming from Python, where a loop over a list of objects lets you change each object through the loop variable. In Go, if the elements are plain values like numbers or structs, the loop variable is a separate copy. Chapter 5 on pointers will show you when that matters and how to work with it.
 
 One more detail: ranging over a map gives you the keys in a **random order**, and the order changes from run to run on purpose. If you need sorted output, collect the keys and sort them first. We'll do exactly that in chapter 4.
@@ -234,6 +242,8 @@ func main() {
 ```
 
 Each little function "closes over" its own `name`, so you get all three names back. You'll learn exactly what a closure is in chapter 6, and in chapter 10 you'll see why this change mattered so much for goroutines started in a loop.
+
+<LoopVarRounds />
 
 <Margin lang="js">
 Go's loop variables now behave like JavaScript's `let` in a `for` loop: one fresh binding per iteration. Old Go code (before 1.22) sometimes has `name := name` inside loops. That line was the workaround, and you can delete it in modern code.
@@ -501,6 +511,8 @@ row 2 has a negative, skipping the rest of it
 `search:` names the outer loop. `break search` leaves that loop completely, so we stop at the first negative number and never see the `-8`. Notice that `gofmt` puts the label one step to the left of the loop it names. That's on purpose, so labels stand out.
 
 The second loop uses `continue rows`, which jumps straight to the next round of the **outer** loop. A plain `continue` there would only skip to the next number in the same row. Go even has a `goto` statement, but you'll almost never see it outside of generated code.
+
+<BreakLabel />
 
 Often the cleanest fix isn't a label at all. If the nested loop lives in its own small function, a plain `return` gets you out of every loop at once, and the function gets a helpful name too. Use labels when that would split up code that reads better together.
 

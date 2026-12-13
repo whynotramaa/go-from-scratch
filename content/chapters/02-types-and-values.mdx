@@ -19,6 +19,8 @@ Picture an old apothecary. Every jar on the shelf is labelled, and every jar is 
 
 Go's types work like those jars. When you make a variable, you also decide what kind of value it can hold, and that decision never changes. A variable made for whole numbers will only ever hold whole numbers.
 
+<LabelsAndJars />
+
 If you come from JavaScript, this will feel strict at first. In JavaScript you can write `let x = 5` and later `x = "five"`, and nobody stops you. Python is the same: a name is just a label you can stick on any object. Go says no. Once `x` is an `int`, it stays an `int` for its whole life.
 
 <Margin lang="js">
@@ -118,6 +120,8 @@ The pattern is easy to remember:
 | pointers, slices, maps, channels, functions, interfaces | `nil` |
 | structs | every field set to its own zero value |
 
+<ZeroShelf />
+
 This isn't only a safety net. Good Go code leans on it. A counter starts at `0`, so you can just start adding. An empty string is a perfectly fine "no name yet". Later in the book you'll see types like `sync.Mutex` and `bytes.Buffer` that are ready to use the moment you declare them, with no constructor call, because their zero value was designed to be useful.
 
 <Margin lang="js">
@@ -137,6 +141,8 @@ JavaScript has one number type. Python has `int` (as big as you like) and `float
 | decimals | `float32`, `float64` | `float64` is the default |
 | complex | `complex64`, `complex128` | rarely needed |
 | aliases | `byte` = `uint8`, `rune` = `int32` | for text, see below |
+
+<IntWidths />
 
 That looks like a lot. In practice, you'll use `int` for almost every whole number and `float64` for almost every decimal. The sized types exist for when you need exact control, for example when reading a file format that says "the next 4 bytes are a number", or when you're storing millions of small values and want to save memory.
 
@@ -169,6 +175,8 @@ false 0.30000000000000004
 ```
 
 Look at the first line. `127 + 1` gave `-128`, silently, with no error. This is how the hardware works, and Go doesn't hide it. With a normal `int` on a 64-bit machine the limit is about nine quintillion, so you'll rarely hit it by accident, but it's good to know it's there.
+
+<OverflowDial />
 
 Now look at the last two lines, because they're strange. `0.1+0.2 == 0.3` printed `true`, but the same sum with variables printed `false`. What happened?
 
@@ -352,6 +360,8 @@ Héllo héllo
 
 `len(s)` says `6`. That's because a Go string is a sequence of **bytes**, and `len` counts bytes. Go source code and Go strings are normally UTF-8, a way of writing text where plain English letters take one byte each, but letters like `é` take two, Chinese characters take three, and most emoji take four.
 
+<HelloBytes />
+
 So there are two different things you might mean by "length":
 
 - **Bytes**: what `len(s)` gives you. This is the size of the string in memory.
@@ -395,6 +405,8 @@ var boiling Celsius = 100
 var body Fahrenheit = 98.6
 // boiling + body  → compile error: mismatched types Celsius and Fahrenheit
 ```
+
+<NamedTypes />
 
 That one line catches a whole class of bugs, the kind that lost NASA's Mars Climate Orbiter in 1999, when one team worked in metric units and another in imperial. The type `float64` that both are built on is called their **underlying type**. You can convert between types with the same underlying type, like `Fahrenheit(boiling*9/5 + 32)`, but you have to do it on purpose.
 

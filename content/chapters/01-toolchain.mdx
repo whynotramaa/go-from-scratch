@@ -29,6 +29,8 @@ gofmt -w .      # format everything, one true style
 go mod tidy     # sync dependencies with your imports
 ```
 
+<TwoKitchens />
+
 You don't need to remember these yet. Each one gets its own section in this chapter, and you'll type them so often that they become muscle memory within a week.
 
 <Margin lang="js">
@@ -93,6 +95,8 @@ Let's read the program line by line, because each line teaches something:
 
 That last point hides one of Go's most important rules. Look at the capital P in `Println`. In Go, a name that starts with a capital letter is **exported**, meaning code outside its package can use it. A name that starts with a lower-case letter is private to its package. That's the whole system. There's no `public` or `export` keyword, and no `__all__` list. You can tell whether anything is public just by looking at its first letter.
 
+<ExportedNames />
+
 <Takeaway>A module is a project with a go.mod file. A package is a folder of .go files. package main plus func main makes a program you can run.</Takeaway>
 
 ## Packages are folders
@@ -136,6 +140,8 @@ func main() {
 	fmt.Println(greet.Hello("GOPHER"))
 }
 ```
+
+<ImportPath />
 
 Running this prints `hello, gopher`. Notice that there's no relative import like `./greet` in JavaScript or `from . import greet` in Python. An import is always the full path from the module root. It looks a little long at first, but it means any import line tells you exactly where the code lives, no matter which file you're reading.
 
@@ -200,6 +206,8 @@ You don't need to understand every stage now. The useful idea is that most mista
 
 Compare this with the worlds you may know. A Python program needs a Python interpreter and its packages installed on the machine that runs it. A Node program needs Node and its `node_modules`. A Go program needs an operating system, and that's all.
 
+<WhatShips />
+
 This is a big reason so much infrastructure software is written in Go. Docker, Kubernetes, Terraform and Caddy all ship as single binaries. Installing them is downloading a file. Deploying your own Go service can be just as simple: copy one file to the server and start it.
 
 <Callout title="Why is the build so fast?">
@@ -219,6 +227,8 @@ GOOS=windows GOARCH=amd64 go build -o hello.exe .
 ```
 
 `GOOS` is the target operating system (`darwin` is the internal name for macOS) and `GOARCH` is the target processor: `amd64` for most Intel and AMD chips, `arm64` for Apple Silicon and many servers. The Go compiler already knows how to produce code for every supported combination, so there's nothing extra to install. Run `go tool dist list` to see them all; there are nearly fifty.
+
+<CrossCompile />
 
 A program can also ask where it's running:
 
@@ -368,5 +378,7 @@ The `@latest` asks for the newest released version; you can also name an exact o
 ## What you have now
 
 You've met the whole toolchain: `go mod init` to start a project, `go run` to try it, `go build` to make a binary for any platform, `gofmt` and `go vet` to keep it tidy and correct, and `go test` to check it. That's the loop you'll use for the rest of this book, and for every Go project after it.
+
+<DailyLoop />
 
 Next, we'll look at what goes inside those files: the types and values every Go program is built from.

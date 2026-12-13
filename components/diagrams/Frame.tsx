@@ -70,7 +70,7 @@ export function Figure({
       className={`my-16 ${wide ? "breakout" : ""}`}
       aria-describedby={descId}
     >
-      <div className="relative overflow-hidden rounded-[14px] border border-line bg-code">
+      <div className="relative overflow-hidden rounded-[16px]" style={{ background: "color-mix(in srgb, var(--fg) 3.5%, transparent)" }}>
         <div ref={stageRef} tabIndex={scrollable ? 0 : undefined} aria-label={scrollable ? "Diagram, scrolls sideways" : undefined} className="diagram-stage overflow-x-auto px-4 py-8 sm:px-10 sm:py-12">{children(step, entered || !!reduced)}</div>
         {scrollable ? (
           <p className="flex items-center gap-2 border-t border-line px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">
@@ -78,45 +78,57 @@ export function Figure({
           </p>
         ) : null}
         {interactive ? (
-          <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-6">
-            <div className="flex items-center gap-1">
-              <CtrlButton label="Previous step" onClick={() => { setPlaying(false); setStep((s) => Math.max(0, s - 1)); }} disabled={step === 0}>
-                <Icon name="stepBack" size={15} />
-              </CtrlButton>
-              <CtrlButton
-                label={playing ? "Pause" : "Play all steps"}
-                onClick={() => {
-                  if (!playing && step >= count - 1) setStep(0);
-                  setPlaying((p) => !p);
-                }}
-                primary
-              >
-                <Icon name={playing ? "pause" : "play"} size={15} />
-              </CtrlButton>
-              <CtrlButton label="Next step" onClick={() => { setPlaying(false); setStep((s) => Math.min(count - 1, s + 1)); }} disabled={step === count - 1}>
-                <Icon name="stepForward" size={15} />
-              </CtrlButton>
-              <CtrlButton label="Reset" onClick={() => { setPlaying(false); setStep(0); }} disabled={step === 0}>
-                <Icon name="reset" size={15} />
-              </CtrlButton>
+          <div className="border-t border-line px-5 py-5 sm:px-7">
+            <div className="flex items-center gap-4">
+              <div className="flex flex-none items-center gap-1">
+                <CtrlButton label="Previous step" onClick={() => { setPlaying(false); setStep((s) => Math.max(0, s - 1)); }} disabled={step === 0}>
+                  <Icon name="stepBack" size={15} />
+                </CtrlButton>
+                <CtrlButton
+                  label={playing ? "Pause" : "Play all steps"}
+                  onClick={() => {
+                    if (!playing && step >= count - 1) setStep(0);
+                    setPlaying((p) => !p);
+                  }}
+                  primary
+                >
+                  <Icon name={playing ? "pause" : step >= count - 1 ? "reset" : "play"} size={15} />
+                </CtrlButton>
+                <CtrlButton label="Next step" onClick={() => { setPlaying(false); setStep((s) => Math.min(count - 1, s + 1)); }} disabled={step === count - 1}>
+                  <Icon name="stepForward" size={15} />
+                </CtrlButton>
+              </div>
+              <ol className="flex min-w-0 flex-1 items-center gap-1.5" aria-label="Steps">
+                {steps!.map((s, i) => (
+                  <li key={i} className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => { setPlaying(false); setStep(i); }}
+                      aria-label={`Step ${i + 1}: ${s.label}`}
+                      aria-current={i === step ? "step" : undefined}
+                      className="group block w-full py-2.5"
+                    >
+                      <span
+                        className="block h-[5px] rounded-full transition-[background-color,transform] duration-300 group-hover:scale-y-150"
+                        style={{
+                          background: i <= step ? "var(--accent)" : "color-mix(in srgb, var(--fg) 12%, transparent)",
+                          opacity: i < step ? 0.45 : 1,
+                        }}
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ol>
             </div>
-            <input
-              type="range"
-              min={0}
-              max={count - 1}
-              value={step}
-              onChange={(e) => { setPlaying(false); setStep(Number(e.target.value)); }}
-              aria-label="Scrub through steps"
-              aria-valuetext={steps![step].label}
-              className="scrub w-full sm:max-w-[200px]"
-            />
-            <p className="min-w-0 flex-1 font-mono text-[12.5px] leading-[1.55] text-ink-2" aria-live="polite">
-              <span style={{ color: "var(--accent-text)" }}>
-                {step + 1}/{count}
-              </span>{" "}
-              <span className="text-ink">{steps![step].label}</span>
-              <span className="block text-ink-3">{steps![step].state}</span>
-            </p>
+            <div className="mt-3 min-h-[3.2em]" aria-live="polite">
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="font-mono text-[11.5px] uppercase tracking-[0.12em]" style={{ color: "var(--accent-text)" }}>
+                  Step {step + 1} of {count}
+                </span>
+                {steps![step].label ? <code className="font-mono text-[13.5px] text-ink">{steps![step].label}</code> : null}
+              </p>
+              <p className="mt-1.5 text-[15px] leading-[1.55] text-ink-2">{steps![step].state}</p>
+            </div>
           </div>
         ) : null}
       </div>

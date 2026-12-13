@@ -32,6 +32,8 @@ if err != nil {
 }
 ```
 
+<ThrowVsReturn />
+
 You'll write `if err != nil` a lot. People new to Go complain about it for a few weeks. Then most of them come to like it, because every failure path is right there on the page, in order, where they can read it and test it.
 
 ## error is just an interface
@@ -121,15 +123,7 @@ That's what `%w` does in `fmt.Errorf`. It makes a new error whose message includ
 
 Wrapped errors form a chain:
 
-```text
-"load profile: user 7: not found"
-   │ wraps
-   ▼
-"user 7: not found"
-   │ wraps
-   ▼
-ErrNotFound  ("not found")
-```
+<WrapDolls />
 
 And `errors.Is` walks down that chain looking for a particular error:
 
@@ -248,6 +242,8 @@ operation: open path: missing.txt
 
 The `os.Open` lines show both styles in the standard library. The error is a `*fs.PathError` with details about the operation and the path, and it also wraps the sentinel `fs.ErrNotExist`, so you can use whichever check you need.
 
+<SentinelOrType />
+
 So which should you make?
 
 - **A sentinel** when callers need to react to a specific condition and the message says enough.
@@ -264,6 +260,8 @@ What you do with an error matters as much as returning it. When `err != nil`, yo
 2. **Handle it and carry on.** If a cache lookup fails, fall back to the database. If a file doesn't exist, use defaults.
 3. **Retry.** For network calls that might succeed on a second try, usually with a short wait between tries.
 4. **Log it and stop.** Only at the very top of a program, like in `main` or an HTTP handler, where there's nobody left to return to.
+
+<FourChoices />
 
 And two choices to avoid:
 
@@ -355,6 +353,8 @@ func main() {
 ```
 
 Here's how it works. The division by zero panics. Go starts unwinding, and runs our deferred function on the way. Inside it, `recover()` stops the panic and returns the value it was carrying. We turn it into an error and store it in the named result `err`, which is why `safeDivide` returns an error instead of crashing. This is the "deferred function changes a named result" trick from chapter 3, put to real use.
+
+<PanicUnwind />
 
 So when should **you** use panic and recover? Rarely:
 

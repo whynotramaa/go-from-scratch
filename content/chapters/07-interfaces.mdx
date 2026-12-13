@@ -81,6 +81,8 @@ Look at `Circle` and `Square`. Neither one mentions `Shape`. They each just happ
 
 `largest` doesn't know or care what kinds of shapes it gets. It only calls the two methods the interface promises. Next week someone can add a `Triangle` in a different package, and `largest` works with it without being changed or recompiled.
 
+<ShapeSocket />
+
 This has a lovely side effect. You can write an interface for a type **you don't own**. If a library has a type with a `Close()` method, and you write `type Closer interface { Close() error }`, that library type satisfies your interface, even though its authors have never heard of it.
 
 If you want the compiler to confirm a type satisfies an interface, without using it anywhere yet, there's a small idiom for that:
@@ -104,15 +106,7 @@ To use interfaces well, you need a picture of what an interface variable holds. 
 1. **The type**: which concrete type is stored inside (`Circle`, `*os.File`, and so on).
 2. **The value**: the actual data of that type.
 
-```text
-var s Shape = Circle{R: 2}
-
-  interface value s
-┌────────────────────┐
-│ type  │ Circle     │
-│ value │ {R: 2}     │
-└────────────────────┘
-```
+<IfacePair />
 
 When you call `s.Area()`, Go looks at the type half, finds `Circle`'s `Area` method, and calls it with the value half. That's how one variable can run different code depending on what's inside.
 
@@ -198,10 +192,7 @@ false
 
 Because `lookup` returns an `error`, which is an interface. When we return `err`, Go builds an interface value from it, and the pair looks like this:
 
-```text
-  type  │ *NotFound      ← not empty!
-  value │ nil
-```
+<TypedNil />
 
 The value half is nil, but the type half says `*NotFound`. An interface is only nil when **both** halves are empty, so this one isn't. The caller thinks something went wrong.
 
@@ -285,6 +276,8 @@ The second tool is the **type switch**, the `switch x := v.(type)` form in `desc
 
 The one-result form of an assertion, `n := v.(int)`, **panics** if the type is wrong, with a message like `interface conversion: interface {} is string, not int`. Only use it when a wrong type would be a bug in your own code.
 
+<TypeSorter />
+
 Use `any` sparingly. Every time you use it, you give up the compiler's help and take on the job of checking types yourself. It's right for things that truly accept anything, like `fmt.Println` or a JSON decoder. For most other code, a small interface with real methods, or a generic function (chapter 9), says more and catches more.
 
 <Takeaway>any holds any value. Get it back out with v.(T) and the comma-ok form, or with a type switch.</Takeaway>
@@ -359,6 +352,8 @@ QUIET WORDS
 
 `upper` is our own Reader. It wraps another Reader, and upper-cases each chunk as it passes through. Because it has a `Read` method with the right shape, it **is** an `io.Reader`, so we can hand it to `io.Copy` from the standard library, which copies from any Reader to any Writer. We wrote six lines and plugged straight into the whole `io` package.
 
+<ReaderPipe />
+
 That's the Go style in one example: small interfaces, small types that satisfy them, and pieces that snap together.
 
 Other small interfaces you'll meet constantly:
@@ -392,6 +387,8 @@ type userSaver interface {
 ```
 
 Your database type satisfies it without knowing. Your tests can pass a tiny fake that satisfies it too (chapter 13). And if the database type grows twenty more methods, nothing here has to change.
+
+<ConsumerInterface />
 
 The short version, which you'll see again in chapter 19: **accept interfaces, return concrete types.** Functions take the smallest interface they need, and give back real structs so callers get every method.
 
