@@ -1,0 +1,14 @@
+kind: recall
+title: Each round its own variable
+from: 3
+prompt: Since Go 1.22, what happens to the variable `i` in `for i := range 3`?
+choices:
+  - One i is shared by all rounds
+  - Each round gets its own i
+  - i is a constant and can't be captured
+  - i only exists after the loop ends
+answer: 1
+explanation: |
+  Every iteration has its own copy, so closures made in the loop each remember their own value.
+hints:
+  - This change fixed a famous closure bug.

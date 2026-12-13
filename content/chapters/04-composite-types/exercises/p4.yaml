@@ -1,0 +1,28 @@
+kind: predict
+title: append into a neighbour
+prompt: "We append to `head` only. What happens to `nums`?"
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	nums := []int{1, 2, 3, 4}
+  	head := nums[:2]
+  	head = append(head, 100)
+  	fmt.Println(nums, head)
+  }
+choices:
+  - "[1 2 3 4] [1 2 100]"
+  - "[1 2 100 4] [1 2 100]"
+  - "[1 2 100 3 4] [1 2 100]"
+  - "[1 2 3 4 100] [1 2 100]"
+answer: |
+  [1 2 100 4] [1 2 100]
+explanation: |
+  `head` has length 2 but capacity 4, so `append` writes into the next slot of the shared array, which is `nums[2]`. Writing `nums[:2:2]` would have forced a new array.
+trap: |
+  It's natural to think append always makes something new. It only does when the capacity runs out.
+hints:
+  - What's `cap(head)`?
+  - If there's room, where does append put the new value?

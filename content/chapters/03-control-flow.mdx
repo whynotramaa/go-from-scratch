@@ -1,0 +1,507 @@
+---
+number: 3
+title: Control Flow
+short: Control flow
+hook: Go has one loop keyword, a switch that stops on its own, and a defer statement that tidies up after you. Fewer pieces than JavaScript or Python, and each one does a little more.
+accent: "#E5675C"
+readTime: 26
+outcomes:
+  - Write every kind of loop with the single for keyword
+  - Explain what range hands you for slices, maps, strings and numbers, and why each loop iteration gets fresh variables
+  - Use switch without worrying about fall-through, and know when you'd ask for it
+  - Predict the order deferred calls run in, and use defer for clean-up
+  - Break out of nested loops with labels
+---
+
+## A train yard with one kind of switch
+
+Picture a train yard at night. Trains come in on one track, and a set of switches sends each one down exactly one line. A train never takes two lines at once, and once it has left the yard, nothing pulls it back.
+
+That's what control flow is: deciding which line of code runs next. Every language has it, and you already know the ideas well, from `if`, loops and `switch` in JavaScript to `if`, `for`, `while` and `match` in Python.
+
+Go keeps the ideas but trims the vocabulary. There's one loop keyword instead of three. There's a `switch` that never runs into the next case by accident. And there's `defer`, which has no exact twin in JavaScript or Python, and which you'll use in almost every Go program that opens a file or a connection.
+
+Before we start, two small things that will trip your fingers for the first day:
+
+- **No brackets around conditions.** You write `if x > 3 {`, not `if (x > 3) {`.
+- **The braces are not optional.** Even a one-line body needs `{ }`, and the opening brace must sit on the same line as the `if` or `for`. That rule comes from the way Go inserts semicolons for you, and `gofmt` will never let you forget it.
+
+<Margin lang="js">
+There's no ternary operator. `x > 0 ? "yes" : "no"` doesn't exist in Go. You write a short `if` instead. It feels long at first, but it keeps every branch easy to read.
+</Margin>
+
+## if, with a little extra
+
+A Go `if` looks almost like the one you know, with one useful addition. You can run a short statement before the condition, separated by a semicolon. A variable made there lives only inside the `if` and its `else` branches.
+
+```go title="main.go" run
+package main
+
+import (
+	"fmt"
+	"strconv"
+)
+
+func main() {
+	if n, err := strconv.Atoi("42"); err == nil {
+		fmt.Println("parsed", n+1)
+	}
+
+	if _, err := strconv.Atoi("4x2"); err != nil {
+		fmt.Println("failed:", err)
+	}
+}
+```
+
+```output
+parsed 43
+failed: strconv.Atoi: parsing "4x2": invalid syntax
+```
+
+`strconv.Atoi` turns text into an `int`, and it returns two things: the number and an error. You'll learn why Go returns errors this way in chapter 8. For now, look at the shape. We call the function, keep its results in `n` and `err`, and check `err`, all on one line. When the `if` ends, `n` and `err` are gone, so they can't leak into the code below and get mixed up with something else.
+
+You'll see this pattern everywhere in Go code. It keeps each variable as close as possible to the place it's used.
+
+<Takeaway>An if can start with a short statement. Variables made there exist only inside that if and its else.</Takeaway>
+
+## One loop to do it all
+
+JavaScript has `for`, `for...of`, `for...in`, `while` and `do...while`. Python has `for` and `while`. Go has only `for`, and it covers every one of those jobs.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func main() {
+	for i := 0; i < 3; i++ {
+		fmt.Println("classic", i)
+	}
+
+	n := 1
+	for n < 100 {
+		n *= 3
+	}
+	fmt.Println("while-style", n)
+
+	count := 0
+	for {
+		count++
+		if count == 5 {
+			break
+		}
+	}
+	fmt.Println("forever, until break", count)
+
+	for i := range 3 {
+		fmt.Println("range over a number", i)
+	}
+}
+```
+
+```output
+classic 0
+classic 1
+classic 2
+while-style 243
+forever, until break 5
+range over a number 0
+range over a number 1
+range over a number 2
+```
+
+Four loops, one keyword. Let's look at each:
+
+1. **The classic three-part loop.** Start, condition, step, exactly like C or JavaScript. Remember, no brackets.
+2. **A loop with only a condition.** That's Go's `while`. It keeps going as long as `n < 100` is true.
+3. **A loop with nothing at all.** That's an endless loop. You leave it with `break` or `return`. Servers often have one of these at their heart, waiting for the next request.
+4. **`range` over a number.** `for i := range 3` counts `0, 1, 2`. This is newer Go (1.22 and later) and is the tidiest way to say "do this three times".
+
+Inside any loop, `break` leaves the loop and `continue` skips to the next round, the same as in the languages you know.
+
+Here's the second loop traced step by step. Use the controls to walk through it, and watch how the condition is checked before every round:
+
+<Trace
+  caption="for n < 100 { n *= 3 }: the condition is checked before each round, and the loop stops the first time it's false."
+  description="A trace of a while-style loop. n starts at 1. Each round checks n < 100, then multiplies n by 3. n goes 1, 3, 9, 27, 81, 243. When n is 243 the check fails and the loop ends, so the final value printed is 243."
+  columns={["round", "n before", "n < 100?", "n after"]}
+  rows={[
+    { label: "round 1", state: "n is 1, the check passes, n becomes 3.", cells: ["1", "1", "true", "3"] },
+    { label: "round 2", state: "n is 3, the check passes, n becomes 9.", cells: ["2", "3", "true", "9"] },
+    { label: "round 3", state: "n is 9, the check passes, n becomes 27.", cells: ["3", "9", "true", "27"] },
+    { label: "round 4", state: "n is 27, the check passes, n becomes 81.", cells: ["4", "27", "true", "81"] },
+    { label: "round 5", state: "n is 81, the check passes, n becomes 243.", cells: ["5", "81", "true", "243"] },
+    { label: "exit", state: "n is 243, the check fails, and the loop ends. 243 is printed.", cells: ["-", "243", "false", "-"] },
+  ]}
+/>
+
+<Margin lang="py">
+Python's `while n < 100:` becomes `for n < 100 {`. And `for i in range(3):` becomes `for i := range 3 {`. Same idea, one keyword.
+</Margin>
+
+<Takeaway>for is Go's only loop. With three parts it counts, with a condition it's a while, and with nothing it runs until you break.</Takeaway>
+
+## range: walking over things
+
+Most loops don't count. They walk over a collection: every item in a list, every key in a map, every character in a string. In Go you do that with `range`, and what it hands you depends on what you range over.
+
+| You range over | First value | Second value |
+| --- | --- | --- |
+| a slice or array | index | a copy of the element |
+| a string | byte position | the rune (character) at that position |
+| a map | key | value |
+| a channel | the next value received | (none) |
+| a number `n` | `0` up to `n-1` | (none) |
+
+If you only want the first value, leave the second one off. If you only want the second, write `_` for the first, because Go doesn't let you leave a variable unused.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func main() {
+	names := []string{"ana", "bo", "cy"}
+	for i, name := range names {
+		fmt.Println(i, name)
+	}
+
+	nums := []int{1, 2, 3}
+	for _, v := range nums {
+		v *= 10
+	}
+	fmt.Println("after changing v:", nums)
+
+	for i := range nums {
+		nums[i] *= 10
+	}
+	fmt.Println("after changing nums[i]:", nums)
+}
+```
+
+```output
+0 ana
+1 bo
+2 cy
+after changing v: [1 2 3]
+after changing nums[i]: [10 20 30]
+```
+
+Look closely at the middle loop. We multiplied `v` by ten, and nothing happened to `nums`. That's because `v` is a **copy** of each element, not the element itself. Changing the copy changes nothing in the slice. To change the slice, use the index and write to `nums[i]`, as the last loop does.
+
+This catches people coming from Python, where a loop over a list of objects lets you change each object through the loop variable. In Go, if the elements are plain values like numbers or structs, the loop variable is a separate copy. Chapter 5 on pointers will show you when that matters and how to work with it.
+
+One more detail: ranging over a map gives you the keys in a **random order**, and the order changes from run to run on purpose. If you need sorted output, collect the keys and sort them first. We'll do exactly that in chapter 4.
+
+<Takeaway>range gives you an index and a copy. To change the elements of a slice, write through the index.</Takeaway>
+
+## Each round gets its own variable
+
+Here's a bug that has cost JavaScript and Python developers countless hours. You make a few functions in a loop, each one meant to remember the current item. Then you call them later, and they all remember the **last** item.
+
+In Python:
+
+```python
+fns = [lambda: n for n in ["ana", "bo", "cy"]]
+print([f() for f in fns])   # ['cy', 'cy', 'cy']
+```
+
+JavaScript had the same problem with `var`, which is one reason `let` was invented.
+
+Go used to have this bug too. Since Go 1.22, it doesn't: every round of a loop gets **its own fresh copy** of the loop variables. A function made in round two sees round two's value, forever.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func main() {
+	var fns []func() string
+	for _, name := range []string{"ana", "bo", "cy"} {
+		fns = append(fns, func() string { return name })
+	}
+
+	var got []string
+	for _, f := range fns {
+		got = append(got, f())
+	}
+	fmt.Println(got)
+}
+```
+
+```output
+[ana bo cy]
+```
+
+Each little function "closes over" its own `name`, so you get all three names back. You'll learn exactly what a closure is in chapter 6, and in chapter 10 you'll see why this change mattered so much for goroutines started in a loop.
+
+<Margin lang="js">
+Go's loop variables now behave like JavaScript's `let` in a `for` loop: one fresh binding per iteration. Old Go code (before 1.22) sometimes has `name := name` inside loops. That line was the workaround, and you can delete it in modern code.
+</Margin>
+
+<Takeaway>Since Go 1.22, each loop iteration has its own variables, so closures made in a loop remember the right value.</Takeaway>
+
+## switch, without the falling
+
+In JavaScript, a `switch` case runs straight into the next one unless you remember to write `break`. Forgetting it is one of the oldest bugs there is. Go flips the default: **each case stops by itself.** If you truly want to fall into the next case, you have to ask for it with the word `fallthrough`.
+
+Go's `switch` is also more flexible than JavaScript's. A case can list several values, and you can leave out the value after `switch` entirely, which turns it into a neat chain of `if`/`else if` checks.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func describe(n int) string {
+	switch {
+	case n < 0:
+		return "negative"
+	case n == 0:
+		return "zero"
+	case n%2 == 0:
+		return "even"
+	default:
+		return "odd"
+	}
+}
+
+func main() {
+	for _, n := range []int{-4, 0, 7, 10} {
+		fmt.Println(n, describe(n))
+	}
+
+	day := "sat"
+	switch day {
+	case "sat", "sun":
+		fmt.Println("weekend")
+	default:
+		fmt.Println("weekday")
+	}
+
+	switch x := 2; x {
+	case 2:
+		fmt.Println("two")
+		fallthrough
+	case 3:
+		fmt.Println("three, reached by fallthrough")
+	case 4:
+		fmt.Println("four")
+	}
+}
+```
+
+```output
+-4 negative
+0 zero
+7 odd
+10 even
+weekend
+two
+three, reached by fallthrough
+```
+
+Three things to notice:
+
+- In `describe`, the `switch` has no value. Each `case` is a full condition, checked from top to bottom, and the **first true one wins**. Order matters: if `n%2 == 0` came before `n == 0`, zero would be called "even".
+- `case "sat", "sun":` matches either value. No stacking of empty cases needed.
+- `fallthrough` jumps into the next case's body **without checking its condition**. That's why "three" printed even though `x` is 2. It stops there, so "four" doesn't print. You'll rarely need `fallthrough`, and when you see it in code, it's a signal to read carefully.
+
+The diagram walks through how Go picks a case:
+
+<Flow
+  caption="A switch checks cases from top to bottom, runs the first one that matches, and then leaves. No break needed."
+  description="How a Go switch runs. First the optional short statement runs. Then each case is checked in order. The first case that matches has its body run. After the body, the switch is finished, unless the body ends with fallthrough, which runs the next body without checking it. If nothing matches, the default runs if there is one."
+  stages={[
+    { name: "init", note: "optional, like x := 2" },
+    { name: "check case 1", note: "top to bottom" },
+    { name: "first match", note: "run its body" },
+    { name: "done", note: "no fall-through" },
+  ]}
+  steps={[
+    { at: 0, label: "x := 2", state: "The short statement runs first. x is 2." },
+    { at: 1, label: "case 2", state: "Go compares x with each case in order. case 2 matches." },
+    { at: 2, label: "body", state: "The body of case 2 runs. No other case is checked." },
+    { at: 3, label: "exit", state: "The switch ends. Without fallthrough, case 3 and case 4 are never touched." },
+  ]}
+/>
+
+<Margin lang="py">
+Python 3.10's `match` is closer to Go's `switch` than JavaScript's is: no fall-through, first match wins. Go's switch doesn't destructure values, though. For matching on types, you'll meet the type switch in chapter 7.
+</Margin>
+
+<Takeaway>Go's switch stops after the first matching case. Fall-through only happens when you write fallthrough.</Takeaway>
+
+## defer: a sticky note for later
+
+Here's a common situation. You open a file, do some work, and need to close it when you're done. But the work has several places where it might return early, maybe because of an error. You have to remember to close the file at every one of them. Miss one, and you leak a file handle.
+
+Go's answer is `defer`. You write `defer` in front of a function call, and Go saves that call to run **when the surrounding function returns**, no matter how it returns.
+
+```go title="main.go" build
+package main
+
+import (
+	"fmt"
+	"os"
+)
+
+func firstLine(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+
+	var line string
+	_, err = fmt.Fscanln(f, &line)
+	if err != nil {
+		return "", err
+	}
+	return line, nil
+}
+
+func main() {
+	line, err := firstLine("notes.txt")
+	fmt.Println(line, err)
+}
+```
+
+The clean-up sits right next to the thing it cleans up. Whichever `return` runs, `f.Close()` runs after it. Readers see the open and the close side by side, and nobody has to hunt for the end of the function to check that the file gets closed.
+
+Think of each `defer` as a sticky note you put on a stack. When the function ends, Go peels them off **from the top**, so the last one you added runs first:
+
+<DeferSketch />
+
+You can see that order, last in and first out, in this program:
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("start")
+	for i := 1; i <= 3; i++ {
+		defer fmt.Println("deferred", i)
+	}
+	fmt.Println("end")
+}
+```
+
+```output
+start
+end
+deferred 3
+deferred 2
+deferred 1
+```
+
+There are two more rules about `defer`, and both of them show up in interviews and in real bugs.
+
+**Rule one: the arguments are worked out right away.** When Go reaches the `defer` line, it works out the values of the arguments and saves them. Only the call itself waits.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func main() {
+	x := 1
+	defer fmt.Println("x when defer ran:", x)
+	x = 2
+	fmt.Println("x now:", x)
+}
+```
+
+```output
+x now: 2
+x when defer ran: 1
+```
+
+The deferred line printed `1`, because that's what `x` was when the `defer` statement ran. If you want the latest value, defer a small function instead: `defer func() { fmt.Println(x) }()`. The function looks `x` up when it finally runs.
+
+**Rule two: a deferred function can change named results.** If a function names its return values, a deferred function runs after the `return` sets them, and can still change them:
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func answer() (n int) {
+	defer func() { n *= 2 }()
+	n = 21
+	return n
+}
+
+func main() {
+	fmt.Println(answer())
+}
+```
+
+```output
+42
+```
+
+That looks like a party trick, and mostly it is. Its real use is in error handling, where a deferred function adds context to an error on the way out, or turns a crash into an error with `recover`. You'll see both in chapter 8.
+
+<Margin lang="py">
+`defer f.Close()` does the job of Python's `with open(...) as f:` or a `try/finally`. It's less structured than `with`, but it works for anything, not only objects that were built to be context managers.
+</Margin>
+
+<Margin lang="js">
+`defer` is close to a `finally` block that you can add one line at a time. It runs when the function returns, not when the current block ends. A `defer` inside a loop waits until the whole function is over, which can pile up if the loop opens many files.
+</Margin>
+
+<Takeaway>defer runs a call when the function returns, last in first out. Its arguments are fixed the moment the defer line runs.</Takeaway>
+
+## Labels: getting out of nested loops
+
+Sometimes you're two loops deep and you've found what you came for. A plain `break` only leaves the inner loop, and the outer one keeps going. In JavaScript you'd reach for a label, or a flag variable, or put the loops in a function and `return`. Go has labels too, and they read clearly.
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func main() {
+	grid := [][]int{
+		{1, 2, 3},
+		{4, -1, 6},
+		{7, -8, 9},
+	}
+
+search:
+	for r, row := range grid {
+		for c, v := range row {
+			if v < 0 {
+				fmt.Println("first negative at row", r, "col", c)
+				break search
+			}
+		}
+	}
+
+rows:
+	for r, row := range grid {
+		for _, v := range row {
+			if v < 0 {
+				fmt.Println("row", r, "has a negative, skipping the rest of it")
+				continue rows
+			}
+		}
+	}
+}
+```
+
+```output
+first negative at row 1 col 1
+row 1 has a negative, skipping the rest of it
+row 2 has a negative, skipping the rest of it
+```
+
+`search:` names the outer loop. `break search` leaves that loop completely, so we stop at the first negative number and never see the `-8`. Notice that `gofmt` puts the label one step to the left of the loop it names. That's on purpose, so labels stand out.
+
+The second loop uses `continue rows`, which jumps straight to the next round of the **outer** loop. A plain `continue` there would only skip to the next number in the same row. Go even has a `goto` statement, but you'll almost never see it outside of generated code.
+
+Often the cleanest fix isn't a label at all. If the nested loop lives in its own small function, a plain `return` gets you out of every loop at once, and the function gets a helpful name too. Use labels when that would split up code that reads better together.
+
+<Takeaway>Name a loop with a label to break or continue it from inside a nested loop. A small function with return is often even clearer.</Takeaway>

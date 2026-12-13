@@ -1,0 +1,32 @@
+kind: predict
+title: Functions made in a loop
+prompt: Each function remembers the loop variable. What does this print on modern Go?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	var fns []func() int
+  	for i := 0; i < 3; i++ {
+  		fns = append(fns, func() int { return i * i })
+  	}
+  	for _, f := range fns {
+  		fmt.Print(f(), " ")
+  	}
+  	fmt.Println()
+  }
+choices:
+  - "9 9 9 "
+  - "4 4 4 "
+  - "0 1 4 "
+  - "0 0 0 "
+answer: |
+  0 1 4 
+explanation: |
+  Since Go 1.22, every round of the loop has its own `i`. Each function remembers the `i` from the round that made it, so you get 0, 1 and 4.
+trap: |
+  In Python, or JavaScript with `var`, all three closures share one variable and you'd get the final value every time. Go used to work that way too, which is why old code sometimes has `i := i` inside loops.
+hints:
+  - Is there one `i` for the whole loop, or one per round?
+  - This changed in Go 1.22.

@@ -1,0 +1,28 @@
+kind: predict
+title: Copying an array
+prompt: Arrays and slices look alike. Do they act alike?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	arr := [3]int{1, 2, 3}
+  	sl := []int{1, 2, 3}
+  	arr2, sl2 := arr, sl
+  	arr2[0], sl2[0] = 9, 9
+  	fmt.Println(arr, sl)
+  }
+choices:
+  - "[9 2 3] [9 2 3]"
+  - "[1 2 3] [1 2 3]"
+  - "[1 2 3] [9 2 3]"
+  - "[9 2 3] [1 2 3]"
+answer: |
+  [1 2 3] [9 2 3]
+explanation: |
+  Assigning an array copies all of its elements, so `arr` is untouched. Assigning a slice copies only the header, so both slices share one backing array.
+trap: |
+  Treating every list as a reference (as in JS and Python) gets the array wrong. Treating every list as a value gets the slice wrong.
+hints:
+  - An array is a value. A slice is a small header that points somewhere.

@@ -1,0 +1,28 @@
+kind: predict
+title: Doubling in a range loop
+prompt: The loop doubles every price. Or does it?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	prices := []int{5, 10, 20}
+  	for _, p := range prices {
+  		p *= 2
+  	}
+  	fmt.Println(prices)
+  }
+choices:
+  - "[10 20 40]"
+  - "[5 10 20]"
+  - "It doesn't compile: p is unused"
+  - "[0 0 0]"
+answer: |
+  [5 10 20]
+explanation: |
+  `p` is a copy of each element. Doubling the copy leaves the slice alone. To change the slice, loop with the index and write `prices[i] *= 2`. It compiles, because `p *= 2` counts as using `p`.
+trap: |
+  In Python, changing a loop variable never changes the list either, but in JavaScript `forEach` people often expect object-like sharing. Go's range always hands you a copy.
+hints:
+  - Is `p` the element itself, or a copy of it?

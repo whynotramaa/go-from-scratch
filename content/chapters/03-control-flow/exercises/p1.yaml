@@ -1,0 +1,28 @@
+kind: predict
+title: Sticky notes in a loop
+prompt: Three defers inside a loop, then a print. What's the full output?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	for i := range 3 {
+  		defer fmt.Print(i)
+  	}
+  	fmt.Print("go:")
+  }
+choices:
+  - "go:012"
+  - "go:210"
+  - "012go:"
+  - "210go:"
+answer: |
+  go:210
+explanation: |
+  Deferred calls wait until `main` returns, so `go:` prints first. Then they run last in, first out: 2, 1, 0.
+trap: |
+  It's easy to think defer runs at the end of each loop round, like a block-scoped clean-up. It runs when the whole function returns.
+hints:
+  - When does a deferred call run? At the end of the loop body, or the end of the function?
+  - Think of a stack of sticky notes. Which one comes off first?

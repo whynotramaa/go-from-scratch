@@ -1,0 +1,57 @@
+kind: fix
+title: Find the first negative
+prompt: "`FirstNegative` should report the row and column of the first negative number, reading row by row. It finds the last one instead. Fix it."
+starter: |
+  package kata
+
+  // FirstNegative returns the position of the first negative value,
+  // and false if there is none.
+  func FirstNegative(grid [][]int) (int, int, bool) {
+  	row, col, found := -1, -1, false
+  	for r, line := range grid {
+  		for c, v := range line {
+  			if v < 0 {
+  				row, col, found = r, c, true
+  				break
+  			}
+  		}
+  	}
+  	return row, col, found
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestFirstNegative(t *testing.T) {
+  	grid := [][]int{{1, -2, 3}, {4, 5, 6}, {-7, 8, -9}}
+  	r, c, ok := FirstNegative(grid)
+  	if !ok || r != 0 || c != 1 {
+  		t.Errorf("got (%d, %d, %v), want (0, 1, true)", r, c, ok)
+  	}
+  	_, _, ok = FirstNegative([][]int{{1, 2}, {3}})
+  	if ok {
+  		t.Errorf("found a negative where there is none")
+  	}
+  }
+solution: |
+  package kata
+
+  // FirstNegative returns the position of the first negative value,
+  // and false if there is none.
+  func FirstNegative(grid [][]int) (int, int, bool) {
+  	for r, line := range grid {
+  		for c, v := range line {
+  			if v < 0 {
+  				return r, c, true
+  			}
+  		}
+  	}
+  	return -1, -1, false
+  }
+explanation: |
+  `break` only leaves the inner loop, so the outer loop keeps going and later negatives overwrite the answer. Returning as soon as you find one leaves both loops at once. A labelled `break` would work too.
+hints:
+  - Which loop does a plain `break` leave?
+  - You could name the outer loop with a label...
+  - "...or just return the moment you find it."

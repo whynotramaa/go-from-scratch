@@ -1,0 +1,48 @@
+kind: fix
+title: Counting into a nil map
+prompt: "`Count` should count how many times each word appears. It crashes. Fix it."
+starter: |
+  package kata
+
+  // Count returns how many times each word appears.
+  func Count(words []string) map[string]int {
+  	var counts map[string]int
+  	for _, w := range words {
+  		counts[w]++
+  	}
+  	return counts
+  }
+tests: |
+  package kata
+
+  import (
+  	"maps"
+  	"testing"
+  )
+
+  func TestCount(t *testing.T) {
+  	got := Count([]string{"go", "is", "go"})
+  	want := map[string]int{"go": 2, "is": 1}
+  	if !maps.Equal(got, want) {
+  		t.Errorf("Count = %v, want %v", got, want)
+  	}
+  	if got := Count(nil); got == nil || len(got) != 0 {
+  		t.Errorf("Count(nil) = %v, want an empty, non-nil map", got)
+  	}
+  }
+solution: |
+  package kata
+
+  // Count returns how many times each word appears.
+  func Count(words []string) map[string]int {
+  	counts := make(map[string]int)
+  	for _, w := range words {
+  		counts[w]++
+  	}
+  	return counts
+  }
+explanation: |
+  `var counts map[string]int` is a nil map. You can read from a nil map, but writing to it panics. `make` (or `map[string]int{}`) gives you a real, empty map.
+hints:
+  - What's the zero value of a map?
+  - Reading a nil map is fine. Writing isn't.

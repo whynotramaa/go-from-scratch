@@ -1,0 +1,44 @@
+kind: build
+title: Count the Collatz steps
+prompt: "Write `Steps(n int) int`. Starting from n, if the number is even halve it, otherwise make it 3n + 1. Return how many steps it takes to reach 1. `Steps(1)` is 0. Use a for loop."
+starter: |
+  package kata
+
+  // Steps counts the Collatz steps from n down to 1.
+  func Steps(n int) int {
+  	return 0
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestSteps(t *testing.T) {
+  	cases := map[int]int{1: 0, 2: 1, 6: 8, 7: 16, 27: 111}
+  	for in, want := range cases {
+  		if got := Steps(in); got != want {
+  			t.Errorf("Steps(%d) = %d, want %d", in, got, want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  // Steps counts the Collatz steps from n down to 1.
+  func Steps(n int) int {
+  	steps := 0
+  	for n != 1 {
+  		if n%2 == 0 {
+  			n /= 2
+  		} else {
+  			n = 3*n + 1
+  		}
+  		steps++
+  	}
+  	return steps
+  }
+explanation: |
+  A condition-only `for` is Go's while loop. You can change the parameter `n` directly, because it's the function's own copy.
+hints:
+  - "Go's while loop is `for condition { }`."
+  - Keep a counter and add one each round.

@@ -1,0 +1,33 @@
+kind: predict
+title: Which case wins?
+prompt: More than one case is true here. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	n := 12
+  	switch {
+  	case n > 10:
+  		fmt.Println("big")
+  	case n%2 == 0:
+  		fmt.Println("even")
+  	default:
+  		fmt.Println("other")
+  	}
+  }
+choices:
+  - "big"
+  - "big\neven"
+  - "even"
+  - "big\neven\nother"
+answer: |
+  big
+explanation: |
+  Cases are checked from top to bottom, and the first true one runs. After that, the switch is done. There's no fall-through in Go unless you write `fallthrough`.
+trap: |
+  In JavaScript, a case without `break` would run into the next one. Go cases stop on their own.
+hints:
+  - Go checks cases in order.
+  - Does Go fall through to the next case by default?

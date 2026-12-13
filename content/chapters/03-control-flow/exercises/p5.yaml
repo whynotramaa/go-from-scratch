@@ -1,0 +1,28 @@
+kind: predict
+title: When are defer's arguments read?
+prompt: The variable changes after the defer line. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	msg := "hello"
+  	defer fmt.Println("deferred:", msg)
+  	msg = "goodbye"
+  	fmt.Println("now:", msg)
+  }
+choices:
+  - "now: goodbye\ndeferred: goodbye"
+  - "now: goodbye\ndeferred: hello"
+  - "deferred: hello\nnow: goodbye"
+  - "now: hello\ndeferred: hello"
+answer: |
+  now: goodbye
+  deferred: hello
+explanation: |
+  Go works out a deferred call's arguments the moment it reaches the `defer` line. At that moment `msg` was "hello". Only the call itself waits until the function returns.
+trap: |
+  If you think of defer as "run this line later", you'd expect "goodbye". It's really "save this call, with these values, for later".
+hints:
+  - Two things happen at a defer line, and only one of them waits.

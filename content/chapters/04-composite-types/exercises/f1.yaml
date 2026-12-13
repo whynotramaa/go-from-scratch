@@ -1,0 +1,49 @@
+kind: fix
+title: Remove without damage
+prompt: "`Without` should return a new slice with index i removed and leave the caller's slice untouched. It removes correctly, but it scrambles the original. Fix it."
+starter: |
+  package kata
+
+  // Without returns s with the element at index i removed.
+  // It must not modify s.
+  func Without(s []int, i int) []int {
+  	return append(s[:i], s[i+1:]...)
+  }
+tests: |
+  package kata
+
+  import (
+  	"slices"
+  	"testing"
+  )
+
+  func TestWithout(t *testing.T) {
+  	orig := []int{10, 20, 30, 40}
+  	got := Without(orig, 1)
+  	if !slices.Equal(got, []int{10, 30, 40}) {
+  		t.Errorf("Without = %v, want [10 30 40]", got)
+  	}
+  	if !slices.Equal(orig, []int{10, 20, 30, 40}) {
+  		t.Errorf("original changed to %v", orig)
+  	}
+  	got[0] = 99
+  	if orig[0] != 10 {
+  		t.Errorf("result shares memory with the original")
+  	}
+  }
+solution: |
+  package kata
+
+  // Without returns s with the element at index i removed.
+  // It must not modify s.
+  func Without(s []int, i int) []int {
+  	out := make([]int, 0, len(s)-1)
+  	out = append(out, s[:i]...)
+  	return append(out, s[i+1:]...)
+  }
+explanation: |
+  `s[:i]` shares the caller's array and has room to spare, so `append` shifts the tail left right inside the caller's memory. Building into a fresh slice keeps the original safe. `slices.Delete(slices.Clone(s), i, i+1)` does the same.
+hints:
+  - Where does `append(s[:i], ...)` write its values?
+  - You need memory that belongs only to the result.
+  - "`make` a new slice with enough capacity and append both halves to it."

@@ -1,0 +1,14 @@
+kind: recall
+title: Mixing number types
+from: 2
+prompt: "`a` is an `int` and `b` is a `float64`. What happens with `a * b`?"
+choices:
+  - Go converts a to float64 automatically
+  - Go converts b to int, dropping the fraction
+  - It's a compile error until you convert one side
+  - It panics at run time
+answer: 2
+explanation: |
+  Go never converts between types on its own, not even between numbers. Write `float64(a) * b`.
+hints:
+  - Does Go ever convert types behind your back?

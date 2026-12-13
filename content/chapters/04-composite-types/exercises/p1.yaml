@@ -1,0 +1,28 @@
+kind: predict
+title: Two names, one shelf
+prompt: "`part` is made from `all`. What does `all` look like at the end?"
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	all := []string{"a", "b", "c", "d"}
+  	part := all[1:3]
+  	part[1] = "X"
+  	fmt.Println(all)
+  }
+choices:
+  - "[a b c d]"
+  - "[a X c d]"
+  - "[a b X d]"
+  - "[X b c d]"
+answer: |
+  [a b X d]
+explanation: |
+  `part` is a window onto the same backing array, starting at index 1. So `part[1]` is the same slot as `all[2]`.
+trap: |
+  Python's `all[1:3]` would be a copy, and so would JavaScript's `slice`. A Go slice expression shares memory.
+hints:
+  - Does slicing copy the elements?
+  - "`part[0]` is `all[1]`. So what's `part[1]`?"

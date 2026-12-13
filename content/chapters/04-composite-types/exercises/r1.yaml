@@ -1,0 +1,14 @@
+kind: recall
+title: Deferred order
+from: 3
+prompt: A function runs `defer A()`, then `defer B()`, then returns. In what order do they run?
+choices:
+  - A then B
+  - B then A
+  - Both at once
+  - Neither, defer only runs on panic
+answer: 1
+explanation: |
+  Deferred calls run last in, first out, like a stack of sticky notes.
+hints:
+  - Think of a stack.

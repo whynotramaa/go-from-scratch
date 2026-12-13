@@ -1,0 +1,59 @@
+kind: build
+title: The most common word
+prompt: "Write `TopWord(text string) (string, int)` that returns the word that appears most often in `text` and how many times. Split on whitespace with `strings.Fields`. If two words tie, return the one that comes first alphabetically. For empty text return `\"\", 0`."
+starter: |
+  package kata
+
+  // TopWord returns the most frequent word and its count.
+  func TopWord(text string) (string, int) {
+  	return "", 0
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestTopWord(t *testing.T) {
+  	tests := []struct {
+  		in   string
+  		word string
+  		n    int
+  	}{
+  		{"the cat and the hat", "the", 2},
+  		{"b a b a", "a", 2},
+  		{"go", "go", 1},
+  		{"", "", 0},
+  		{"  zebra   apple  ", "apple", 1},
+  	}
+  	for _, tt := range tests {
+  		w, n := TopWord(tt.in)
+  		if w != tt.word || n != tt.n {
+  			t.Errorf("TopWord(%q) = %q, %d, want %q, %d", tt.in, w, n, tt.word, tt.n)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import "strings"
+
+  // TopWord returns the most frequent word and its count.
+  func TopWord(text string) (string, int) {
+  	counts := map[string]int{}
+  	for _, w := range strings.Fields(text) {
+  		counts[w]++
+  	}
+  	best, most := "", 0
+  	for w, n := range counts {
+  		if n > most || (n == most && w < best) {
+  			best, most = w, n
+  		}
+  	}
+  	return best, most
+  }
+explanation: |
+  Count with a map, then scan it once. Map order is random, so the tie-break has to be part of the comparison, not something you hope the loop order gives you.
+hints:
+  - A `map[string]int` and `counts[w]++` do the counting.
+  - Map iteration order is random. How do you make ties come out the same every time?
+  - "Compare `n > most`, or equal counts with a smaller word."

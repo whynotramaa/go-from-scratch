@@ -1,0 +1,28 @@
+kind: predict
+title: Looking up a missing key
+prompt: The key isn't in the map. What happens?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	stock := map[string]int{"apple": 4}
+  	n := stock["pear"]
+  	_, ok := stock["pear"]
+  	fmt.Println(n, ok, len(stock))
+  }
+choices:
+  - "0 false 1"
+  - "0 false 2"
+  - "It panics: key not found"
+  - "nil false 1"
+answer: |
+  0 false 1
+explanation: |
+  A missing key gives the zero value, here 0, and reading it doesn't add the key, so the length stays 1. The comma-ok form tells you it wasn't there.
+trap: |
+  Python raises `KeyError` here, and JavaScript gives `undefined`. Go quietly gives the zero value.
+hints:
+  - Every type has a zero value.
+  - Does reading a key create it?

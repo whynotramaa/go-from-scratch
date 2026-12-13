@@ -1,0 +1,14 @@
+kind: recall
+title: Bytes or characters?
+from: 2
+prompt: What does `len("é")` return in Go?
+choices:
+  - "1"
+  - "2"
+  - "4"
+  - It doesn't compile
+answer: 1
+explanation: |
+  `len` counts bytes, and `é` is two bytes in UTF-8. Use `utf8.RuneCountInString` to count characters.
+hints:
+  - "`len` on a string counts one particular thing."
