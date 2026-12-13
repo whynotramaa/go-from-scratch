@@ -1,0 +1,31 @@
+kind: predict
+title: The type that comes back
+prompt: "`Double` keeps the exact type. What does %T say?"
+code: |
+  package main
+
+  import "fmt"
+
+  type Meters float64
+
+  func Double[T ~float64](x T) T { return x * 2 }
+
+  func main() {
+  	d := Double(Meters(1.5))
+  	f := Double(1.5)
+  	fmt.Printf("%v %T %v %T\n", d, d, f, f)
+  }
+choices:
+  - "3 main.Meters 3 float64"
+  - "3 float64 3 float64"
+  - "3 main.Meters 3 main.Meters"
+  - "It doesn't compile: Meters isn't float64"
+answer: |
+  3 main.Meters 3 float64
+explanation: |
+  With `~float64`, any type built on float64 is allowed, and T is inferred separately for each call. The result has the same type as the argument.
+trap: |
+  An `any`-based version would lose the type. Generics keep it.
+hints:
+  - What does the ~ allow?
+  - What is T inferred to be in each call?

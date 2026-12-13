@@ -1,0 +1,14 @@
+kind: recall
+title: Checking a wrapped sentinel
+from: 8
+prompt: "An error might wrap `io.EOF` several layers deep. How do you check for it?"
+choices:
+  - err == io.EOF
+  - errors.Is(err, io.EOF)
+  - strings.Contains(err.Error(), "EOF")
+  - err.(io.EOF)
+answer: 1
+explanation: |
+  `errors.Is` unwraps the chain. `==` only checks the outermost error, and matching on text breaks easily.
+hints:
+  - Which function walks the chain?

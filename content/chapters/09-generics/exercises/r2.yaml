@@ -1,0 +1,14 @@
+kind: recall
+title: When to panic
+from: 8
+prompt: Which of these is a good reason to panic?
+choices:
+  - A user typed an invalid email address
+  - A config file is missing at run time
+  - A switch reached a case your code guarantees can't happen
+  - An HTTP request timed out
+answer: 2
+explanation: |
+  Panics are for bugs and impossible states. Bad input, missing files and timeouts are ordinary failures, returned as errors.
+hints:
+  - Which one is a programmer mistake rather than a normal failure?

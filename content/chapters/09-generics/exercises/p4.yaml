@@ -1,0 +1,29 @@
+kind: predict
+title: Explicit type arguments
+prompt: Here the type is written out instead of inferred. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func Convert[To, From ~int | ~float64](x From) To {
+  	return To(x)
+  }
+
+  func main() {
+  	fmt.Println(Convert[int](3.9), Convert[float64](7))
+  }
+choices:
+  - "4 7"
+  - "3 7"
+  - "3.9 7"
+  - "It doesn't compile"
+answer: |
+  3 7
+explanation: |
+  You can give the first type argument and let Go infer the rest. Converting 3.9 to int truncates toward zero, giving 3.
+trap: |
+  Conversion to int doesn't round, it chops off the fraction.
+hints:
+  - "`To` is given, `From` is inferred from the argument."
+  - What does converting a float to an int do with the fraction?

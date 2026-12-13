@@ -1,0 +1,35 @@
+kind: predict
+title: The largest string
+prompt: "`Max` works on any ordered type. What does it pick?"
+code: |
+  package main
+
+  import (
+  	"cmp"
+  	"fmt"
+  )
+
+  func Max[T cmp.Ordered](a, b T) T {
+  	if a > b {
+  		return a
+  	}
+  	return b
+  }
+
+  func main() {
+  	fmt.Println(Max(10, 9), Max("10", "9"), Max(2.5, 2))
+  }
+choices:
+  - "10 10 2.5"
+  - "10 9 2.5"
+  - "10 9 2"
+  - "It doesn't compile: 2 isn't a float"
+answer: |
+  10 9 2.5
+explanation: |
+  Strings compare byte by byte, and "9" sorts after "1", so "9" is larger. In `Max(2.5, 2)` both untyped constants become `float64`, so it compiles and returns 2.5.
+trap: |
+  Comparing numbers stored as strings is a classic trap in every language. The generic code is fine. The data type is what changes the meaning of `>`.
+hints:
+  - How do strings compare?
+  - What type does Go infer for T from 2.5 and 2?

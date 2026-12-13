@@ -1,0 +1,54 @@
+kind: fix
+title: Unique needs ==
+prompt: "`Unique` should return the slice with duplicates removed, keeping the first of each. It doesn't compile. Fix the constraint."
+starter: |
+  package kata
+
+  // Unique returns xs without repeated values, in their first order.
+  func Unique[T any](xs []T) []T {
+  	seen := map[T]bool{}
+  	var out []T
+  	for _, x := range xs {
+  		if !seen[x] {
+  			seen[x] = true
+  			out = append(out, x)
+  		}
+  	}
+  	return out
+  }
+tests: |
+  package kata
+
+  import (
+  	"slices"
+  	"testing"
+  )
+
+  func TestUnique(t *testing.T) {
+  	if got := Unique([]int{3, 1, 3, 2, 1}); !slices.Equal(got, []int{3, 1, 2}) {
+  		t.Errorf("Unique ints = %v", got)
+  	}
+  	if got := Unique([]string{"a", "a"}); !slices.Equal(got, []string{"a"}) {
+  		t.Errorf("Unique strings = %v", got)
+  	}
+  }
+solution: |
+  package kata
+
+  // Unique returns xs without repeated values, in their first order.
+  func Unique[T comparable](xs []T) []T {
+  	seen := map[T]bool{}
+  	var out []T
+  	for _, x := range xs {
+  		if !seen[x] {
+  			seen[x] = true
+  			out = append(out, x)
+  		}
+  	}
+  	return out
+  }
+explanation: |
+  Map keys must support `==`, and `any` doesn't promise that. `comparable` does, and it's the smallest constraint that works.
+hints:
+  - What must be true of a map's key type?
+  - Which built-in constraint promises `==`?

@@ -1,0 +1,61 @@
+kind: fix
+title: Average of a named type
+prompt: "`Average` works for `float64` but the test also uses `Score`, a named type built on float64, and it won't compile. Fix the constraint."
+starter: |
+  package kata
+
+  // Float is any float64 type.
+  type Float interface {
+  	float64
+  }
+
+  // Average returns the mean of xs, or 0 for an empty slice.
+  func Average[T Float](xs []T) T {
+  	if len(xs) == 0 {
+  		return 0
+  	}
+  	var sum T
+  	for _, x := range xs {
+  		sum += x
+  	}
+  	return sum / T(len(xs))
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  type Score float64
+
+  func TestAverage(t *testing.T) {
+  	if got := Average([]float64{1, 2, 3}); got != 2 {
+  		t.Errorf("Average floats = %v, want 2", got)
+  	}
+  	if got := Average([]Score{90, 80}); got != 85 {
+  		t.Errorf("Average scores = %v, want 85", got)
+  	}
+  }
+solution: |
+  package kata
+
+  // Float is any type built on float64.
+  type Float interface {
+  	~float64
+  }
+
+  // Average returns the mean of xs, or 0 for an empty slice.
+  func Average[T Float](xs []T) T {
+  	if len(xs) == 0 {
+  		return 0
+  	}
+  	var sum T
+  	for _, x := range xs {
+  		sum += x
+  	}
+  	return sum / T(len(xs))
+  }
+explanation: |
+  `float64` in a constraint means exactly float64. `~float64` also allows every named type whose underlying type is float64, like `Score`.
+hints:
+  - The compiler message mentions a missing character.
+  - Which symbol means "or any type built on this one"?

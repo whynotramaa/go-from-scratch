@@ -1,0 +1,32 @@
+kind: predict
+title: Zero of T
+prompt: "`First` returns the zero value of T for an empty slice. What prints?"
+code: |
+  package main
+
+  import "fmt"
+
+  func First[T any](xs []T) T {
+  	var zero T
+  	if len(xs) == 0 {
+  		return zero
+  	}
+  	return xs[0]
+  }
+
+  func main() {
+  	fmt.Printf("%q %v %v\n", First([]string{}), First([]int(nil)), First([]*int{}) == nil)
+  }
+choices:
+  - "\"\" 0 true"
+  - "nil nil true"
+  - "\"\" 0 false"
+  - It panics on the empty slices
+answer: |
+  "" 0 true
+explanation: |
+  `var zero T` is the zero value of whatever T is: an empty string, 0, and a nil pointer.
+trap: |
+  There's no single "null" that fits every T. Each type has its own zero value, and generic code gets the right one.
+hints:
+  - What's the zero value of string, int and *int?
