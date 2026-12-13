@@ -1,0 +1,46 @@
+kind: fix
+title: A small slice keeping a big array alive
+prompt: "`Header` returns the first 16 bytes of a large file buffer, and callers keep many headers around. Each one keeps the whole buffer alive, because the slice still points into it. Make `Header` return a slice that owns only its 16 bytes."
+starter: |
+  package kata
+
+  // Header returns the first 16 bytes of buf.
+  func Header(buf []byte) []byte {
+  	return buf[:16]
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestHeader(t *testing.T) {
+  	buf := make([]byte, 1<<20)
+  	for i := range 16 {
+  		buf[i] = byte(i)
+  	}
+  	h := Header(buf)
+  	if len(h) != 16 || h[15] != 15 {
+  		t.Fatalf("wrong header: %v", h)
+  	}
+  	if cap(h) != 16 {
+  		t.Errorf("cap = %d, want 16: the header still shares the big buffer", cap(h))
+  	}
+  	buf[0] = 99
+  	if h[0] == 99 {
+  		t.Error("the header shares memory with the buffer")
+  	}
+  }
+solution: |
+  package kata
+
+  import "bytes"
+
+  // Header returns the first 16 bytes of buf.
+  func Header(buf []byte) []byte {
+  	return bytes.Clone(buf[:16])
+  }
+explanation: |
+  A slice header points into its backing array, and the garbage collector keeps the whole array alive as long as any slice of it is reachable. Copying the 16 bytes into a new slice lets the megabyte buffer be collected. `bytes.Clone`, or `append([]byte(nil), buf[:16]...)`, does it.
+hints:
+  - Which array does buf[:16] point to?
+  - Copy the bytes into a fresh slice.

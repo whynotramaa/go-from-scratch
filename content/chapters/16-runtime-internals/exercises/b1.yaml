@@ -1,0 +1,73 @@
+kind: build
+title: A tiny mark phase
+prompt: "Write `Unreachable(graph map[string][]string, roots []string) []string`. `graph` maps each object to the objects it points to. Return every object in `graph` that can't be reached from any root, sorted. This is the mark phase of a garbage collector: anything not marked is garbage. Watch out for cycles."
+starter: |
+  package kata
+
+  // Unreachable returns, sorted, the objects not reachable from roots.
+  func Unreachable(graph map[string][]string, roots []string) []string {
+  	return nil
+  }
+tests: |
+  package kata
+
+  import (
+  	"slices"
+  	"testing"
+  )
+
+  func TestUnreachable(t *testing.T) {
+  	g := map[string][]string{
+  		"A": {"B", "C"},
+  		"B": nil,
+  		"C": {"E"},
+  		"D": {"F"},
+  		"E": {"C"},
+  		"F": {"D"},
+  		"G": nil,
+  	}
+  	got := Unreachable(g, []string{"A"})
+  	want := []string{"D", "F", "G"}
+  	if !slices.Equal(got, want) {
+  		t.Errorf("got %v, want %v", got, want)
+  	}
+  	if got := Unreachable(g, []string{"A", "G"}); !slices.Equal(got, []string{"D", "F"}) {
+  		t.Errorf("with G as a root: got %v", got)
+  	}
+  	if got := Unreachable(g, nil); len(got) != 7 {
+  		t.Errorf("no roots: got %v, want everything", got)
+  	}
+  }
+solution: |
+  package kata
+
+  import "slices"
+
+  // Unreachable returns, sorted, the objects not reachable from roots.
+  func Unreachable(graph map[string][]string, roots []string) []string {
+  	marked := map[string]bool{}
+  	grey := slices.Clone(roots)
+  	for len(grey) > 0 {
+  		obj := grey[len(grey)-1]
+  		grey = grey[:len(grey)-1]
+  		if marked[obj] {
+  			continue
+  		}
+  		marked[obj] = true
+  		grey = append(grey, graph[obj]...)
+  	}
+  	var white []string
+  	for obj := range graph {
+  		if !marked[obj] {
+  			white = append(white, obj)
+  		}
+  	}
+  	slices.Sort(white)
+  	return white
+  }
+explanation: |
+  The `grey` slice is the work list of objects seen but not yet scanned, and `marked` holds the black ones. Checking `marked` before scanning is what stops the C and E cycle from looping forever. D and F point to each other, but nothing reachable points to them, so they're garbage, just like in the diagram.
+hints:
+  - Keep a work list of objects to scan, starting with the roots.
+  - Skip an object you've already marked, or a cycle will loop forever.
+  - Map iteration order is random, so sort the result.

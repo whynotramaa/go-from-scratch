@@ -1,0 +1,40 @@
+kind: predict
+title: Padding
+prompt: Two structs hold the same fields in a different order. What sizes print on a 64-bit machine?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"unsafe"
+  )
+
+  type A struct {
+  	flag  bool
+  	count int32
+  	ok    bool
+  }
+
+  type B struct {
+  	count int32
+  	flag  bool
+  	ok    bool
+  }
+
+  func main() {
+  	fmt.Println(unsafe.Sizeof(A{}), unsafe.Sizeof(B{}))
+  }
+choices:
+  - "6 6"
+  - "12 8"
+  - "12 6"
+  - "16 8"
+answer: |
+  12 8
+explanation: |
+  An int32 must start at a multiple of 4. In A, `flag` takes one byte and three bytes of padding come before `count`; after `ok`, three more round the struct up to 12. In B the two bools share the four bytes after `count`, with two bytes of padding, for 8.
+trap: |
+  The struct's size is rounded up to its largest alignment, here 4, not 8.
+hints:
+  - What's the alignment of int32?
+  - The total size must be a multiple of that alignment.

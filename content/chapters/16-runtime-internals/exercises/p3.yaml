@@ -1,0 +1,33 @@
+kind: predict
+title: Comparing interfaces
+prompt: What happens when the third comparison runs?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	var a, b any = 1, 1
+  	fmt.Println(a == b)
+  	a, b = "x", 'x'
+  	fmt.Println(a == b)
+  	a, b = map[string]int{}, map[string]int{}
+  	fmt.Println(a == b)
+  }
+choices:
+  - "true, false, false"
+  - "true, true, false"
+  - "true, false, then a run-time panic"
+  - "It doesn't compile"
+answer: |
+  true
+  false
+  panic: runtime error: comparing uncomparable type map[string]int
+explanation: |
+  Interfaces compare types first. A string and a rune have different types, so they're unequal. Two maps have the same type, so Go compares the values, and maps can't be compared, which panics at run time. The compiler can't catch it because it only sees `any`.
+trap: |
+  `map == map` is a compile error, but hidden behind `any` it becomes a run-time panic.
+hints:
+  - When do the types match?
+  - Can two maps ever be compared with ==?
+verify: false

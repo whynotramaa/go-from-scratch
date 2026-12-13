@@ -1,0 +1,30 @@
+kind: predict
+title: Header sizes
+prompt: How big are these values on a 64-bit machine?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"unsafe"
+  )
+
+  func main() {
+  	big := make([]int, 1_000_000)
+  	name := "a fairly long string, much longer than sixteen bytes"
+  	var r fmt.Stringer
+  	fmt.Println(unsafe.Sizeof(big), unsafe.Sizeof(name), unsafe.Sizeof(r))
+  }
+choices:
+  - "8000000 52 16"
+  - "24 16 16"
+  - "24 52 8"
+  - "8 8 8"
+answer: |
+  24 16 16
+explanation: |
+  `unsafe.Sizeof` measures only the header, never the data it points to. A slice header is pointer, length and capacity; a string is pointer and length; an interface is a type word and a data word.
+trap: |
+  The million ints and the long text live elsewhere, behind the pointer.
+hints:
+  - What does a slice variable actually hold?

@@ -1,0 +1,14 @@
+kind: recall
+title: Shutting down
+from: 15
+prompt: What does http.Server.Shutdown do with requests that are already running?
+choices:
+  - Cancels them immediately
+  - Lets them finish, while refusing new connections, until its context expires
+  - Restarts them on a new listener
+  - Nothing, it only closes idle connections
+answer: 1
+explanation: |
+  Shutdown closes the listeners, then waits for in-flight requests to finish. The context you pass sets how long it's willing to wait.
+hints:
+  - That's what makes it graceful.

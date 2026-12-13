@@ -1,0 +1,14 @@
+kind: recall
+title: The wrong method
+from: 15
+prompt: "A ServeMux has only `GET /items`. What does a `DELETE /items` request get?"
+choices:
+  - 404 Not Found
+  - 405 Method Not Allowed, with an Allow header
+  - 400 Bad Request
+  - The GET handler runs
+answer: 1
+explanation: |
+  When the path matches but the method doesn't, ServeMux answers 405 and lists the allowed methods.
+hints:
+  - The path exists.

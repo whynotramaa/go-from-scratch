@@ -1,0 +1,35 @@
+kind: predict
+title: A weak pointer
+prompt: Nothing but the weak pointer refers to the value after the first print. What prints?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"runtime"
+  	"weak"
+  )
+
+  type Page struct{ body [4096]byte }
+
+  func main() {
+  	p := &Page{}
+  	w := weak.Make(p)
+  	keep := p
+  	p = nil
+  	runtime.GC()
+  	fmt.Println(w.Value() != nil)
+  	runtime.KeepAlive(keep)
+  }
+choices:
+  - "true"
+  - "false"
+  - "It panics: the value was collected"
+answer: |
+  true
+explanation: |
+  `keep` still points to the page, and `runtime.KeepAlive(keep)` after the print makes sure it counts as used until then. A strong reference exists, so the collector can't free the page, and the weak pointer still returns it.
+trap: |
+  Setting `p` to nil isn't enough. Every strong pointer has to go.
+hints:
+  - Count the strong pointers left after `p = nil`.

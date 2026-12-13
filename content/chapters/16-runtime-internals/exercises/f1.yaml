@@ -1,0 +1,45 @@
+kind: fix
+title: Shrink the struct
+prompt: "Millions of `Event` values are kept in memory, and each takes 32 bytes. Reorder the fields (keep the same names and types) so it takes 24."
+starter: |
+  package kata
+
+  // Event is one entry in a large in-memory log.
+  type Event struct {
+  	Urgent bool
+  	At     int64
+  	Kind   uint8
+  	ID     int64
+  }
+tests: |
+  package kata
+
+  import (
+  	"testing"
+  	"unsafe"
+  )
+
+  func TestSize(t *testing.T) {
+  	e := Event{Urgent: true, At: 1, Kind: 2, ID: 3}
+  	if e.ID != 3 || e.Kind != 2 {
+  		t.Fatal("fields changed")
+  	}
+  	if got := unsafe.Sizeof(e); got != 24 {
+  		t.Errorf("Event is %d bytes, want 24", got)
+  	}
+  }
+solution: |
+  package kata
+
+  // Event is one entry in a large in-memory log.
+  type Event struct {
+  	At     int64
+  	ID     int64
+  	Urgent bool
+  	Kind   uint8
+  }
+explanation: |
+  Each small field before an int64 drags seven bytes of padding with it. Putting the two int64 fields first lets the bool and the uint8 share the last word: 8 + 8 + 2, rounded up to 24.
+hints:
+  - Largest fields first.
+  - The two one-byte fields can share a word.
