@@ -1,0 +1,63 @@
+kind: fix
+title: Reading tags
+prompt: "`EnvNames` should return the `env` tag of every exported field of a struct, in order, skipping fields without one. It returns the field names instead. Fix it."
+starter: |
+  package kata
+
+  import "reflect"
+
+  // EnvNames returns the env tags of v's exported fields.
+  func EnvNames(v any) []string {
+  	t := reflect.TypeOf(v)
+  	var names []string
+  	for i := range t.NumField() {
+  		f := t.Field(i)
+  		names = append(names, f.Name)
+  	}
+  	return names
+  }
+tests: |
+  package kata
+
+  import (
+  	"slices"
+  	"testing"
+  )
+
+  type cfg struct {
+  	Port   int    `env:"PORT"`
+  	Host   string `env:"HOST"`
+  	Debug  bool
+  	secret string `env:"SECRET"`
+  }
+
+  func TestEnvNames(t *testing.T) {
+  	got := EnvNames(cfg{})
+  	if want := []string{"PORT", "HOST"}; !slices.Equal(got, want) {
+  		t.Errorf("got %v, want %v", got, want)
+  	}
+  }
+solution: |
+  package kata
+
+  import "reflect"
+
+  // EnvNames returns the env tags of v's exported fields.
+  func EnvNames(v any) []string {
+  	t := reflect.TypeOf(v)
+  	var names []string
+  	for i := range t.NumField() {
+  		f := t.Field(i)
+  		tag := f.Tag.Get("env")
+  		if !f.IsExported() || tag == "" {
+  			continue
+  		}
+  		names = append(names, tag)
+  	}
+  	return names
+  }
+explanation: |
+  `f.Tag.Get("env")` reads one key from the tag string, and returns "" if it's missing. `IsExported` skips the private field, which a loader couldn't set anyway.
+hints:
+  - The tag lives on the reflect.StructField.
+  - Skip unexported fields and empty tags.

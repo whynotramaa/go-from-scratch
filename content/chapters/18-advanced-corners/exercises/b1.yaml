@@ -1,0 +1,68 @@
+kind: build
+title: Windows over a sequence
+prompt: "Write `Windows[V any](seq iter.Seq[V], n int) iter.Seq[[]V]`. It yields every run of n consecutive values: for 1,2,3,4 and n=2, that's [1 2], [2 3], [3 4]. Each yielded slice must be a fresh copy, so callers can keep it. Stop cleanly when the caller breaks."
+starter: |
+  package kata
+
+  import "iter"
+
+  // Windows yields each run of n consecutive values from seq.
+  func Windows[V any](seq iter.Seq[V], n int) iter.Seq[[]V] {
+  	return func(yield func([]V) bool) {}
+  }
+tests: |
+  package kata
+
+  import (
+  	"fmt"
+  	"slices"
+  	"testing"
+  )
+
+  func TestWindows(t *testing.T) {
+  	got := slices.Collect(Windows(slices.Values([]int{1, 2, 3, 4}), 2))
+  	if fmt.Sprint(got) != "[[1 2] [2 3] [3 4]]" {
+  		t.Errorf("got %v", got)
+  	}
+  	if got := slices.Collect(Windows(slices.Values([]int{1, 2}), 3)); len(got) != 0 {
+  		t.Errorf("too short: got %v", got)
+  	}
+  	count := 0
+  	for w := range Windows(slices.Values([]string{"a", "b", "c", "d", "e"}), 3) {
+  		count++
+  		if w[0] == "b" {
+  			break
+  		}
+  	}
+  	if count != 2 {
+  		t.Errorf("break: saw %d windows, want 2", count)
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"iter"
+  	"slices"
+  )
+
+  // Windows yields each run of n consecutive values from seq.
+  func Windows[V any](seq iter.Seq[V], n int) iter.Seq[[]V] {
+  	return func(yield func([]V) bool) {
+  		var buf []V
+  		for v := range seq {
+  			buf = append(buf, v)
+  			if len(buf) > n {
+  				buf = buf[1:]
+  			}
+  			if len(buf) == n && !yield(slices.Clone(buf)) {
+  				return
+  			}
+  		}
+  	}
+  }
+explanation: |
+  An iterator can range over another iterator, so you can build pipelines from small pieces. Ranging over seq inside the function also means a `return` stops seq for you. Cloning before yielding matters: `slices.Collect` keeps every window, and without the copy they would all share one buffer.
+hints:
+  - Range over seq, keeping the last n values in a slice.
+  - Yield a copy, and return as soon as yield says false.

@@ -1,0 +1,26 @@
+kind: predict
+title: Which file builds?
+prompt: "A package has three files, each with one line at the top, and you run `GOOS=darwin go build`. Which files are compiled?"
+code: |
+  // a.go
+  //go:build linux || darwin
+
+  // b_darwin.go
+  // (no build line)
+
+  // c.go
+  //go:build !darwin
+choices:
+  - "a.go only"
+  - "a.go and b_darwin.go"
+  - "b_darwin.go only"
+  - "all three"
+answer: |
+  a.go and b_darwin.go
+explanation: |
+  a.go's expression is true for darwin. b_darwin.go is included by its file name suffix. c.go asks for anything except darwin, so it's left out.
+trap: |
+  A `_darwin` suffix in the name is a constraint even without a //go:build line.
+hints:
+  - File names can carry constraints too.
+verify: false

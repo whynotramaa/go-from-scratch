@@ -1,0 +1,32 @@
+kind: predict
+title: Name and kind
+prompt: What do the type's name and kind print as?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"reflect"
+  )
+
+  type Celsius float64
+
+  type Reading struct{ T Celsius }
+
+  func main() {
+  	t := reflect.TypeOf(Reading{}).Field(0).Type
+  	fmt.Println(t.Name(), t.Kind())
+  }
+choices:
+  - "Celsius Celsius"
+  - "Celsius float64"
+  - "float64 float64"
+  - "T float64"
+answer: |
+  Celsius float64
+explanation: |
+  The name is the one the type was declared with. The kind is the underlying category, and Celsius is built on float64. Reflection code usually switches on kind for exactly this reason.
+trap: |
+  `T` is the field's name, not its type's.
+hints:
+  - Name is what you called it. Kind is what it's made of.

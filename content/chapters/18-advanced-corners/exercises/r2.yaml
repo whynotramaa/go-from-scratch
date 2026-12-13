@@ -1,0 +1,14 @@
+kind: recall
+title: Is it really faster?
+from: 17
+prompt: How should you compare two versions of a benchmark?
+choices:
+  - Run each once and compare ns/op
+  - Run each with -count=6 or more and compare with benchstat
+  - Use the CPU profile's flat column
+  - Compare the ok line's total time
+answer: 1
+explanation: |
+  Single runs are noisy. benchstat compares many runs and tells you whether the difference is statistically real, printing ~ if it isn't.
+hints:
+  - Noise needs statistics.

@@ -1,0 +1,58 @@
+kind: fix
+title: An iterator that ignores stop
+prompt: "`Evens` yields 0, 2, 4, ... up to (but not including) limit. When a caller breaks out of the loop, the program panics. Fix the iterator."
+starter: |
+  package kata
+
+  import "iter"
+
+  // Evens yields the even numbers below limit.
+  func Evens(limit int) iter.Seq[int] {
+  	return func(yield func(int) bool) {
+  		for i := 0; i < limit; i += 2 {
+  			yield(i)
+  		}
+  	}
+  }
+tests: |
+  package kata
+
+  import (
+  	"slices"
+  	"testing"
+  )
+
+  func TestEvens(t *testing.T) {
+  	if got := slices.Collect(Evens(9)); !slices.Equal(got, []int{0, 2, 4, 6, 8}) {
+  		t.Errorf("got %v", got)
+  	}
+  	var first []int
+  	for n := range Evens(100) {
+  		if n > 4 {
+  			break
+  		}
+  		first = append(first, n)
+  	}
+  	if !slices.Equal(first, []int{0, 2, 4}) {
+  		t.Errorf("with break: got %v", first)
+  	}
+  }
+solution: |
+  package kata
+
+  import "iter"
+
+  // Evens yields the even numbers below limit.
+  func Evens(limit int) iter.Seq[int] {
+  	return func(yield func(int) bool) {
+  		for i := 0; i < limit; i += 2 {
+  			if !yield(i) {
+  				return
+  			}
+  		}
+  	}
+  }
+explanation: |
+  When the loop body breaks, `yield` returns false. Calling it again after that panics, because the loop it belongs to is over. Every iterator must check yield's result and return.
+hints:
+  - What does yield return when the caller breaks?

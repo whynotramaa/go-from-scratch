@@ -1,0 +1,47 @@
+kind: predict
+title: Breaking out of an iterator
+prompt: The loop breaks after two values. What prints?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"iter"
+  )
+
+  func Letters() iter.Seq[string] {
+  	return func(yield func(string) bool) {
+  		for _, s := range []string{"a", "b", "c", "d"} {
+  			fmt.Print("yield ", s, "; ")
+  			if !yield(s) {
+  				fmt.Print("stopped; ")
+  				return
+  			}
+  		}
+  	}
+  }
+
+  func main() {
+  	n := 0
+  	for s := range Letters() {
+  		fmt.Print("got ", s, "; ")
+  		n++
+  		if n == 2 {
+  			break
+  		}
+  	}
+  	fmt.Println("done")
+  }
+choices:
+  - "yield a; got a; yield b; got b; stopped; done"
+  - "yield a; got a; yield b; got b; done"
+  - "yield a; yield b; yield c; yield d; got a; got b; done"
+  - "yield a; got a; yield b; got b; yield c; stopped; done"
+answer: |
+  yield a; got a; yield b; got b; stopped; done
+explanation: |
+  Each yield runs the loop body once, straight away. On the second value the body breaks, so that yield returns false, and the iterator prints "stopped" and returns before the loop finishes.
+trap: |
+  The iterator doesn't produce all its values first. It and the loop body take turns.
+hints:
+  - What does yield return when the body breaks?

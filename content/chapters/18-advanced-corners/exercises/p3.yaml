@@ -1,0 +1,35 @@
+kind: predict
+title: Setting through reflect
+prompt: What happens here?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"reflect"
+  )
+
+  type Config struct{ Port int }
+
+  func main() {
+  	c := Config{Port: 80}
+  	v := reflect.ValueOf(c).Field(0)
+  	fmt.Println(v.CanSet())
+  	p := reflect.ValueOf(&c).Elem().Field(0)
+  	p.SetInt(8080)
+  	fmt.Println(p.CanSet(), c.Port)
+  }
+choices:
+  - "true\ntrue 8080"
+  - "false\ntrue 8080"
+  - "false\nfalse 80"
+  - "It panics"
+answer: |
+  false
+  true 8080
+explanation: |
+  `reflect.ValueOf(c)` holds a copy of c, so changing it would be pointless, and reflect reports it as not settable. Going through a pointer and `Elem()` reaches the real variable, which can be set.
+trap: |
+  Same rule as passing a struct to a function: without a pointer, you're only touching a copy.
+hints:
+  - Which of the two Values refers to c itself?

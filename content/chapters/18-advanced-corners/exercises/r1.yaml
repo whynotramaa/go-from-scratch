@@ -1,0 +1,14 @@
+kind: recall
+title: Fewer allocations
+from: 17
+prompt: A profile shows a loop building a string with += over thousands of pieces. What's the usual fix?
+choices:
+  - Use fmt.Sprintf instead
+  - Use a strings.Builder, ideally with Grow
+  - Convert to []byte and back on every step
+  - Run it in a goroutine
+answer: 1
+explanation: |
+  Each += allocates and copies the whole string so far. A Builder appends into one buffer, and Grow can size it up front.
+hints:
+  - Which type is made for building strings?
