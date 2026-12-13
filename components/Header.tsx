@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useScroll } from "motion/react";
 import { useBook } from "./Shell";
 import { Icon } from "./Icon";
+import { GoLogo } from "./GoLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { pad } from "@/lib/format";
 
@@ -60,17 +61,8 @@ export function Header() {
         <nav aria-label="Breadcrumb" className="min-w-0">
           <ol className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[14px] leading-none">
             <li className="flex-none">
-              <Link href="/" className="group flex items-center gap-2.5 rounded-full py-1 pr-1 text-ink" aria-label="Go, Ground Up: home">
-                <span
-                  aria-hidden
-                  className="grid h-7 w-7 place-items-center rounded-[9px] font-mono text-[11px] font-semibold tracking-tight transition-transform group-hover:-rotate-6"
-                  style={{
-                    background: "color-mix(in srgb, var(--cyan) 16%, transparent)",
-                    color: "color-mix(in oklab, var(--cyan) var(--chip-ink), var(--chip-mix))",
-                  }}
-                >
-                  Go
-                </span>
+              <Link href="/" className="group flex items-center gap-3 rounded-full py-1.5 pr-1 text-ink" aria-label="Go, Ground Up: home">
+                <GoLogo height={17} className="transition-transform duration-300 group-hover:translate-x-0.5" />
                 <span className={`font-medium tracking-[-0.01em] ${current ? "hidden md:inline" : ""}`}>Ground Up</span>
               </Link>
             </li>
