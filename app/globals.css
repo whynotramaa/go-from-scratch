@@ -775,11 +775,6 @@ button {
   outline-offset: 2px;
 }
 
-.hand {
-  font-family: var(--font-hand);
-  font-weight: 500;
-}
-
 /* Hand-drawn figures draw themselves in when they enter the viewport. */
 .drawing[data-state="armed"] [data-draw] {
   stroke-dasharray: 1;
@@ -794,17 +789,6 @@ button {
 }
 .drawing[data-state="in"] [data-fade] {
   animation: sketch-fade 0.6s 0.45s ease-out both;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .drawing[data-state="intro"] [data-draw] {
-    stroke-dasharray: 1;
-    animation: sketch-draw 1.3s cubic-bezier(0.3, 0.6, 0.3, 1) both;
-    animation-delay: var(--d, 0s);
-  }
-  .drawing[data-state="intro"] [data-fade] {
-    animation: sketch-fade 0.7s ease-out both;
-    animation-delay: calc(var(--d, 0s) + 0.5s);
-  }
 }
 @keyframes sketch-draw {
   from {
