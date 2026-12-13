@@ -2,7 +2,7 @@
 number: 18
 title: Advanced Corners
 short: Advanced corners
-hook: "Every language has a back room with sharper tools: looking inside types at run time, stepping around the type system, calling C, choosing files per platform, writing code that writes code, and building your own loops. Go keeps these tools few and clearly labelled. Here's what each one is for, and when to leave it on the shelf."
+hook: "Go has a small set of sharper tools: inspecting types at run time, stepping around the type system, calling C, picking files per platform, generating code, and writing your own loops. This chapter covers what each one is for and when to leave it alone."
 accent: "#B5E48C"
 readTime: 34
 outcomes:
@@ -14,17 +14,15 @@ outcomes:
   - Write range-over-func iterators, including tree walks and pull iterators
 ---
 
-## The workshop's back room
+## Tools you'll rarely need
 
-Most of a woodworking shop is benches, saws and drills, and that's where nearly all the work happens. But there's usually a back room with the specialist tools: the lathe, the welding torch, the router with the scary bit. They let you do things the main floor can't. They're also where people get hurt, so they come with rules, and you only go in when the job needs it.
+Everything so far is the Go you'll write daily. This chapter covers tools that let you do things ordinary code can't, and give up some of the language's guarantees in exchange. Each section shows a tool working and then says when **not** to use it. If you've written Go for a while and never needed any of this, that's normal. Plenty of very good Go programmers have never written a line of `unsafe` or cgo.
 
-The first half of this book was the main floor. This chapter is the back room. Each section explains what a tool does, shows it working, and then tells you honestly when **not** to use it. If you've been writing Go for a while and have never needed any of this, that's normal. Many excellent Go programmers never write a line of `unsafe` or cgo.
+## reflect: inspecting types at run time
 
-## reflect: looking at types at run time
+Normally the compiler knows every type in your program, which is where Go's safety comes from. Some code has to handle types it has never seen, though. `encoding/json` encodes **your** struct, which didn't exist when the package was written, and `fmt.Println` prints anything. Both use the <Term id="reflect">reflect</Term> package, which lets a program examine types and values while it runs.
 
-Normally the compiler knows every type in your program, and that's where Go's safety comes from. But some code has to work with types it has never seen. `encoding/json` can encode **your** struct, which didn't exist when the package was written. `fmt.Println` can print anything. They do it with the <Term id="reflect">reflect</Term> package, which lets a program inspect types and values while it runs.
-
-Reflection starts from two functions. `reflect.TypeOf(x)` returns a `reflect.Type`, the description of x's type. `reflect.ValueOf(x)` returns a `reflect.Value`, a handle to the value itself. Here's a struct taken apart:
+Reflection starts from two functions. `reflect.TypeOf(x)` returns a `reflect.Type` describing x's type, and `reflect.ValueOf(x)` returns a `reflect.Value`, a handle to the value. A struct taken apart:
 
 ```go run
 package main
@@ -60,13 +58,13 @@ Age   int    tag="USER_AGE" exported=true value=31
 admin bool   tag="" exported=false value=false
 ```
 
-Two words to keep apart. The type's **name** is `User`, the one you gave it. Its **kind** is `struct`, the category of type it belongs to. Reflection code mostly switches on kind, because there are only a couple of dozen kinds but endless named types.
+Keep two words apart. The type's **name** is `User`, the one you gave it. Its **kind** is `struct`, the category it falls in. Reflection code mostly switches on kind, since there are a couple of dozen kinds and endless named types.
 
-The struct tags from chapter 12 finally make sense here. A tag is just a string attached to a field. It does nothing on its own. `json:"name"` only matters because `encoding/json` reads it with `f.Tag.Get("json")`, exactly like we read `env` above. You could write your own config loader that fills fields from environment variables named in `env` tags. Many libraries do.
+This is where chapter 12's struct tags come from. A tag is a string attached to a field and does nothing by itself. `json:"name"` matters only because `encoding/json` reads it with `f.Tag.Get("json")`, exactly as the code above reads `env`. You could write a config loader that fills fields from environment variables named in `env` tags, and many libraries do.
 
 ### Setting values
 
-Reading is the easy half. To **change** a value through reflection, you need a pointer, for the same reason a function needs a pointer to change its caller's variable: `reflect.ValueOf(c)` gets a copy. Here's a small setter that checks everything that can go wrong:
+Reading is the easy half. To **change** a value through reflection you need a pointer, for the same reason a function needs one to change its caller's variable: `reflect.ValueOf(c)` gets a copy. A small setter that checks everything that can go wrong:
 
 ```go run
 package main
@@ -116,27 +114,27 @@ no field "Host"
 {Port:8080 Debug:false}
 ```
 
-`v.Elem()` follows the pointer to the struct it points to. `FieldByName` returns an invalid `Value` if there's no such field, so we check `IsValid`. And we compare types before calling `Set`, because `Set` with the wrong type doesn't return an error. It **panics**. That's the nature of reflection: every mistake the compiler would normally catch becomes a run-time check that you have to write yourself, or a panic if you forget. Setting an unexported field panics too, which is how reflection keeps a package's private fields private.
+`v.Elem()` follows the pointer to the struct. `FieldByName` returns an invalid `Value` for a missing field, hence the `IsValid` check. And the types are compared before `Set`, because `Set` with the wrong type doesn't return an error, it **panics**. That's reflection in general: every mistake the compiler would normally catch becomes a run-time check you write yourself, or a panic if you forget. Setting an unexported field panics too, which is how reflection keeps a package's private fields private.
 
 ### When not to use it
 
-Reflection is slow compared with normal code, often 10 to 100 times, because every operation goes through checks and indirection. It also makes code hard to read, and it turns type errors into run-time panics.
+Reflection is slow next to normal code, often 10 to 100 times slower, because every operation goes through checks and indirection. It makes code hard to read and turns type errors into run-time panics.
 
-So keep it inside **libraries** that genuinely need to handle arbitrary types: encoders, ORMs, validators, dependency injection. In application code, there's almost always a better tool. An interface, if the types share behaviour (chapter 7). A generic function, if the logic is the same for many types (chapter 9). A type switch, if there's a short list of types. Since generics arrived, the honest uses of reflection in everyday code have become rare.
+Keep it inside **libraries** that really must handle arbitrary types: encoders, ORMs, validators, dependency injection. Application code almost always has a better option: an interface if the types share behavior (chapter 7), a generic function if the logic is identical across types (chapter 9), or a type switch for a short list of types. Since generics arrived, legitimate uses of reflection in everyday code are rare.
 
 <Margin lang="java">
-Java code uses reflection everywhere, for annotations, dependency injection and serialisation. Go culture is the opposite. Explicit wiring in `main` and code generation are preferred, and a heavily reflective library is usually seen as a cost.
+Java uses reflection everywhere, for annotations, dependency injection and serialization. Go culture goes the other way, preferring explicit wiring in `main` and code generation. A heavily reflective library is usually seen as a cost.
 </Margin>
 
 <Takeaway>reflect.TypeOf and ValueOf let code inspect any type, read struct tags and, through a pointer, set fields. Mistakes panic instead of failing to compile. Keep it in libraries; prefer interfaces and generics.</Takeaway>
 
-## unsafe: stepping outside the type system
+## unsafe: outside the type system
 
-The <Term id="unsafe">unsafe</Term> package does what its name says. It lets you treat memory as raw bytes, convert any pointer to any other pointer type, and do pointer arithmetic. The compiler stops protecting you, and so does the garbage collector, to a degree. A mistake doesn't give you a nice error. It corrupts memory, sometimes far away from the bug, sometimes only on a different machine.
+<Term id="unsafe">unsafe</Term> does what the name says. It lets you treat memory as raw bytes, convert any pointer to any other pointer type, and do pointer arithmetic. The compiler stops protecting you, and to a degree so does the garbage collector. A mistake doesn't produce a helpful error. It corrupts memory, sometimes far from the bug, sometimes only on someone else's machine.
 
-You've already met its harmless corner: `unsafe.Sizeof`, `Alignof` and `Offsetof`, which only ask questions about layout (chapter 16). The rest is `unsafe.Pointer`, a pointer that can be converted to and from any other pointer type, and a few helper functions.
+You've already used the harmless part: `unsafe.Sizeof`, `Alignof` and `Offsetof`, which only ask about layout (chapter 16). The rest is `unsafe.Pointer`, which converts to and from any pointer type, and a few helpers.
 
-The most common legitimate use is avoiding a copy between `[]byte` and `string`. Normally `string(b)` copies the bytes, because strings must never change. `unsafe.String` builds a string that **shares** the slice's memory:
+The most common legitimate use is skipping a copy between `[]byte` and `string`. Normally `string(b)` copies, because strings must never change. `unsafe.String` builds a string that **shares** the slice's memory:
 
 ```go run
 package main
@@ -167,23 +165,23 @@ jello
 8 8
 ```
 
-Look at what happened. We changed the slice, and the **string** changed. That breaks a promise the whole language relies on: strings are immutable. Code that stored `s` as a map key, or assumed two equal strings stay equal, is now silently wrong. This conversion is only safe if you guarantee nobody ever modifies the bytes again. That's the shape of every `unsafe` use: it works, and the safety is now entirely your job.
+We changed the slice and the **string** changed. That breaks a promise the whole language depends on, that strings are immutable. Code that used `s` as a map key, or assumed two equal strings stay equal, is now silently wrong. The conversion is safe only if you guarantee nobody touches those bytes again. Every use of `unsafe` looks like this: it works, and safety is now entirely your job.
 
-The rules for `unsafe.Pointer` are written down in the package documentation as a short list of allowed patterns. The ones to remember:
+The package documentation lists the allowed `unsafe.Pointer` patterns. The ones to remember:
 
-- **Don't store a pointer as a `uintptr` and convert it back later.** A `uintptr` is just a number. The garbage collector doesn't see it as a reference, so the object can be freed, and since stacks move (chapter 16), the address can change.
-- **Pointer arithmetic must stay inside the same allocation.** Stepping past the end of an object is undefined.
-- **Conversions between pointer types must make sense for the memory layout.** Treating a `*int32` as a `*int64` reads four bytes of something else.
+- **Don't store a pointer as a `uintptr` and convert it back later.** A `uintptr` is just a number. The GC doesn't treat it as a reference, so the object can be freed, and because stacks move (chapter 16), the address can change.
+- **Pointer arithmetic must stay inside one allocation.** Stepping past the end of an object is undefined.
+- **Pointer conversions must make sense for the memory layout.** Reading a `*int32` as a `*int64` pulls in four bytes of something else.
 
-`go vet` checks some misuse, and running tests with `-race` adds checks for invalid pointer arithmetic. But mostly, you're on your own.
+`go vet` catches some misuse, and `-race` adds checks for invalid pointer arithmetic. Mostly, though, you're on your own.
 
-When to use it: almost never in application code. It belongs in carefully reviewed, heavily tested hot paths, usually inside libraries, after a profile proved the copy it saves actually matters. Code using unsafe may also break with a new Go release, because it relies on details the compatibility promise doesn't cover.
+When to use it: almost never in application code. It belongs in carefully reviewed, heavily tested hot paths, usually in libraries, after a profile has shown that the copy it saves matters. Code that uses `unsafe` can also break on a new Go release, since it relies on details outside the compatibility promise.
 
 <Takeaway>unsafe lets you reinterpret memory and skip copies, at the cost of every guarantee the compiler and GC give you. Use it only for measured hot paths, follow the documented patterns exactly, and never keep pointers as uintptr.</Takeaway>
 
 ## cgo: calling C
 
-Sometimes the code you need already exists in C: a compression library, a database driver, a system API, a hardware SDK. <Term id="cgo">cgo</Term> lets Go call it. You write C in a comment directly above `import "C"`, and Go makes it available through a pseudo-package called `C`:
+Sometimes the code you need already exists in C: a compression library, a database driver, a system API, a hardware SDK. <Term id="cgo">cgo</Term> lets Go call it. You write C in a comment directly above `import "C"`, and Go exposes it through a pseudo-package named `C`:
 
 ```go run
 package main
@@ -220,22 +218,22 @@ func main() {
 HELLO FROM GO 13
 ```
 
-The comment must sit **immediately** above `import "C"`, with no blank line, or Go ignores it. `C.CString` copies a Go string into memory allocated by C's `malloc`, because C expects a NUL-terminated array and Go strings aren't. That memory is invisible to Go's garbage collector, so **you** must free it, here with a `defer`. `C.GoString` copies the result back into a normal Go string. Every crossing between the two worlds involves conversions like these, and rules about which pointers may be passed where: C may not keep a pointer to Go memory after the call returns, for instance, because the garbage collector doesn't know C is holding it.
+The comment has to sit **immediately** above `import "C"` with no blank line, or Go ignores it. `C.CString` copies a Go string into memory from C's `malloc`, because C wants a NUL-terminated array and Go strings aren't one. Go's garbage collector can't see that memory, so **you** free it, here with a `defer`. `C.GoString` copies the result back into a normal Go string. Every crossing between the two worlds involves conversions like these, plus rules about which pointers may go where. C may not keep a pointer to Go memory after the call returns, for instance, because the garbage collector doesn't know C is holding it.
 
-cgo works, and some essential software depends on it. But it has costs that surprise people:
+cgo works and some important software depends on it, but its costs surprise people:
 
-- **Builds need a C compiler** for the target platform. `GOOS=windows go build` on a Mac stops being trivial.
-- **Calls are slow** compared with Go calls, tens of nanoseconds each, because the runtime has to switch from a goroutine's small stack to a C-friendly one and tell the scheduler this thread may block.
-- **Crashes in C take down the whole program**, with no panic and no recover, and the race detector and pprof can't see inside C code.
-- **Static binaries get harder.** Pure Go programs produce one self-contained file; cgo programs usually link against the system's C library.
+- **Builds need a C compiler** for the target. `GOOS=windows go build` on a Mac stops being trivial.
+- **Calls are slow** next to Go calls, tens of nanoseconds each, because the runtime switches from the goroutine's small stack to a C-friendly one and tells the scheduler the thread may block.
+- **A crash in C kills the whole program**, with no panic and no recover, and neither the race detector nor pprof can see inside C code.
+- **Static binaries get harder.** Pure Go produces one self-contained file. cgo programs usually link against the system's C library.
 
-The common advice, half joking, is "cgo is not Go". Before reaching for it, look for a pure-Go library that does the same job. There often is one, like `modernc.org/sqlite`, a pure-Go translation of SQLite. You can see whether a build uses cgo with `go env CGO_ENABLED`, and turn it off with `CGO_ENABLED=0` to guarantee a fully static binary.
+The usual advice, half joking, is "cgo is not Go". Look for a pure-Go library first, because there often is one, like `modernc.org/sqlite`, a pure-Go translation of SQLite. `go env CGO_ENABLED` tells you whether a build uses cgo, and `CGO_ENABLED=0` turns it off to guarantee a fully static binary.
 
 <Takeaway>cgo calls C through a comment above import "C". It costs cross-compilation, per-call overhead, memory you free yourself, and crash safety. Prefer a pure-Go library when one exists.</Takeaway>
 
-## Build constraints: files per platform
+## Build constraints pick files per platform
 
-Some code only makes sense on one operating system. File permissions work differently on Windows, and some system calls only exist on Linux. Go handles this per **file**, not with `#ifdef` inside functions. A file can start with a <Term id="build-tag">build constraint</Term>:
+Some code only makes sense on one OS: file permissions differ on Windows, and some system calls exist only on Linux. Go handles this per **file**, not with `#ifdef` inside functions. A file can begin with a <Term id="build-tag">build constraint</Term>:
 
 ```go title="notify_linux.go" build
 //go:build linux
@@ -251,11 +249,11 @@ func Supported() bool {
 }
 ```
 
-The `//go:build` line must come before `package`, followed by a blank line. It's a boolean expression: `linux`, `linux && amd64`, `darwin || freebsd`, `!windows`. The build only includes the file when the expression is true for the target. A sibling file, say `notify_other.go` with `//go:build !linux`, would provide a fallback `Supported` returning false, so every platform has exactly one definition.
+The `//go:build` line goes before `package`, followed by a blank line. It's a boolean expression: `linux`, `linux && amd64`, `darwin || freebsd`, `!windows`. The file is included only when the expression is true for the target. A sibling file such as `notify_other.go` with `//go:build !linux` would supply a fallback `Supported` returning false, so every platform gets exactly one definition.
 
-File **names** work too, with no line needed. A file named `x_windows.go` only builds on Windows, `x_arm64.go` only on 64-bit ARM, and `x_linux_amd64.go` only on both. `_test.go`, which you know, is the same idea.
+File **names** work without any line. `x_windows.go` builds only on Windows, `x_arm64.go` only on 64-bit ARM, and `x_linux_amd64.go` only on both together. `_test.go` is the same mechanism.
 
-You can also make your own tags and turn them on with `-tags`:
+You can define your own tags and enable them with `-tags`:
 
 ```text
 //go:build integration
@@ -264,17 +262,17 @@ $ go test ./...                     integration tests skipped
 $ go test -tags=integration ./...   integration tests included
 ```
 
-That's a common way to keep slow tests that need a real database out of the normal run. The `go` command also understands version tags, like `//go:build go1.27`, for code that needs a newer release.
+That's a common way to keep slow tests needing a real database out of the normal run. The `go` command also understands version tags like `//go:build go1.27` for code that needs a newer release.
 
-One rule of style: keep platform-specific files small. Put the shared logic in normal files and only the few functions that differ behind constraints. To check that every platform still builds, cross-compile in CI: `GOOS=windows go vet ./...` catches a missing fallback.
+Keep platform-specific files small: shared logic in normal files, and only the few differing functions behind constraints. To check every platform still builds, cross-compile in CI. `GOOS=windows go vet ./...` catches a missing fallback.
 
 <Takeaway>A //go:build line, or a _GOOS or _GOARCH file name suffix, includes a file only for matching targets. Custom tags with -tags are handy for slow integration tests.</Takeaway>
 
 ## go generate: code that writes code
 
-Some code is boring and mechanical to write by hand. A `String` method for every constant of an enum. Mocks for an interface. Go types from a `.proto` file or a SQL schema. Go's answer is to **generate** it, and check the generated code into the repository like any other.
+Some code is mechanical to write by hand: a `String` method for each constant of an enum, mocks for an interface, Go types from a `.proto` file or SQL schema. Go's answer is to **generate** it and commit the generated code like any other.
 
-`go generate` is the trigger. It scans your source files for comments of the form `//go:generate command args`, and runs each command. Here's the classic example, the `stringer` tool:
+`go generate` is the trigger. It scans source files for comments of the form `//go:generate command args` and runs each command. The classic example is `stringer`:
 
 ```go title="color.go" build
 package paint
@@ -290,7 +288,7 @@ const (
 )
 ```
 
-Run `go generate ./...` and stringer writes a new file, `color_string.go`, next to it. This is the real output:
+`go generate ./...` makes stringer write `color_string.go` next to it. The real output:
 
 ```go title="color_string.go"
 // Code generated by "stringer -type=Color"; DO NOT EDIT.
@@ -321,23 +319,23 @@ func (i Color) String() string {
 }
 ```
 
-Now `fmt.Println(Green)` prints `Green`. A few things to notice in the generated code. The first line, `// Code generated ... DO NOT EDIT.`, is a convention tools recognise: linters skip the file and code review tools collapse it. The odd `func _()` is a trick that fails to **compile** if someone changes the constants and forgets to regenerate. And all the names are packed into one string with an index table, which is faster and smaller than a map.
+Now `fmt.Println(Green)` prints `Green`. Some details in the generated file. The first line, `// Code generated ... DO NOT EDIT.`, is a convention tools recognize: linters skip the file and code review tools collapse it. The odd `func _()` fails to **compile** if someone changes the constants and forgets to regenerate. And the names are packed into one string with an index table, which is smaller and faster than a map.
 
-Some important properties of `go generate`:
+Properties of `go generate` worth knowing:
 
-- **It never runs automatically.** `go build` and `go test` ignore it. You run it when the inputs change, and commit the output. People who download your package never need the generator.
-- **It can run anything.** `//go:generate` can call `protoc`, `sqlc`, `mockgen` or a shell script. It's a convention for recording "how this file was made", not a build system.
-- **Generated code is reviewed code.** It's in your repository, so read the diff when it changes.
+- **It never runs automatically.** `go build` and `go test` ignore it. You run it when inputs change and commit the output, so people who download your package never need the generator.
+- **It can run anything.** `//go:generate` can invoke `protoc`, `sqlc`, `mockgen` or a shell script. It's a convention for recording how a file was made, not a build system.
+- **Generated code is reviewed code.** It lives in your repository, so read the diff when it changes.
 
-Generation is the idiomatic Go alternative to a lot of what other languages do with reflection or macros. It moves the work to build time, where mistakes become compile errors, and the result is ordinary code you can read and step through in a debugger.
+Generation is Go's idiomatic replacement for much of what other languages do with reflection or macros. The work happens at build time, where mistakes become compile errors, and the result is ordinary code you can read and step through in a debugger.
 
 <Takeaway>//go:generate comments record commands that write code; go generate runs them. Commit the output, which starts with a "Code generated ... DO NOT EDIT." line.</Takeaway>
 
-## Iterators: building your own range loops
+## Iterators: your own range loops
 
-You've used `for range` on slices, maps, strings, channels and integers. Since Go 1.23, you can also range over a **function**. That lets any type offer a loop as natural as a slice's, which is what the newer standard library functions like `maps.Keys` return.
+You've used `for range` on slices, maps, strings, channels and integers. Since Go 1.23 you can also range over a **function**, so any type can offer a loop as natural as a slice's. Newer standard library functions like `maps.Keys` return these.
 
-An <Term id="iterator">iterator</Term> is a function that takes a `yield` callback and calls it once per value. The `iter` package names the types: `iter.Seq[V]` is `func(yield func(V) bool)`, and `iter.Seq2[K, V]` yields pairs. Here's a countdown:
+An <Term id="iterator">iterator</Term> is a function that takes a `yield` callback and calls it once per value. The `iter` package names the types: `iter.Seq[V]` is `func(yield func(V) bool)`, and `iter.Seq2[K, V]` yields pairs. A countdown:
 
 ```go run
 package main
@@ -373,7 +371,7 @@ func main() {
 3
 ```
 
-The magic is in the translation. The compiler turns the loop body into the `yield` function. Each call to `yield(i)` runs the body once with `n` set to `i`. When the body finishes normally, `yield` returns true and the iterator carries on. When the body hits `break` (or `return`, or a `goto` out of the loop), `yield` returns **false**, and the iterator must stop. Here's the flow:
+The compiler turns the loop body into the `yield` function. Each `yield(i)` call runs the body once with `n` set to `i`. When the body finishes normally, `yield` returns true and the iterator continues. When the body hits `break` (or `return`, or a `goto` out of the loop), `yield` returns **false** and the iterator must stop. The flow:
 
 ```text
  Countdown's loop            your loop body
@@ -389,11 +387,11 @@ The magic is in the translation. The compiler turns the loop body into the `yiel
  return
 ```
 
-That `if !yield(i) { return }` check isn't optional. If an iterator keeps calling `yield` after it returned false, the program panics with a clear message, because the loop it belongs to has already ended.
+The `if !yield(i) { return }` check is mandatory. An iterator that keeps calling `yield` after it returned false makes the program panic with a clear message, because the loop it belonged to has already ended.
 
-### The standard library speaks iterators
+### The standard library returns iterators
 
-Many packages now return iterators, and they combine nicely:
+Many packages now return iterators, and they compose:
 
 ```go run
 package main
@@ -429,11 +427,11 @@ cy 40
 "a\n" "b\n" "c"
 ```
 
-`maps.Keys` yields a map's keys, in random order as always, and `slices.Sorted` collects any iterator into a sorted slice. That two-function line is now the standard way to walk a map in order. `slices.Backward` walks a slice from the end, yielding index and value. `strings.Lines` yields each line with its newline kept, without first building a slice of all the lines.
+`maps.Keys` yields a map's keys (in random order, as always), and `slices.Sorted` collects any iterator into a sorted slice. That two-function line is now the standard way to walk a map in order. `slices.Backward` walks a slice from the end, yielding index and value. `strings.Lines` yields each line with its newline, without building a slice of all lines first.
 
-### Iterating over your own structures
+### Iterating your own structures
 
-Iterators really earn their place for data structures where a loop isn't obvious, like a tree. Without iterators, a `Tree` type would either build a whole slice of its values (wasting memory) or make callers pass a callback (awkward to break out of). With them:
+Iterators pay off most for structures where a loop isn't obvious, like a tree. Without them, a `Tree` would either build a slice of all its values (wasting memory) or take a callback (awkward to break out of). With them:
 
 ```go run
 package main
@@ -482,17 +480,17 @@ func main() {
 first two: 2 3
 ```
 
-`walk` returns false as soon as any `yield` does, and the `&&` chain stops the recursion right there, so a `break` in the caller's loop unwinds the whole walk. The values come out in sorted order because it's an in-order walk: left subtree, then the node, then the right subtree.
+`walk` returns false as soon as any `yield` does, and the `&&` chain stops recursion right there, so a `break` in the caller's loop unwinds the entire walk. Values arrive sorted because it's an in-order walk: left subtree, node, right subtree.
 
-The second half shows the other style. A range loop is a **push** iterator: the iterator drives, calling your code. Sometimes you want to **pull** values one at a time, when you choose, for example to merge two trees by comparing their next values. `iter.Pull` converts one into the other. It returns a `next` function that gives the next value and whether there was one, and a `stop` function you must call when you're done, so the iterator can clean up. It's implemented with a lightweight coroutine inside the runtime, so it's cheap, but a plain range loop is cheaper still. Use `Pull` only when you need it.
+The second half shows the other style. A range loop is a **push** iterator: the iterator drives and calls your code. Sometimes you want to **pull** values one at a time on your own schedule, for example to merge two trees by comparing their next values. `iter.Pull` converts one style into the other. It returns a `next` function giving the next value and whether one existed, and a `stop` function you must call when done so the iterator can clean up. It's built on a lightweight coroutine in the runtime, so it's cheap, but a plain range loop is cheaper. Use `Pull` only when you need it.
 
-By convention, a type's method that iterates over everything is called `All`, and iterator-returning methods are named for what they yield, like `Keys`, `Values` or `Lines`.
+By convention, a method that iterates over everything is called `All`, and other iterator methods are named for what they yield: `Keys`, `Values`, `Lines`.
 
 <Takeaway>An iterator is func(yield func(V) bool). The loop body becomes yield; yield returning false means stop, and the iterator must return. Use iter.Seq for your own types, maps.Keys with slices.Sorted for ordered maps, and iter.Pull when you need values one at a time.</Takeaway>
 
 ## Choosing a tool
 
-A rough guide, from most to least everyday:
+Roughly from most to least everyday:
 
 ```text
  Need                                    Reach for
@@ -505,4 +503,4 @@ A rough guide, from most to least everyday:
  Zero-copy in a measured hot path        unsafe, with a lot of tests
 ```
 
-The further down the list, the more you're trading the language's guarantees for power. That's sometimes the right trade. It should always be a deliberate one.
+The further down the list, the more of the language's guarantees you trade for power. Sometimes that's the right trade, and it should always be a deliberate one.
