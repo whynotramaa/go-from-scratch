@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Figure, ArrowDefs, INK, INK2, INK3, LINE, SURFACE, MONO } from "./Frame";
+import { Figure, ArrowDefs, INK, INK2, INK3, LINE, SURFACE, MONO, ON_ACCENT } from "./Frame";
 
 const spring = { type: "spring", stiffness: 240, damping: 30 } as const;
 
@@ -32,8 +32,8 @@ export function SchedulerDiagram() {
         const st = GMP[i];
         const G = (g: string, x: number, y: number, hot = false) => (
           <motion.g key={g} layoutId={g} initial={false} animate={{ x, y }} transition={spring}>
-            <circle cx={0} cy={0} r={17} fill={hot ? "var(--accent)" : SURFACE} stroke={hot ? "none" : "rgba(255,255,255,0.25)"} />
-            <text x={0} y={4.5} textAnchor="middle" fontFamily={MONO} fontSize="12" fill={hot ? "#0e0e0e" : INK}>
+            <circle cx={0} cy={0} r={17} fill={hot ? "var(--accent)" : SURFACE} stroke={hot ? "none" : "color-mix(in srgb, var(--fg) 25%, transparent)"} />
+            <text x={0} y={4.5} textAnchor="middle" fontFamily={MONO} fontSize="12" fill={hot ? ON_ACCENT : INK}>
               {g}
             </text>
           </motion.g>
@@ -48,7 +48,7 @@ export function SchedulerDiagram() {
         if (st.blocked) all.push(G(st.blocked.g, 760, 60));
         return (
           <svg viewBox="0 0 820 390" className="w-full" role="presentation">
-            <text x={40} y={22} fill="var(--accent)" fontFamily={MONO} fontSize="14">
+            <text x={40} y={22} fill="var(--accent-text)" fontFamily={MONO} fontSize="14">
               {st.code}
             </text>
             {st.ps.map((p, j) => {
@@ -134,7 +134,7 @@ export function ChannelDiagram({ buffered = 0 }: { buffered?: number }) {
         return (
           <svg viewBox="0 0 800 230" className="w-full" role="presentation">
             <ArrowDefs id="ch" />
-            <text x={40} y={24} fill="var(--accent)" fontFamily={MONO} fontSize="14">
+            <text x={40} y={24} fill="var(--accent-text)" fontFamily={MONO} fontSize="14">
               {st.code}
             </text>
             {/* sender */}
@@ -152,7 +152,7 @@ export function ChannelDiagram({ buffered = 0 }: { buffered?: number }) {
             {buffered ? (
               st.buf.map((v, j) => (
                 <g key={j}>
-                  <rect x={330 + j * 74} y={98} width={62} height={56} rx={6} fill={v === null ? "#121212" : SURFACE} stroke="rgba(255,255,255,0.2)" />
+                  <rect x={330 + j * 74} y={98} width={62} height={56} rx={6} fill={v === null ? "var(--code)" : SURFACE} stroke="color-mix(in srgb, var(--fg) 20%, transparent)" />
                   <motion.text key={`${j}-${v}`} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={spring} x={361 + j * 74} y={132} textAnchor="middle" fill={v === null ? INK3 : INK} fontFamily={MONO} fontSize="16">
                     {v === null ? "·" : v}
                   </motion.text>
@@ -166,13 +166,13 @@ export function ChannelDiagram({ buffered = 0 }: { buffered?: number }) {
             {st.moving !== undefined ? (
               <motion.g key={`m${i}`} initial={{ x: 0, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
                 <circle cx={232} cy={126} r={16} fill="var(--accent)" />
-                <text x={232} y={131} textAnchor="middle" fill="#0e0e0e" fontFamily={MONO} fontSize="13">{st.moving}</text>
+                <text x={232} y={131} textAnchor="middle" fill={ON_ACCENT} fontFamily={MONO} fontSize="13">{st.moving}</text>
               </motion.g>
             ) : null}
             {st.receiver === "got" ? (
               <motion.g initial={{ x: -200, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={spring}>
                 <circle cx={570} cy={126} r={16} fill="var(--accent)" />
-                <text x={570} y={131} textAnchor="middle" fill="#0e0e0e" fontFamily={MONO} fontSize="13">{st.got}</text>
+                <text x={570} y={131} textAnchor="middle" fill={ON_ACCENT} fontFamily={MONO} fontSize="13">{st.got}</text>
               </motion.g>
             ) : null}
           </svg>
@@ -207,8 +207,8 @@ export function GCDiagram() {
     >
       {(i) => {
         const st = GC_STEPS[i];
-        const fill = (c: Color) => (c === "black" ? "#EDEDED" : c === "grey" ? "var(--accent)" : c === "freed" ? "transparent" : SURFACE);
-        const text = (c: Color) => (c === "black" || c === "grey" ? "#0e0e0e" : c === "freed" ? INK3 : INK);
+        const fill = (c: Color) => (c === "black" ? INK : c === "grey" ? "var(--accent)" : c === "freed" ? "transparent" : SURFACE);
+        const text = (c: Color) => (c === "black" ? "var(--bg)" : c === "grey" ? ON_ACCENT : c === "freed" ? INK3 : INK);
         return (
           <svg viewBox="0 0 800 320" className="w-full" role="presentation">
             <ArrowDefs id="gc" />
@@ -229,15 +229,15 @@ export function GCDiagram() {
                 const c = st.colors[k];
                 return (
                   <g key={k}>
-                    <motion.circle cx={x} cy={y} r={28} animate={{ fill: fill(c), opacity: c === "freed" ? 0.5 : 1 }} stroke={c === "freed" ? INK3 : "rgba(255,255,255,0.25)"} strokeDasharray={c === "freed" ? "3 4" : undefined} transition={{ duration: 0.35 }} />
+                    <motion.circle cx={x} cy={y} r={28} animate={{ fill: fill(c), opacity: c === "freed" ? 0.5 : 1 }} stroke={c === "freed" ? INK3 : "color-mix(in srgb, var(--fg) 25%, transparent)"} strokeDasharray={c === "freed" ? "3 4" : undefined} transition={{ duration: 0.35 }} />
                     <text x={x} y={y + 5} textAnchor="middle" fill={text(c)} fontFamily={MONO} fontSize="15">{k}</text>
                   </g>
                 );
               })}
             <g fontFamily={MONO} fontSize="11.5">
-              {([["white", SURFACE], ["grey", "var(--accent)"], ["black", "#EDEDED"]] as const).map(([n, c], j) => (
+              {([["white", SURFACE], ["grey", "var(--accent)"], ["black", INK]] as const).map(([n, c], j) => (
                 <g key={n} transform={`translate(${40 + j * 110}, 292)`}>
-                  <circle cx={6} cy={-4} r={6} fill={c} stroke="rgba(255,255,255,0.25)" />
+                  <circle cx={6} cy={-4} r={6} fill={c} stroke="color-mix(in srgb, var(--fg) 25%, transparent)" />
                   <text x={20} y={0} fill={INK3}>{n}</text>
                 </g>
               ))}
@@ -281,7 +281,7 @@ export function MapDiagram() {
           {i >= 1 ? (
             <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <text x={470} y={28} fill={INK3} fontFamily={MONO} fontSize="12">h1 → group 3</text>
-              <text x={470} y={50} fill="var(--accent)" fontFamily={MONO} fontSize="12">h2 = 0x5a</text>
+              <text x={470} y={50} fill="var(--accent-text)" fontFamily={MONO} fontSize="12">h2 = 0x5a</text>
             </motion.g>
           ) : null}
           <text x={40} y={112} fill={INK3} fontFamily={MONO} fontSize="11.5" letterSpacing="1.2">GROUP 3 · CONTROL WORD</text>
@@ -292,7 +292,7 @@ export function MapDiagram() {
             return (
               <g key={j}>
                 <motion.rect x={40 + j * 90} y={124} width={80} height={40} rx={5} animate={{ fill: lit || found ? "var(--accent)" : SURFACE }} stroke={LINE} />
-                <text x={80 + j * 90} y={149} textAnchor="middle" fill={lit || found ? "#0e0e0e" : c === "empty" || c === "del" ? INK3 : INK} fontFamily={MONO} fontSize="12.5">{c}</text>
+                <text x={80 + j * 90} y={149} textAnchor="middle" fill={lit || found ? ON_ACCENT : c === "empty" || c === "del" ? INK3 : INK} fontFamily={MONO} fontSize="12.5">{c}</text>
                 <rect x={40 + j * 90} y={176} width={80} height={70} rx={5} fill="transparent" stroke={found ? "var(--accent)" : LINE} />
                 <text x={80 + j * 90} y={204} textAnchor="middle" fill={INK3} fontFamily={MONO} fontSize="11">slot {j}</text>
                 <text x={80 + j * 90} y={228} textAnchor="middle" fill={c === "empty" || c === "del" ? INK3 : INK2} fontFamily={MONO} fontSize="11">
@@ -302,7 +302,7 @@ export function MapDiagram() {
             );
           })}
           {i >= 4 ? (
-            <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} x={40} y={282} fill="var(--accent)" fontFamily={MONO} fontSize="13">
+            <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} x={40} y={282} fill="var(--accent-text)" fontFamily={MONO} fontSize="13">
               → value found in slot 4, one key comparison after the fingerprint filter
             </motion.text>
           ) : null}

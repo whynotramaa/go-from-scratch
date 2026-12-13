@@ -6,6 +6,7 @@ import type { ChapterMeta } from "@/lib/content";
 import { pad } from "@/lib/format";
 import { passedIn, useProgress } from "@/lib/progress";
 import { Icon } from "./Icon";
+import { ShaderField } from "./ShaderField";
 
 // Staggered heights, like panels pinned at slightly different levels on a wall.
 const OFFSETS = [0, 36, 12, 52, 20, 64, 8, 44, 28, 0, 56, 16, 40, 4, 60, 24, 48, 12, 32];
@@ -87,11 +88,16 @@ export function ChapterIndex({
                   className="absolute inset-0 border transition-[background-color,border-color] duration-500"
                   style={{
                     borderRadius: 10,
-                    borderColor: open ? `color-mix(in srgb, ${c.accent} 40%, transparent)` : "rgba(255,255,255,0.06)",
-                    background: open ? `color-mix(in srgb, ${c.accent} 9%, #141414)` : "#131313",
+                    borderColor: open ? `color-mix(in srgb, ${c.accent} 40%, transparent)` : "var(--line)",
+                    background: open ? `color-mix(in srgb, ${c.accent} 9%, var(--raised))` : "var(--raised)",
                   }}
                 />
               )}
+              {!art[i] && open ? (
+                <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[10px] [animation:fade-in_700ms_ease-out_both]">
+                  <ShaderField accent={c.accent} />
+                </div>
+              ) : null}
               <span
                 aria-hidden
                 className="absolute inset-x-0 top-0 h-[2px] transition-opacity duration-500"
@@ -103,7 +109,7 @@ export function ChapterIndex({
                   aria-hidden
                   className="display absolute left-7 top-6 text-[104px] leading-none transition-[opacity,transform] duration-500"
                   style={{
-                    color: c.accent,
+                    color: `color-mix(in oklab, ${c.accent} var(--atm), #000)`,
                     opacity: open ? 1 : 0,
                     transform: open ? "none" : "translateY(-8px)",
                     transitionDelay: open ? "80ms" : "0ms",
@@ -138,7 +144,7 @@ export function ChapterIndex({
               >
                 <span
                   className="label inline-block rounded-[4px] border px-2 py-1 text-[10.5px]"
-                  style={{ borderColor: c.accent, color: c.accent }}
+                  style={{ borderColor: c.accent, color: `color-mix(in oklab, ${c.accent} var(--atm), #000)` }}
                 >
                   Chapter {pad(c.number)}
                 </span>
@@ -190,10 +196,10 @@ export function ChapterIndex({
                     className="absolute inset-0 rounded-[10px] border"
                     style={{
                       borderColor: `color-mix(in srgb, ${c.accent} 28%, transparent)`,
-                      background: `color-mix(in srgb, ${c.accent} 7%, #131313)`,
+                      background: `color-mix(in srgb, ${c.accent} 7%, var(--raised))`,
                     }}
                   />
-                  <span aria-hidden className="display absolute left-5 top-4 text-[80px] leading-none" style={{ color: c.accent }}>
+                  <span aria-hidden className="display absolute left-5 top-4 text-[80px] leading-none" style={{ color: `color-mix(in oklab, ${c.accent} var(--atm), #000)` }}>
                     {pad(c.number)}
                   </span>
                 </>
@@ -202,7 +208,7 @@ export function ChapterIndex({
               <div className="absolute inset-x-0 bottom-0 p-5">
                 <span
                   className="label inline-block rounded-[4px] border px-2 py-1 text-[10px]"
-                  style={{ borderColor: c.accent, color: c.accent }}
+                  style={{ borderColor: c.accent, color: `color-mix(in oklab, ${c.accent} var(--atm), #000)` }}
                 >
                   Chapter {pad(c.number)}
                 </span>
@@ -231,7 +237,7 @@ export function Meter({ value, accent }: { value: number; accent: string }) {
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
       aria-label="Exercises passed"
-      className="relative block h-[2px] w-16 overflow-hidden rounded-full bg-white/15"
+      className="relative block h-[2px] w-16 overflow-hidden rounded-full bg-fg/15"
     >
       <span
         className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-500"
@@ -250,7 +256,7 @@ export function ContinueLink({ chapters }: { chapters: ChapterMeta[] }) {
   return (
     <Link
       href={`/chapters/${next.slug}`}
-      className="group inline-flex h-12 items-center gap-3 rounded-full bg-ink pl-6 pr-5 text-[15px] font-medium text-bg transition-[background-color,transform] duration-200 hover:bg-white active:scale-[0.98]"
+      className="group inline-flex h-12 items-center gap-3 rounded-full bg-button pl-6 pr-5 text-[15px] font-medium text-on-button transition-[opacity,transform] duration-200 hover:opacity-90 active:scale-[0.98]"
     >
       {started ? `Continue with chapter ${pad(next.number)}` : "Start reading"}
       <Icon

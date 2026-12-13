@@ -12,7 +12,7 @@ const ICON = {
   pass: "indicators-circle-check", fail: "indicators-circle-x", alert: "indicators-triangle-alert",
   hint: "tools-sparkles", eye: "senses-eye", book: "documents-library", terminal: "code-terminal",
   format: "code-braces", info: "indicators-info", menu: "layouts-menu", bookmark: "tools-bookmark",
-  enter: "arrows-corner-down-right",
+  enter: "arrows-corner-down-right", sun: "nature-sun", moon: "nature-moon",
 } as const;
 
 const out: Record<string, { viewBox: string; inner: string }> = {};

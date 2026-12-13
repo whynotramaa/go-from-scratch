@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Figure, SketchDefs, INK, INK2, INK3, MONO } from "./Frame";
+import { Figure, SketchDefs, INK, INK2, INK3, MONO, ON_ACCENT } from "./Frame";
 
 const HAND = "var(--font-display)";
 const spring = { type: "spring", stiffness: 260, damping: 26 } as const;
@@ -41,9 +41,9 @@ export function DeferSketch() {
             {st.stack.map((n, j) => (
               <motion.g key={n} initial={{ y: -60, opacity: 0, rotate: 0 }} animate={{ y: 0, opacity: 1, rotate: j % 2 ? 2 : -2 }} exit={{ opacity: 0 }} transition={spring} style={{ originX: "240px", originY: `${250 - j * 62}px` }}>
                 <g filter="url(#sketchy)">
-                  <rect x={140} y={222 - j * 62} width={200} height={56} rx={3} fill={j === st.stack.length - 1 ? "var(--accent)" : "#1d1d1d"} stroke={j === st.stack.length - 1 ? "none" : INK3} strokeWidth="1.2" />
+                  <rect x={140} y={222 - j * 62} width={200} height={56} rx={3} fill={j === st.stack.length - 1 ? "var(--accent)" : "var(--surface)"} stroke={j === st.stack.length - 1 ? "none" : INK3} strokeWidth="1.2" />
                 </g>
-                <text x={160} y={256 - j * 62} fill={j === st.stack.length - 1 ? "#0e0e0e" : INK} fontFamily={HAND} fontSize="21">
+                <text x={160} y={256 - j * 62} fill={j === st.stack.length - 1 ? ON_ACCENT : INK} fontFamily={HAND} fontSize="21">
                   {j + 1}. {n}
                 </text>
               </motion.g>
@@ -88,7 +88,7 @@ export function CooksSketch() {
               {/* counter + window */}
               <path d="M 40 230 L 760 230" {...stroke} />
               <path d="M 360 70 L 360 230 M 440 70 L 440 230 M 360 70 L 440 70" {...stroke} />
-              <rect x={372} y={120} width={56} height={60} fill={closed ? "#1d1d1d" : "transparent"} stroke={INK3} strokeWidth="1.2" />
+              <rect x={372} y={120} width={56} height={60} fill={closed ? "var(--surface)" : "transparent"} stroke={INK3} strokeWidth="1.2" />
               {/* cooks */}
               {[0, 1, 2].map((k) => (
                 <g key={k} transform={`translate(${470 + k * 100}, 0)`} opacity={i === 0 ? 0.35 : 1}>
@@ -112,7 +112,7 @@ export function CooksSketch() {
               ? [0, 1].map((k) => (
                   <motion.g key={k} initial={{ x: 200, y: 140 }} animate={{ x: 500 + k * 100, y: 210 - 92 }} transition={{ ...spring, delay: k * 0.35 }}>
                     <rect x={0} y={0} width={34} height={26} rx={2} fill="var(--accent)" />
-                    <text x={17} y={18} textAnchor="middle" fill="#0e0e0e" fontFamily={MONO} fontSize="11">t{k + 1}</text>
+                    <text x={17} y={18} textAnchor="middle" fill={ON_ACCENT} fontFamily={MONO} fontSize="11">t{k + 1}</text>
                   </motion.g>
                 ))
               : null}
@@ -158,10 +158,10 @@ export function BatonSketch() {
               ))}
             </g>
             <motion.g animate={{ x: 70 + st.at * 180 + 64, y: 130 }} transition={spring}>
-              <rect x={0} y={0} width={46} height={14} rx={7} fill={st.dropped ? "var(--accent)" : "#EDEDED"} />
+              <rect x={0} y={0} width={46} height={14} rx={7} fill={st.dropped ? "var(--accent)" : INK} />
             </motion.g>
             {st.dropped ? (
-              <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} x={70 + st.at * 180 + 54} y={118} fill="var(--accent)" fontFamily={HAND} fontSize="17">
+              <motion.text initial={{ opacity: 0 }} animate={{ opacity: 1 }} x={70 + st.at * 180 + 54} y={118} fill="var(--accent-text)" fontFamily={HAND} fontSize="17">
                 {i === 3 ? "load config: …" : "bad syntax!"}
               </motion.text>
             ) : null}
@@ -199,8 +199,8 @@ export function MasksSketch() {
           <SketchDefs />
           <g filter="url(#sketchy)">
             <path d="M 320 30 Q 400 10 480 30 Q 500 80 470 110 Q 400 140 330 110 Q 300 80 320 30 Z" fill="var(--accent)" stroke="none" />
-            <ellipse cx={372} cy={64} rx={16} ry={10} fill="#0e0e0e" />
-            <ellipse cx={428} cy={64} rx={16} ry={10} fill="#0e0e0e" />
+            <ellipse cx={372} cy={64} rx={16} ry={10} fill={ON_ACCENT} />
+            <ellipse cx={428} cy={64} rx={16} ry={10} fill={ON_ACCENT} />
           </g>
           <text x={400} y={156} textAnchor="middle" fill={INK} fontFamily={MONO} fontSize="14">io.Reader</text>
           <text x={400} y={178} textAnchor="middle" fill={INK3} fontFamily={MONO} fontSize="12">Read(p []byte) (n int, err error)</text>
@@ -245,7 +245,7 @@ export function AddressSketch() {
           <g>
             <g filter="url(#sketchy)">
               <path d={`M ${x} 200 L ${x} 130 L ${x + 60} 90 L ${x + 120} 130 L ${x + 120} 200 Z`} fill={fill} stroke={INK2} strokeWidth="1.6" />
-              <rect x={x + 48} y={160} width={24} height={40} fill="#0e0e0e" stroke={INK2} strokeWidth="1.2" />
+              <rect x={x + 48} y={160} width={24} height={40} fill="var(--bg)" stroke={INK2} strokeWidth="1.2" />
             </g>
             <text x={x + 60} y={232} textAnchor="middle" fill={INK} fontFamily={MONO} fontSize="13">{label}</text>
           </g>
@@ -261,11 +261,11 @@ export function AddressSketch() {
             {st.card ? (
               <motion.g initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
                 <g filter="url(#sketchy)">
-                  <rect x={560} y={60} width={180} height={100} rx={4} fill="#EDEDED" />
+                  <rect x={560} y={60} width={180} height={100} rx={4} fill={INK} />
                   <path d="M 556 120 C 420 60, 280 40, 206 92" stroke="var(--accent)" strokeWidth="1.6" fill="none" strokeDasharray="5 6" />
                 </g>
-                <text x={580} y={98} fill="#0e0e0e" fontFamily={HAND} fontSize="20">p</text>
-                <text x={580} y={130} fill="#0e0e0e" fontFamily={MONO} fontSize="13">0xc000010030</text>
+                <text x={580} y={98} fill="var(--bg)" fontFamily={HAND} fontSize="20">p</text>
+                <text x={580} y={130} fill="var(--bg)" fontFamily={MONO} fontSize="13">0xc000010030</text>
               </motion.g>
             ) : null}
           </svg>

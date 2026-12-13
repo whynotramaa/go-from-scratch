@@ -17,7 +17,7 @@ export function Margin({ lang = "both", children }: { lang?: keyof typeof BRAIN;
     <aside
       className="margin-note my-8 border-l border-[var(--accent)] pl-5 text-[15px] leading-[1.6] text-ink-2 2xl:float-right 2xl:clear-right 2xl:my-0 2xl:mr-[-312px] 2xl:w-[240px] 2xl:border-l-0 2xl:pl-0 2xl:text-[14px] [&_code]:text-[0.9em] [&_p+p]:mt-3"
     >
-      <span className="label mb-2 block text-[10.5px]" style={{ color: "var(--accent)" }}>
+      <span className="label mb-2 block text-[10.5px]" style={{ color: "var(--accent-text)" }}>
         [ {BRAIN[lang]} ]
       </span>
       {children}
@@ -42,7 +42,7 @@ export function Callout({ title, children }: { title?: string; children: React.R
   return (
     <div className="rounded-[12px] border border-line bg-raised px-6 py-5 text-[16.5px] [&>p+p]:mt-3">
       {title ? (
-        <p className="label mb-2 text-[10.5px]" style={{ color: "var(--accent)" }}>
+        <p className="label mb-2 text-[10.5px]" style={{ color: "var(--accent-text)" }}>
           [ {title} ]
         </p>
       ) : null}

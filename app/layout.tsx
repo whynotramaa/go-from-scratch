@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import { chapterMetas, glossary } from "@/lib/content";
 import { Shell } from "@/components/Shell";
+import { themeScript } from "@/components/ThemeToggle";
 import "./globals.css";
 
 // Licensed fonts, served from /public/fonts. Both are variable.
@@ -41,7 +42,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       className={`${season.variable} ${matter.variable} ${GeistMono.variable}`}
+      data-theme="dark"
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <a href="#main" className="skip-link">
           Skip to content

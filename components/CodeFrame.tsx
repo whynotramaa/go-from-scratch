@@ -19,7 +19,7 @@ export function CopyButton({ text, className = "" }: { text: string; className?:
         }
       }}
       aria-label={copied ? "Copied" : "Copy code"}
-      className={`relative grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-white/5 hover:text-ink ${className}`}
+      className={`relative grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-fg/5 hover:text-ink ${className}`}
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span

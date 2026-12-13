@@ -41,13 +41,13 @@ export function Playground({
       id="playground"
       aria-labelledby="playground-title"
       className="relative mt-[var(--section-gap)] scroll-mt-[var(--header-h)]"
-      style={{ background: "linear-gradient(to bottom, #0e0e0e 0px, #090909 240px)" }}
+      style={{ background: "linear-gradient(to bottom, var(--bg) 0px, var(--sunken) 240px)" }}
     >
       <div className="frame pt-24 pb-[var(--section-gap)] md:pt-32">
         <div className="mx-auto max-w-[1040px]">
           <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="label" style={{ color: "var(--accent)" }}>
+              <p className="label" style={{ color: "var(--accent-text)" }}>
                 [ Playground · Chapter {pad(chapter.number)} ]
               </p>
               <h2 id="playground-title" className="display mt-5 text-[clamp(34px,4.2vw,52px)]">
@@ -68,7 +68,7 @@ export function Playground({
             return (
               <div key={g.kind} className="mt-24 md:mt-32">
                 <div className="grid gap-3 border-b border-line pb-6 md:grid-cols-[120px_1fr] md:gap-8">
-                  <span className="font-mono text-[13px]" style={{ color: "var(--accent)" }}>
+                  <span className="font-mono text-[13px]" style={{ color: "var(--accent-text)" }}>
                     {pad(gi + 1)}
                   </span>
                   <div>
@@ -130,7 +130,7 @@ function ExerciseCard({
             From chapter {pad(ex.from)} · {chapterTitles[ex.from]}
           </p>
         ) : null}
-        <p className="mt-3 max-w-[64ch] text-[16.5px] leading-[1.65] text-ink-2 [&_code]:rounded [&_code]:bg-white/[0.06] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.86em] [&_code]:text-ink">
+        <p className="mt-3 max-w-[64ch] text-[16.5px] leading-[1.65] text-ink-2 [&_code]:rounded [&_code]:bg-fg/[0.06] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.86em] [&_code]:text-ink">
           <InlineCode text={ex.prompt} />
         </p>
         <div className="mt-6">
@@ -194,7 +194,7 @@ function Hints({ hints }: { hints: string[] }) {
               transition={{ duration: 0.25, ease: "easeOut" }}
               className="flex gap-3 overflow-hidden text-[15px] leading-[1.6] text-ink-2"
             >
-              <span className="label mt-[3px] flex-none text-[10px]" style={{ color: "var(--accent)" }}>
+              <span className="label mt-[3px] flex-none text-[10px]" style={{ color: "var(--accent-text)" }}>
                 Hint {i + 1}
               </span>
               <span className="[&_code]:font-mono [&_code]:text-[0.88em] [&_code]:text-ink">
@@ -224,7 +224,7 @@ function SecondaryButton({ children, onClick, disabled }: { children: React.Reac
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] text-ink-2 transition-colors hover:bg-white/5 hover:text-ink disabled:opacity-40"
+      className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] text-ink-2 transition-colors hover:bg-fg/5 hover:text-ink disabled:opacity-40"
     >
       {children}
     </button>
@@ -250,17 +250,17 @@ function PrimaryButton({
       onClick={onClick}
       disabled={disabled || busy}
       aria-busy={busy}
-      className="inline-flex h-10 items-center gap-2.5 rounded-full bg-ink pl-4 pr-4 text-[14px] font-medium text-bg transition-[background-color,opacity,transform] duration-150 hover:bg-white active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+      className="inline-flex h-10 items-center gap-2.5 rounded-full bg-button pl-4 pr-4 text-[14px] font-medium text-on-button transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span className="grid h-4 w-4 place-items-center">
         {busy ? (
-          <span className="h-3.5 w-3.5 rounded-full border-[1.5px] border-bg/30 border-t-bg" style={{ animation: "spin 700ms linear infinite" }} />
+          <span className="h-3.5 w-3.5 rounded-full border-[1.5px] border-on-button/30 border-t-on-button" style={{ animation: "spin 700ms linear infinite" }} />
         ) : (
           <Icon name="play" size={14} />
         )}
       </span>
       {busy ? "Running" : children}
-      {kbd && !busy ? <kbd className="hidden font-mono text-[11px] text-bg/50 sm:inline">{kbd}</kbd> : null}
+      {kbd && !busy ? <kbd className="hidden font-mono text-[11px] text-on-button/50 sm:inline">{kbd}</kbd> : null}
     </button>
   );
 }
@@ -306,7 +306,7 @@ function Predict({ ex, code, passed }: { ex: Extract<Exercise, { kind: "predict"
                   key={c}
                   className="flex cursor-pointer items-start gap-3 rounded-[10px] border px-4 py-3 transition-colors"
                   style={{
-                    borderColor: checked ? "var(--accent)" : "rgba(255,255,255,0.1)",
+                    borderColor: checked ? "var(--accent)" : "var(--line-strong)",
                     background: checked ? "color-mix(in srgb, var(--accent) 8%, transparent)" : "transparent",
                   }}
                 >
@@ -340,7 +340,7 @@ function Predict({ ex, code, passed }: { ex: Extract<Exercise, { kind: "predict"
             spellCheck={false}
             placeholder="Type the exact output"
             aria-label="Type the exact output"
-            className="w-full resize-y rounded-[10px] border border-line bg-[#121212] px-4 py-3 font-mono text-[14px] leading-[1.6] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-[var(--accent)]"
+            className="w-full resize-y rounded-[10px] border border-line bg-code px-4 py-3 font-mono text-[14px] leading-[1.6] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-[var(--accent)]"
           />
         )}
       </fieldset>
@@ -375,7 +375,7 @@ function Predict({ ex, code, passed }: { ex: Extract<Exercise, { kind: "predict"
             </p>
             {!correct && ex.trap ? (
               <p className="mt-3 max-w-[64ch] text-[15.5px] leading-[1.65] text-ink">
-                <span className="label mr-2 text-[10px]" style={{ color: "var(--accent)" }}>
+                <span className="label mr-2 text-[10px]" style={{ color: "var(--accent-text)" }}>
                   The trap
                 </span>
                 <InlineCode text={ex.trap} />
@@ -450,7 +450,7 @@ function CodeExercise({
 
   return (
     <div>
-      <div className="overflow-hidden rounded-[12px] border border-line bg-[#121212] focus-within:border-line-strong">
+      <div className="overflow-hidden rounded-[12px] border border-line bg-code focus-within:border-line-strong">
         <div className="flex h-11 items-center gap-3 border-b border-line pl-5 pr-2">
           <span className="font-mono text-[12.5px] text-ink-2">kata.go</span>
           {ex.race ? <span className="label text-[10px]">[ -race ]</span> : null}
@@ -547,7 +547,7 @@ function CodeExercise({
 function Output({ result }: { result: RunResult }) {
   const ok = result.exitCode === 0 && !result.buildFailed && !result.timedOut;
   return (
-    <div className="mt-6 overflow-hidden rounded-[12px] border border-line bg-[#121212]">
+    <div className="mt-6 overflow-hidden rounded-[12px] border border-line bg-code">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-5 py-3">
         <span className={`flex items-center gap-2 text-[14px] ${ok ? "text-cyan" : "text-fail"}`}>
           <Icon name={ok ? "pass" : "fail"} size={16} />
@@ -616,7 +616,7 @@ function Recall({ ex, passed }: { ex: Extract<Exercise, { kind: "recall" }>; pas
                 key={i}
                 className="flex cursor-pointer items-start gap-3 rounded-[10px] border px-4 py-3 text-[15.5px] leading-[1.55] transition-colors"
                 style={{
-                  borderColor: showRight ? "var(--color-cyan)" : showWrong ? "var(--color-fail)" : sel ? "var(--accent)" : "rgba(255,255,255,0.1)",
+                  borderColor: showRight ? "var(--color-cyan)" : showWrong ? "var(--color-fail)" : sel ? "var(--accent)" : "var(--line-strong)",
                 }}
               >
                 <input

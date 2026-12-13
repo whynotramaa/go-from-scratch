@@ -78,7 +78,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
       >
         <div className="mx-auto max-w-[var(--measure)]">
           <p className="label">
-            <span style={{ color: "var(--accent)" }}>[ Chapter {pad(chapter.number)} ]</span>
+            <span style={{ color: "var(--accent-text)" }}>[ Chapter {pad(chapter.number)} ]</span>
             <span className="ml-4">[ Part {chapter.part.id} · {chapter.part.name} ]</span>
           </p>
           <SettleHeading as="h1" className="display mt-6 text-[clamp(40px,5.4vw,72px)] text-ink">
@@ -123,7 +123,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
               <Icon name="arrowLeft" size={13} /> Previous
             </span>
             <span className="display mt-3 block text-[26px] text-ink-2 transition-colors group-hover:text-ink">
-              <span className="font-mono text-[15px]" style={{ color: prev.accent }}>
+              <span className="font-mono text-[15px]" style={{ color: `color-mix(in oklab, ${prev.accent} var(--atm), #000)` }}>
                 {pad(prev.number)}
               </span>{" "}
               {prev.title}
@@ -138,7 +138,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
               Next <Icon name="arrowRight" size={13} />
             </span>
             <span className="display mt-3 block text-[26px] text-ink transition-colors group-hover:text-[var(--next-accent)]" style={{ ["--next-accent" as string]: next.accent }}>
-              <span className="font-mono text-[15px]" style={{ color: next.accent }}>
+              <span className="font-mono text-[15px]" style={{ color: `color-mix(in oklab, ${next.accent} var(--atm), #000)` }}>
                 {pad(next.number)}
               </span>{" "}
               {next.title}

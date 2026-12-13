@@ -16,37 +16,37 @@ import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { go } from "@codemirror/lang-go";
 import { tags as t } from "@lezer/highlight";
 
-// Same palette as the static Shiki theme, so code looks identical when it becomes editable.
+// Same CSS variables as the static Shiki theme, so code looks identical when it
+// becomes editable, in either colour mode.
 const highlight = HighlightStyle.define([
-  { tag: [t.comment, t.lineComment, t.blockComment], color: "#6F7378", fontStyle: "italic" },
-  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword], color: "#E3A8FF" },
-  { tag: [t.string, t.special(t.string)], color: "#B7D88C" },
-  { tag: [t.number, t.bool, t.null, t.atom], color: "#F2B482" },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "#7FD3EA" },
-  { tag: [t.typeName, t.standard(t.typeName)], color: "#8CC7FF" },
-  { tag: [t.propertyName], color: "#C3CEDA" },
-  { tag: [t.operator, t.punctuation, t.bracket, t.separator], color: "#9AA0A6" },
-  { tag: [t.variableName, t.definition(t.variableName)], color: "#D6D6D6" },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: "var(--syn-comment)", fontStyle: "italic" },
+  { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword], color: "var(--syn-keyword)" },
+  { tag: [t.string, t.special(t.string)], color: "var(--syn-string)" },
+  { tag: [t.number, t.bool, t.null, t.atom], color: "var(--syn-number)" },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--syn-func)" },
+  { tag: [t.typeName, t.standard(t.typeName)], color: "var(--syn-type)" },
+  { tag: [t.propertyName], color: "var(--syn-prop)" },
+  { tag: [t.operator, t.punctuation, t.bracket, t.separator], color: "var(--syn-op)" },
+  { tag: [t.variableName, t.definition(t.variableName)], color: "var(--syn-fg)" },
 ]);
 
 const theme = EditorView.theme(
   {
-    "&": { backgroundColor: "#121212", color: "#D6D6D6", fontSize: "14.5px", height: "100%" },
+    "&": { backgroundColor: "var(--code)", color: "var(--syn-fg)", fontSize: "14.5px", height: "100%" },
     ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.6", padding: "20px 0" },
     ".cm-gutters, .cm-gutterElement": { fontFamily: "var(--font-mono)", lineHeight: "1.6" },
-    ".cm-content": { caretColor: "#00ADD8", padding: "0 24px 0 8px" },
-    ".cm-gutters": { backgroundColor: "#121212", color: "#4a4a4a", border: "none", paddingLeft: "12px" },
+    ".cm-content": { caretColor: "var(--cyan)", padding: "0 24px 0 8px" },
+    ".cm-gutters": { backgroundColor: "var(--code)", color: "var(--syn-gutter)", border: "none", paddingLeft: "12px" },
     ".cm-activeLine": { backgroundColor: "transparent" },
-    "&.cm-focused .cm-activeLine": { backgroundColor: "rgba(255,255,255,0.035)" },
-    ".cm-activeLineGutter": { backgroundColor: "transparent", color: "#8a8a8a" },
+    "&.cm-focused .cm-activeLine": { backgroundColor: "color-mix(in srgb, var(--fg) 3.5%, transparent)" },
+    ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--ink-3)" },
     "&.cm-focused": { outline: "none" },
-    ".cm-cursor": { borderLeftColor: "#00ADD8", borderLeftWidth: "2px" },
+    ".cm-cursor": { borderLeftColor: "var(--cyan)", borderLeftWidth: "2px" },
     "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": {
-      backgroundColor: "rgba(0, 173, 216, 0.22) !important",
+      backgroundColor: "color-mix(in srgb, var(--cyan) 22%, transparent) !important",
     },
-    ".cm-matchingBracket": { backgroundColor: "rgba(255,255,255,0.08)", outline: "none" },
+    ".cm-matchingBracket": { backgroundColor: "color-mix(in srgb, var(--fg) 8%, transparent)", outline: "none" },
   },
-  { dark: true },
 );
 
 export function Editor({

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useSpring } from "motion/react";
 import { useBook } from "./Shell";
 import { Icon } from "./Icon";
+import { ThemeToggle } from "./ThemeToggle";
 import { pad } from "@/lib/format";
 
 function useCurrentSection(enabled: boolean) {
@@ -58,7 +59,7 @@ export function Header() {
       className="fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300"
       style={{
         height: "var(--header-h)",
-        backgroundColor: scrolled ? "rgb(14 14 14 / 0.78)" : "transparent",
+        backgroundColor: scrolled ? "var(--header-glass)" : "transparent",
         backdropFilter: scrolled ? "blur(14px) saturate(1.2)" : "none",
         WebkitBackdropFilter: scrolled ? "blur(14px) saturate(1.2)" : "none",
         borderBottom: `1px solid ${scrolled ? "var(--color-line)" : "transparent"}`,
@@ -92,7 +93,7 @@ export function Header() {
                 <Sep className="hidden md:block" />
                 <li className="min-w-0 truncate">
                   <Link href={`/chapters/${current.slug}`} className="hover:text-ink">
-                    <span style={{ color: "var(--accent)" }}>{pad(current.number)}</span>{" "}
+                    <span style={{ color: "var(--accent-text)" }}>{pad(current.number)}</span>{" "}
                     {current.short}
                   </Link>
                 </li>
@@ -114,10 +115,11 @@ export function Header() {
           </ol>
         </nav>
         <div className="flex flex-none items-center gap-1">
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => openGlossary()}
-            className="label hidden h-9 items-center rounded-full px-3 transition-colors hover:bg-white/5 hover:text-ink sm:flex"
+            className="label hidden h-9 items-center rounded-full px-3 transition-colors hover:bg-fg/5 hover:text-ink sm:flex"
           >
             Glossary
           </button>

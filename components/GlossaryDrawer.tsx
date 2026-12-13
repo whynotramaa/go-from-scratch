@@ -54,7 +54,7 @@ export function GlossaryDrawer({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
         >
-          <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+          <div className="absolute inset-0 bg-[var(--scrim)]" onClick={onClose} />
           <motion.aside
             ref={panelRef}
             tabIndex={-1}
@@ -73,7 +73,7 @@ export function GlossaryDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="Close glossary"
-                className="-mr-2 grid h-9 w-9 place-items-center rounded-full text-ink-2 transition-colors hover:bg-white/5 hover:text-ink"
+                className="-mr-2 grid h-9 w-9 place-items-center rounded-full text-ink-2 transition-colors hover:bg-fg/5 hover:text-ink"
               >
                 <Icon name="close" size={16} />
               </button>

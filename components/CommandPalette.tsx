@@ -127,12 +127,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
         >
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-[var(--scrim)] backdrop-blur-sm" onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-label="Search the book"
-            className="relative w-full max-w-[620px] overflow-hidden rounded-2xl border border-line-strong bg-raised shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)]"
+            className="relative w-full max-w-[620px] overflow-hidden rounded-2xl border border-line-strong bg-raised shadow-[0_40px_120px_-20px_rgba(0,0,0,0.45)]"
             initial={{ y: 12, scale: 0.98 }}
             animate={{ y: 0, scale: 1 }}
             exit={{ y: 8, scale: 0.98 }}
@@ -175,7 +175,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     onMouseMove={() => setActive(i)}
                     onClick={() => choose(item)}
                     className="flex cursor-pointer items-center gap-4 rounded-lg px-3 py-2.5 transition-colors"
-                    style={{ background: i === active ? "rgb(255 255 255 / 0.05)" : undefined }}
+                    style={{ background: i === active ? "color-mix(in srgb, var(--fg) 5%, transparent)" : undefined }}
                   >
                     <span
                       aria-hidden

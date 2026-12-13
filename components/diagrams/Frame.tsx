@@ -59,7 +59,7 @@ export function Figure({
       className={`my-16 ${wide ? "breakout" : ""}`}
       aria-describedby={descId}
     >
-      <div className="relative overflow-hidden rounded-[14px] border border-line bg-[#121212]">
+      <div className="relative overflow-hidden rounded-[14px] border border-line bg-code">
         <div className="px-4 py-8 sm:px-10 sm:py-12">{children(step, entered || !!reduced)}</div>
         {interactive ? (
           <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-6">
@@ -95,7 +95,7 @@ export function Figure({
               className="scrub w-full sm:max-w-[200px]"
             />
             <p className="min-w-0 flex-1 font-mono text-[12.5px] leading-[1.55] text-ink-2" aria-live="polite">
-              <span style={{ color: "var(--accent)" }}>
+              <span style={{ color: "var(--accent-text)" }}>
                 {step + 1}/{count}
               </span>{" "}
               <span className="text-ink">{steps![step].label}</span>
@@ -105,7 +105,7 @@ export function Figure({
         ) : null}
       </div>
       <figcaption className="mx-auto mt-5 flex max-w-[var(--measure)] gap-4 text-[14.5px] leading-[1.6] text-ink-3">
-        <span className="label mt-[3px] flex-none text-[10.5px]" style={{ color: "var(--accent)" }}>
+        <span className="label mt-[3px] flex-none text-[10.5px]" style={{ color: "var(--accent-text)" }}>
           Fig
         </span>
         <span>{caption}</span>
@@ -138,7 +138,7 @@ function CtrlButton({
       aria-label={label}
       title={label}
       className={`grid h-9 w-9 place-items-center rounded-full transition-[background-color,color,opacity] duration-150 disabled:opacity-30 ${
-        primary ? "bg-white/[0.07] text-ink hover:bg-white/[0.12]" : "text-ink-2 hover:bg-white/5 hover:text-ink"
+        primary ? "bg-fg/[0.07] text-ink hover:bg-fg/[0.12]" : "text-ink-2 hover:bg-fg/5 hover:text-ink"
       }`}
     >
       {children}
@@ -148,11 +148,12 @@ function CtrlButton({
 
 /* ---------- shared SVG bits ---------- */
 
-export const INK = "#EDEDED";
-export const INK2 = "#A0A0A0";
-export const INK3 = "#6B6B6B";
-export const LINE = "rgba(255,255,255,0.14)";
-export const SURFACE = "#1A1A1A";
+export const INK = "var(--ink)";
+export const INK2 = "var(--ink-2)";
+export const INK3 = "var(--ink-3)";
+export const LINE = "var(--line-strong)";
+export const SURFACE = "var(--surface)";
+export const ON_ACCENT = "var(--on-accent)";
 export const ACCENT = "var(--accent)";
 export const MONO = "var(--font-mono)";
 

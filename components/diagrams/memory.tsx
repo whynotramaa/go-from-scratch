@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Figure, ArrowDefs, INK, INK2, INK3, LINE, SURFACE, MONO } from "./Frame";
+import { Figure, ArrowDefs, INK, INK2, INK3, LINE, SURFACE, MONO, ON_ACCENT } from "./Frame";
 
 const spring = { type: "spring", stiffness: 260, damping: 30 } as const;
 
@@ -94,12 +94,12 @@ export function SliceDiagram() {
                       rx={4}
                       animate={{
                         fill: hot ? "var(--accent)" : inLen ? SURFACE : "transparent",
-                        stroke: inLen ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.12)",
+                        stroke: inLen ? "color-mix(in srgb, var(--fg) 22%, transparent)" : "color-mix(in srgb, var(--fg) 12%, transparent)",
                       }}
                       strokeDasharray={inLen ? undefined : "3 4"}
                       transition={{ duration: 0.3 }}
                     />
-                    <text x={AX + j * CW + (CW - 6) / 2} y={y + 8 + CH / 2 + 5} textAnchor="middle" fontFamily={MONO} fontSize="15" fill={hot ? "#0e0e0e" : v === null ? INK3 : INK}>
+                    <text x={AX + j * CW + (CW - 6) / 2} y={y + 8 + CH / 2 + 5} textAnchor="middle" fontFamily={MONO} fontSize="15" fill={hot ? ON_ACCENT : v === null ? INK3 : INK}>
                       {v === null ? "·" : v}
                     </text>
                     <text x={AX + j * CW + (CW - 6) / 2} y={y + CH + 28} textAnchor="middle" fontFamily={MONO} fontSize="10.5" fill={INK3}>
@@ -114,7 +114,7 @@ export function SliceDiagram() {
         return (
           <svg viewBox="0 0 800 380" className="w-full" role="presentation">
             <ArrowDefs />
-            <text x={20} y={20} fill="var(--accent)" fontFamily={MONO} fontSize="14">
+            <text x={20} y={20} fill="var(--accent-text)" fontFamily={MONO} fontSize="14">
               {st.code}
             </text>
             {header("s", st.s, 80)}
@@ -150,7 +150,7 @@ export function InterfaceDiagram() {
         const st = IFACE_STEPS[i];
         return (
           <svg viewBox="0 0 800 300" className="w-full" role="presentation">
-            <text x={40} y={28} fill="var(--accent)" fontFamily={MONO} fontSize="14">
+            <text x={40} y={28} fill="var(--accent-text)" fontFamily={MONO} fontSize="14">
               {st.code}
             </text>
             <text x={40} y={84} fill={INK} fontFamily={MONO} fontSize="15">
@@ -174,10 +174,10 @@ export function InterfaceDiagram() {
                     stroke={LINE}
                     transition={{ duration: 0.35 }}
                   />
-                  <text x={56 + j * 220} y={126} fill={filled ? "#0e0e0e" : INK3} fontFamily={MONO} fontSize="11.5" letterSpacing="1.2">
+                  <text x={56 + j * 220} y={126} fill={filled ? ON_ACCENT : INK3} fontFamily={MONO} fontSize="11.5" letterSpacing="1.2">
                     {k.toUpperCase()}
                   </text>
-                  <text x={56 + j * 220} y={162} fill={filled ? "#0e0e0e" : INK} fontFamily={MONO} fontSize="19">
+                  <text x={56 + j * 220} y={162} fill={filled ? ON_ACCENT : INK} fontFamily={MONO} fontSize="19">
                     {v}
                   </text>
                 </g>
@@ -248,7 +248,7 @@ export function StackHeapDiagram() {
         return (
           <svg viewBox="0 0 800 340" className="w-full" role="presentation">
             <ArrowDefs id="sh" />
-            <text x={40} y={24} fill="var(--accent)" fontFamily={MONO} fontSize="14">
+            <text x={40} y={24} fill="var(--accent-text)" fontFamily={MONO} fontSize="14">
               {st.code}
             </text>
             <text x={40} y={66} fill={INK3} fontFamily={MONO} fontSize="11.5" letterSpacing="1.2">

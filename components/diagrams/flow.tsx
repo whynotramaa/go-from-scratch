@@ -40,11 +40,11 @@ export function Flow({
                       transition={{ delay: entered ? j * 0.07 : 0, type: "spring", stiffness: 260, damping: 30 }}
                       className="flex-1 rounded-[10px] border px-4 py-4 transition-colors duration-300"
                       style={{
-                        borderColor: lit ? "var(--accent)" : "rgba(255,255,255,0.12)",
-                        background: lit ? "color-mix(in srgb, var(--accent) 14%, #161616)" : "#161616",
+                        borderColor: lit ? "var(--accent)" : "var(--line-strong)",
+                        background: lit ? "color-mix(in srgb, var(--accent) 14%, var(--raised))" : "var(--raised)",
                       }}
                     >
-                      <span className="block font-mono text-[13.5px]" style={{ color: lit ? "var(--accent)" : passed ? "#a0a0a0" : "#ededed" }}>
+                      <span className="block font-mono text-[13.5px]" style={{ color: lit ? "var(--accent-text)" : passed ? "var(--ink-2)" : "var(--ink)" }}>
                         {s.name}
                       </span>
                       {s.note ? <span className="mt-1 block text-[13px] leading-[1.5] text-ink-3">{s.note}</span> : null}
@@ -102,7 +102,7 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
           />
           <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 font-mono text-[13px]">
             <span className="text-ink-2">
-              len(s) = <span style={{ color: "var(--accent)" }}>{byteLen}</span>
+              len(s) = <span style={{ color: "var(--accent-text)" }}>{byteLen}</span>
             </span>
             <span className="text-ink-2">
               utf8.RuneCountInString(s) = <span className="text-ink">{runes.length}</span>
@@ -125,8 +125,8 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
                         key={k}
                         className="rounded-[4px] px-1.5 py-0.5 font-mono text-[11px]"
                         style={{
-                          background: r.bytes.length > 1 ? "var(--accent)" : "#222",
-                          color: r.bytes.length > 1 ? "#0e0e0e" : "#ededed",
+                          background: r.bytes.length > 1 ? "var(--accent)" : "var(--surface)",
+                          color: r.bytes.length > 1 ? "var(--on-accent)" : "var(--ink)",
                         }}
                       >
                         {b.toString(16).padStart(2, "0")}
@@ -183,7 +183,7 @@ export function Trace({
                   }}
                 >
                   {r.cells.map((c, k) => (
-                    <td key={k} className="border-b border-line py-2.5 pr-4 text-ink" style={{ color: k === 0 && j === i ? "var(--accent)" : undefined }}>
+                    <td key={k} className="border-b border-line py-2.5 pr-4 text-ink" style={{ color: k === 0 && j === i ? "var(--accent-text)" : undefined }}>
                       {c}
                     </td>
                   ))}

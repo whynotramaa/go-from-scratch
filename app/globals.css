@@ -1,39 +1,130 @@
 @import "tailwindcss";
 
-@theme {
-  --color-bg: #0e0e0e;
-  --color-raised: #161616;
-  --color-sunken: #0a0a0a;
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-line-strong: rgb(255 255 255 / 0.14);
-  --color-ink: #ededed;
-  --color-ink-2: #a0a0a0;
-  --color-ink-3: #8a8a8a;
-  --color-ink-4: #6b6b6b;
-  --color-cyan: #00add8;
-  --color-fail: #d9776f;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-code: var(--code);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-cyan: var(--cyan);
+  --color-fail: var(--fail);
+  --color-on-accent: var(--on-accent);
+  --color-button: var(--button);
+  --color-on-button: var(--on-button);
 
   --font-display: var(--font-season), Georgia, serif;
   --font-sans: var(--font-matter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --spacing: 0.25rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ------------------------------------------------------------------ */
+/* Themes. Dark is the default; light is warm paper.                    */
+/* ------------------------------------------------------------------ */
+
+:root,
+[data-theme="dark"] {
+  --bg: #0e0e0e;
+  --raised: #161616;
+  --sunken: #090909;
+  --code: #121212;
+  --surface: #1a1a1a;
+  --fg: #ffffff;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.14);
+  --ink: #ededed;
+  --ink-2: #a0a0a0;
+  --ink-3: #8a8a8a;
+  --ink-4: #6b6b6b;
+  --cyan: #00add8;
+  --fail: #d9776f;
+  --on-accent: #0e0e0e;
+  --button: #ededed;
+  --on-button: #0e0e0e;
+  --scrim: rgb(0 0 0 / 0.6);
+  --header-glass: rgb(14 14 14 / 0.78);
+  /* how much of the chapter accent survives when it's used as text */
+  --atm: 100%;
+
+  --syn-fg: #d6d6d6;
+  --syn-comment: #6f7378;
+  --syn-keyword: #e3a8ff;
+  --syn-string: #b7d88c;
+  --syn-escape: #e6c07b;
+  --syn-number: #f2b482;
+  --syn-func: #7fd3ea;
+  --syn-type: #8cc7ff;
+  --syn-pkg: #c9c9c9;
+  --syn-prop: #c3ceda;
+  --syn-punct: #8c8c8c;
+  --syn-op: #9aa0a6;
+  --syn-gutter: #4a4a4a;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f6f4ef;
+  --raised: #ffffff;
+  --sunken: #eeebe4;
+  --code: #fbfaf7;
+  --surface: #ebe7de;
+  --fg: #000000;
+  --line: rgb(20 18 14 / 0.1);
+  --line-strong: rgb(20 18 14 / 0.18);
+  --ink: #171717;
+  --ink-2: #474747;
+  --ink-3: #5e5e5e;
+  --ink-4: #9a958c;
+  --cyan: #00799c;
+  --fail: #b1453b;
+  --on-accent: #111111;
+  --button: #171717;
+  --on-button: #f6f4ef;
+  --scrim: rgb(30 26 20 / 0.28);
+  --header-glass: rgb(246 244 239 / 0.82);
+  --atm: 58%;
+
+  --syn-fg: #262626;
+  --syn-comment: #8a857b;
+  --syn-keyword: #8b3fb3;
+  --syn-string: #4d7a1f;
+  --syn-escape: #9a6a12;
+  --syn-number: #b45a1c;
+  --syn-func: #00759a;
+  --syn-type: #2c5fa8;
+  --syn-pkg: #3d3d3d;
+  --syn-prop: #45566b;
+  --syn-punct: #7a7a7a;
+  --syn-op: #6b7075;
+  --syn-gutter: #bdb8ae;
+  color-scheme: light;
+}
+
 @layer base {
+  /* Re-evaluated on every element so it follows the nearest --accent. */
+  * {
+    --accent-text: color-mix(in oklab, var(--accent) var(--atm), #000);
+  }
+
 /* ------------------------------------------------------------------ */
 /* Base                                                                */
 /* ------------------------------------------------------------------ */
 
 :root {
-  --accent: var(--color-cyan);
-  --accent-ink: #0e0e0e;
+  --accent: var(--cyan);
+  --accent-ink: var(--on-accent);
   --measure: 68ch;
   --gutter: clamp(20px, 5vw, 48px);
   --section-gap: 96px;
   --header-h: 56px;
-  color-scheme: dark;
 }
 
 @media (min-width: 900px) {
@@ -43,8 +134,8 @@
 }
 
 html {
-  background: var(--color-bg);
-  color: var(--color-ink);
+  background: var(--bg);
+  color: var(--ink);
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -98,7 +189,7 @@ button {
   z-index: 100;
   padding: 8px 16px;
   background: var(--color-ink);
-  color: var(--color-bg);
+  color: var(--bg);
   font-family: var(--font-mono);
   font-size: 12px;
 }
@@ -193,7 +284,7 @@ button {
     top: 0;
     bottom: 0;
     width: 1px;
-    background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.09) 40%, transparent 40%);
+    background-image: linear-gradient(to bottom, var(--line-strong) 40%, transparent 40%);
     background-size: 1px 6px;
     pointer-events: none;
   }
@@ -220,7 +311,7 @@ button {
 }
 
 .prose p {
-  color: rgb(237 237 237 / 0.9);
+  color: color-mix(in srgb, var(--ink) 90%, transparent);
   text-wrap: pretty;
 }
 
@@ -249,8 +340,8 @@ button {
   font-size: 0.84em;
   padding: 0.12em 0.38em;
   border-radius: 4px;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  border: 1px solid var(--line);
   white-space: nowrap;
 }
 
@@ -354,7 +445,7 @@ button {
 /* ------------------------------------------------------------------ */
 
 .code {
-  --code-bg: #121212;
+  --code-bg: var(--code);
   position: relative;
   background: var(--code-bg);
   border: 1px solid var(--color-line);
@@ -383,7 +474,7 @@ button {
   background: transparent !important;
   counter-reset: line;
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .code pre code {
@@ -409,20 +500,20 @@ button {
   left: 0;
   width: 40px;
   text-align: right;
-  color: #4a4a4a;
+  color: var(--syn-gutter);
   font-variant-numeric: tabular-nums;
 }
 
 .code .line.highlighted {
-  background: rgb(255 255 255 / 0.045);
+  background: color-mix(in srgb, var(--fg) 4.5%, transparent);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .code .line.diff.add {
-  background: rgb(0 173 216 / 0.09);
+  background: color-mix(in srgb, var(--cyan) 10%, transparent);
 }
 .code .line.diff.remove {
-  background: rgb(217 119 111 / 0.09);
+  background: color-mix(in srgb, var(--fail) 10%, transparent);
   opacity: 0.75;
 }
 .code .line.diff.add::after,
@@ -462,14 +553,14 @@ button {
   margin-left: 12px;
   border-radius: 999px;
   border: 1px solid var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 10.5px;
   line-height: 1;
   vertical-align: 1px;
   transition: background 160ms ease-out, color 160ms ease-out;
 }
 .code .line[data-ann-active="true"] {
-  background: rgb(255 255 255 / 0.05);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 .code .line[data-ann-active="true"] .ann-marker {
   background: var(--accent);
@@ -557,6 +648,15 @@ button {
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -572,12 +672,12 @@ button {
 }
 .scrub::-webkit-slider-runnable-track {
   height: 2px;
-  background: rgb(255 255 255 / 0.14);
+  background: var(--line-strong);
   border-radius: 2px;
 }
 .scrub::-moz-range-track {
   height: 2px;
-  background: rgb(255 255 255 / 0.14);
+  background: var(--line-strong);
 }
 .scrub::-webkit-slider-thumb {
   -webkit-appearance: none;

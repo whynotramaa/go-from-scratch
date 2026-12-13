@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { chapterMetas, GO_VERSION, PARTS } from "@/lib/content";
+import { artPath, chapterMetas, GO_VERSION, PARTS } from "@/lib/content";
 import { pad } from "@/lib/format";
 import { ArtSlot } from "@/components/ArtSlot";
 import { ChapterIndex, ContinueLink } from "@/components/ChapterIndex";
@@ -10,7 +10,9 @@ export default function Home() {
   const totalMinutes = chapters.reduce((s, c) => s + c.readTime, 0);
   const totalExercises = chapters.reduce((s, c) => s + c.exerciseCount, 0);
 
-  const art = chapters.map((c, i) => (
+  // Only chapters that actually have artwork get an image slot.
+  const art = chapters.map((c, i) =>
+    artPath(c.number, "tall") ? (
     <ArtSlot
       key={c.slug}
       number={c.number}
@@ -21,7 +23,8 @@ export default function Home() {
       priority={i < 3}
       className="h-full w-full"
     />
-  ));
+    ) : null,
+  );
 
   return (
     <>
@@ -82,7 +85,7 @@ export default function Home() {
                           href={`/chapters/${c.slug}`}
                           className="group grid grid-cols-[48px_1fr_auto] items-baseline gap-4 py-3"
                         >
-                          <span className="font-mono text-[13px]" style={{ color: c.accent }}>
+                          <span className="font-mono text-[13px]" style={{ color: `color-mix(in oklab, ${c.accent} var(--atm), #000)` }}>
                             {pad(c.number)}
                           </span>
                           <span className="text-[19px] text-ink transition-transform duration-300 group-hover:translate-x-1">
