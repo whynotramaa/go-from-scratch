@@ -2,7 +2,7 @@
 number: 16
 title: Runtime Internals
 short: Runtime internals
-hook: "Every Go binary carries a small operating system inside it. It collects your garbage, grows your stacks, schedules your goroutines and lays out your maps. You can write Go for years without looking, but once you do, a lot of strange behaviour stops being strange."
+hook: "Every Go binary carries a small runtime that collects garbage, grows stacks, schedules goroutines and lays out maps. You can write Go for years without looking at it, but once you do, a lot of odd behavior stops being odd."
 accent: "#9AD1D4"
 readTime: 34
 outcomes:
@@ -13,67 +13,65 @@ outcomes:
   - Picture the memory layout of slices, strings, interfaces, structs and maps
 ---
 
-## The building's basement
+## What the runtime does
 
-Think of your program as an office building. On the upper floors, people do the work you hired them for: your functions, your handlers, your loops. In the basement there's a crew you never see. One of them walks the floors at night and takes out the rubbish. Another moves people to bigger desks when their paperwork piles up. Another decides who gets a meeting room and for how long.
+The Go **runtime** is compiled into every Go binary, which is part of why even "hello, world" weighs a couple of megabytes. It frees memory you've stopped using, gives goroutines bigger stacks when they need them, and decides which goroutine runs on which thread. None of this chapter is required to write correct Go. It does explain why some code is fast and some isn't, why memory use looks the way it does, and what the runtime settings in your deploy config do.
 
-That crew is the Go **runtime**. It's compiled into every Go binary, which is part of why even a "hello, world" is a couple of megabytes. This chapter is a tour of the basement. Nothing here is required to write correct Go. But it explains why some code is fast and some isn't, why memory use looks the way it does, and what those runtime settings in your deploy config actually do.
-
-One warning before we start. Everything in this chapter is an **implementation detail**. The language spec doesn't promise any of it, and the Go team changes it between releases. The map you'll read about below changed completely in Go 1.24, and the collector got a new design in 1.26. Learn the ideas, not the exact numbers.
+Everything here is an **implementation detail**. The language spec promises none of it, and the Go team changes it between releases: the map described below was rewritten in Go 1.24, and the collector got a new design in 1.26. Learn the ideas, not the exact numbers.
 
 ## Garbage collection
 
-In Go you never free memory yourself. You create values, pass pointers around, and stop using them when you're done. Something has to notice that a value is no longer used and give its memory back. That's the <Term id="gc">garbage collector</Term>, or GC.
+You never free memory in Go. You create values, pass pointers around, and stop using them. Something has to notice that a value is unused and reclaim its memory, and that's the <Term id="gc">garbage collector</Term>, or GC.
 
-The core question it answers is simple: **which objects can the program still reach?** Anything reachable from a goroutine's stack or a global variable, directly or through a chain of pointers, is alive. Anything else is garbage, because no line of your code could ever get to it again.
+The question it answers: **which objects can the program still reach?** Anything reachable from a goroutine's stack or a global variable, directly or through a chain of pointers, is alive. Everything else is garbage, since no line of your code can ever reach it again.
 
-### Three colours
+### Tri-color marking
 
-Go's collector answers that question with a classic algorithm called **tri-colour marking**. Every object gets one of three colours:
+Go's collector uses a classic algorithm, **tri-color marking**. Each object is one of three colors:
 
-- **white**: not seen yet. At the end, white means garbage.
-- **grey**: seen, but its own pointers haven't been followed yet.
-- **black**: seen, and everything it points to has been looked at.
+- **white**: not seen yet. Whatever is still white at the end is garbage.
+- **grey**: seen, but its pointers haven't been followed yet.
+- **black**: seen, and everything it points to has been examined.
 
-The collector starts by colouring the **roots** grey. Roots are the places your program reads from directly: the variables on every goroutine's stack and the global variables. Then it repeats one step: pick a grey object, colour everything it points to grey, and colour the object itself black. When no grey objects are left, everything still white is unreachable. The **sweep** phase then hands that memory back.
+The collector starts by coloring the **roots** grey. Roots are what your program reads directly: variables on every goroutine's stack, and globals. Then it repeats one step: take a grey object, color everything it points to grey, and color it black. When no grey objects remain, everything still white is unreachable, and the **sweep** phase returns that memory.
 
-Step through it here. Notice D at the end: it points to F, but nothing points to D, so both are freed. A pointer **from** garbage doesn't keep anything alive.
+Step through it. Watch D at the end: it points to F, but nothing points to D, so both are freed. A pointer **from** garbage keeps nothing alive.
 
 <GCDiagram />
 
-### While your program keeps running
+### Marking while the program runs
 
-The clever part is that Go does all this **concurrently**. Your goroutines keep running while the collector marks. The program only pauses twice per cycle, for very short "stop the world" moments at the start and end of marking, usually well under a millisecond.
+Go does all of this **concurrently**. Your goroutines keep running during marking. The program pauses only twice per cycle, at the start and end of marking, and those "stop the world" pauses are usually well under a millisecond.
 
-That creates a problem. Imagine the collector has already finished with object A (black), and then your code stores a pointer to a white object into A. The collector won't look at A again, so it would never see that white object and would free something still in use. To stop that, while marking is active the compiler-inserted <Term id="write-barrier">write barrier</Term> runs on every pointer write. It quietly greys the objects involved, so nothing slips through. That's one reason pointer-heavy code costs a little more than it looks.
+Concurrency creates a problem. Say the collector has finished with object A (black), and then your code stores a pointer to a white object into A. The collector won't revisit A, so it would never see the white object and would free something still in use. To prevent that, the compiler inserts a <Term id="write-barrier">write barrier</Term> that runs on every pointer write while marking is active, greying the objects involved so nothing slips through. That's one reason pointer-heavy code costs a bit more than it appears to.
 
-There's one more trick. If your program allocates faster than the collector can mark, the runtime makes the allocating goroutine help. This is called **mark assist**: a goroutine that wants memory pays for it with a little marking work. It's the GC's way of applying back-pressure, and it shows up in profiles as time spent in `runtime.gcAssistAlloc`.
+One more mechanism. If your program allocates faster than the collector can mark, the runtime makes the allocating goroutine help. This is **mark assist**: a goroutine that wants memory pays for it with some marking work. It's the GC applying back-pressure, and it appears in profiles as time in `runtime.gcAssistAlloc`.
 
 <Margin lang="java">
-The JVM gives you several collectors to choose from and dozens of flags. Go has one collector and essentially two knobs. It doesn't move objects or compact memory, which keeps pointers stable and cgo simple, at the cost of some fragmentation.
+The JVM offers several collectors and dozens of flags. Go has one collector and essentially two knobs. It doesn't move or compact objects, which keeps pointers stable and cgo simple, at the cost of some fragmentation.
 </Margin>
 
 <Takeaway>The GC marks everything reachable from stacks and globals, concurrently, using three colours. Write barriers keep it correct while your code changes pointers. What's left white is freed.</Takeaway>
 
 ### Green Tea
 
-Since Go 1.26 the default collector is a new design called **Green Tea**. The idea is about memory, not colours. The old collector chased pointers one object at a time, jumping all over the heap, which is slow on modern CPUs because each jump is likely to miss the cache. Green Tea works on whole memory **pages** of small objects at a time, so it scans memory that sits close together. The Go team reported large drops in GC CPU time for many programs. You don't need to do anything to use it. It's simply what the runtime does now.
+Since Go 1.26 the default collector is a design called **Green Tea**. The change is about memory access, not colors. The old collector chased pointers one object at a time across the heap, which is slow on modern CPUs because each jump probably misses the cache. Green Tea scans whole memory **pages** of small objects at once, so it reads memory that sits close together. The Go team reported large reductions in GC CPU time for many programs. You don't have to do anything; it's what the runtime does now.
 
-### Watching it
+### Watching the collector
 
-You can see a program's collector at work with no code changes. Run it with `GODEBUG=gctrace=1` and the runtime prints one line per cycle to standard error:
+Run any program with `GODEBUG=gctrace=1` and the runtime prints one line per GC cycle to stderr:
 
 ```text
 gc 3 @0.021s 3%: 0.16+1.0+0.005 ms clock, 0.64+0.16/0.95/0.71+0.020 ms cpu, 3->3->1 MB, 4 MB goal, 0 MB stacks, 0 MB globals, 4 P
 ```
 
-Most of that you can ignore. Read it like this:
+Most of it can be ignored. The parts that matter:
 
-- `gc 3 @0.021s`: the third cycle, 21 ms after the program started.
-- `3%`: the share of CPU time spent in GC since the start.
-- `0.16+1.0+0.005 ms clock`: the first pause, the concurrent mark, and the second pause. The two pauses are tiny.
-- `3->3->1 MB`: the heap was 3 MB when the cycle started, 3 MB when marking ended, and 1 MB of it was actually live.
-- `4 MB goal`: the heap size at which the next cycle will start.
+- `gc 3 @0.021s`: the third cycle, 21 ms after start.
+- `3%`: share of CPU time spent in GC since start.
+- `0.16+1.0+0.005 ms clock`: first pause, concurrent mark, second pause. The pauses are tiny.
+- `3->3->1 MB`: heap was 3 MB when the cycle began, 3 MB when marking finished, and 1 MB was actually live.
+- `4 MB goal`: the heap size that triggers the next cycle.
 
 That last number is the one you control.
 
@@ -81,11 +79,11 @@ That last number is the one you control.
 
 The collector has two settings.
 
-**GOGC** says how much the heap may grow before the next cycle, as a percentage of what was live after the last one. The default is 100. If 50 MB was live after a cycle, the next one starts when the heap reaches 100 MB. Set `GOGC=200` and it waits until 150 MB: fewer cycles, less CPU, more memory. Set `GOGC=50` and it starts at 75 MB: more cycles, less memory. `GOGC=off` disables the collector entirely.
+**GOGC** sets how much the heap may grow before the next cycle, as a percentage of what was live after the last one. The default is 100: if 50 MB was live after a cycle, the next starts when the heap reaches 100 MB. `GOGC=200` waits until 150 MB, which means fewer cycles, less CPU and more memory. `GOGC=50` starts at 75 MB: more cycles, less memory. `GOGC=off` disables collection.
 
-**GOMEMLIMIT** sets a soft ceiling on the total memory the runtime uses, like `GOMEMLIMIT=900MiB`. As the program nears it, the collector runs more often, whatever GOGC says. That's very useful in containers. If your container has 1 GB of memory, set the limit a little below that, and the runtime will work harder rather than get killed by the kernel. It's "soft" because if live memory really exceeds the limit, the runtime will go over it rather than collect forever.
+**GOMEMLIMIT** sets a soft ceiling on the runtime's total memory, like `GOMEMLIMIT=900MiB`. As the program approaches it, the collector runs more often regardless of GOGC. That's very useful in containers: with a 1 GB container, set the limit a little below 1 GB and the runtime will work harder instead of getting killed by the kernel. It's "soft" because if live data really exceeds the limit, the runtime goes over rather than collecting forever.
 
-Both can also be set from code, which is handy for seeing the defaults:
+Both can be set from code, which also shows the defaults:
 
 ```go run
 package main
@@ -117,13 +115,13 @@ memory limit is max int: true
 cycles run: 2
 ```
 
-`SetGCPercent(-1)` turns the automatic collector off and returns the old value, 100. Passing a negative number to `SetMemoryLimit` only reads the current limit, which by default is the largest possible int, meaning "no limit". With automatic collection off, the only cycles are the two we asked for with `runtime.GC()`. You'll almost never call `runtime.GC()` in real code. It's here so the count is predictable.
+`SetGCPercent(-1)` disables automatic collection and returns the old value, 100. A negative argument to `SetMemoryLimit` only reads the current limit, which defaults to the largest int, meaning no limit. With automatic collection off, the only cycles are the two explicit `runtime.GC()` calls. You'll almost never call `runtime.GC()` in real code. It's here to make the count predictable.
 
 <Takeaway>GOGC trades CPU for memory: higher means fewer collections and a bigger heap. GOMEMLIMIT is a soft ceiling, and the right setting in containers is a little below the container's limit.</Takeaway>
 
 ### Weak pointers and cleanups
 
-Normally any pointer keeps its target alive. Sometimes you want to refer to an object **without** keeping it alive, for example a cache that should let entries go when nobody else uses them. Go 1.24 added the `weak` package for that:
+Normally any pointer keeps its target alive. Occasionally you want to refer to an object **without** keeping it alive, as in a cache that should drop entries nobody else uses. Go 1.24 added the `weak` package for this:
 
 ```go run
 package main
@@ -152,15 +150,15 @@ alive before: true
 alive after GC: false
 ```
 
-`w.Value()` returns the pointer while the object is alive and `nil` once it has been collected. The weak pointer itself doesn't count as a reference. The same release added `runtime.AddCleanup`, which runs a function after an object becomes unreachable, the modern and safer replacement for `runtime.SetFinalizer`. Both are tools for library authors building caches and resource handles. Most programs never need them.
+`w.Value()` returns the pointer while the object lives and `nil` after it's collected. The weak pointer doesn't count as a reference. The same release added `runtime.AddCleanup`, which runs a function after an object becomes unreachable and is the safer modern replacement for `runtime.SetFinalizer`. Both are tools for library authors building caches and resource handles. Most programs never need them.
 
 ## Stacks that grow
 
-Every goroutine needs a stack for its local variables and function calls. Operating system threads usually get a fixed stack of 1 to 8 MB. If goroutines did that, a hundred thousand of them would need hundreds of gigabytes.
+Every goroutine needs a stack for locals and calls. OS threads usually get a fixed 1 to 8 MB stack. If goroutines did the same, a hundred thousand of them would need hundreds of gigabytes.
 
-So a goroutine starts with a **tiny** stack, just a few kilobytes. Every function starts with a small check, inserted by the compiler: "is there enough stack left for my frame?" If not, the runtime allocates a stack **twice as big**, copies the old one into it, fixes up any pointers that pointed into the old stack, and carries on. The goroutine never notices.
+So a goroutine starts with a **tiny** stack of a few kilobytes. The compiler puts a small check at the start of each function: is there enough stack for my frame? If not, the runtime allocates a stack **twice as large**, copies the old one over, fixes any pointers into the old stack, and continues. The goroutine never notices.
 
-That's why deep recursion just works in Go:
+That's why deep recursion works in Go:
 
 ```go run
 package main
@@ -187,45 +185,45 @@ func main() {
 recursion depth: 1000000
 ```
 
-A million nested calls, each with at least 64 bytes of local data, needs well over 64 MB of stack. The goroutine started with a few kilobytes and grew, doubling each time, until it fit. When the stack later shrinks back to being mostly unused, the garbage collector can shrink it too.
+A million nested calls with at least 64 bytes of locals each needs well over 64 MB of stack. The goroutine started at a few kilobytes and doubled until it fit. If the stack later sits mostly unused, the garbage collector can shrink it again.
 
-There's a limit. By default a goroutine's stack may grow to 1 GB on 64-bit systems. Past that, the program dies with `fatal error: stack overflow`. That only happens with runaway recursion, and it's a crash, not a panic, so `recover` can't catch it.
+There's a ceiling. On 64-bit systems a goroutine's stack may grow to 1 GB by default, and past that the program dies with `fatal error: stack overflow`. Only runaway recursion gets there, and it's a fatal error rather than a panic, so `recover` can't catch it.
 
-One consequence of copying: the address of a local variable can change while a goroutine runs. That's invisible in normal Go, because the runtime updates every pointer. It only matters if you use `unsafe` to store addresses as plain integers, which is one of many reasons not to.
+Copying has one consequence: the address of a local variable can change while a goroutine runs. Normal Go never notices, because the runtime updates every pointer. It only matters if you use `unsafe` to stash addresses as integers, which is one of many reasons not to.
 
 <Takeaway>Goroutine stacks start at a few kilobytes and grow by copying to a twice-as-big stack. That's why you can have millions of goroutines and deep recursion.</Takeaway>
 
-## The scheduler, closer up
+## The scheduler in more detail
 
-Chapter 10 introduced the scheduler with three letters: **G** for goroutines, **M** for operating system threads, and **P** for processors, the permission slips an M needs to run Go code. There are exactly `GOMAXPROCS` Ps. Here's the picture again, then a few details it leaves out.
+Chapter 10 introduced the scheduler's three letters: **G** for goroutines, **M** for OS threads, and **P** for processors, the slot an M needs to run Go code. There are exactly `GOMAXPROCS` Ps. The diagram again, then the details it leaves out.
 
 <SchedulerDiagram />
 
-**Each P has its own queue.** New goroutines go onto the local run queue of the P that created them. Taking work from your own queue needs no locks, which keeps the common case fast. There's also a global queue, checked now and then so nothing waits forever.
+**Each P has its own run queue.** A new goroutine goes onto the local queue of the P that created it. Taking work from your own queue needs no locks, so the common case is fast. A global queue also exists and gets checked periodically so nothing waits forever.
 
-**Idle Ps steal.** When a P's queue is empty, it doesn't sit there. It picks another P at random and steals half of its waiting goroutines. This **work stealing** keeps all cores busy without a central coordinator.
+**Idle Ps steal.** When a P's queue empties, it picks another P at random and takes half its waiting goroutines. This **work stealing** keeps every core busy with no central coordinator.
 
-**Blocking system calls hand off the P.** If a goroutine makes a system call that blocks its thread, like reading a file, the thread is stuck in the kernel. The runtime notices, detaches the P from that thread and gives it to another thread, so the other goroutines keep running. That's why a Go program can have more threads than `GOMAXPROCS`.
+**Blocking syscalls hand off the P.** When a goroutine makes a system call that blocks its thread, like a file read, the thread is stuck in the kernel. The runtime detaches the P from that thread and gives it to another, so other goroutines keep running. That's why a Go program can have more threads than `GOMAXPROCS`.
 
-**Network waits don't block threads at all.** Sockets are handled by the **netpoller**, which uses the operating system's event mechanism (epoll on Linux, kqueue on macOS). A goroutine waiting for network data is parked, its thread goes off to run something else, and the goroutine is made runnable again when data arrives. This is how one Go server handles tens of thousands of connections with a handful of threads, while your code reads like plain blocking calls.
+**Network waits don't block threads.** Sockets go through the **netpoller**, which uses the OS event mechanism (epoll on Linux, kqueue on macOS). A goroutine waiting for network data is parked, its thread runs something else, and the goroutine becomes runnable when data arrives. That's how one Go server handles tens of thousands of connections on a handful of threads while the code reads like plain blocking calls.
 
-**Long-running goroutines get preempted.** A goroutine running a tight loop with no function calls used to be able to hog a P forever. Since Go 1.14, a background monitor called **sysmon** notices a goroutine that has run for more than about 10 ms and sends its thread a signal. The goroutine is paused at a safe point and put back in a queue. So one CPU-bound goroutine can't starve the rest.
+**Long-running goroutines get preempted.** A tight loop with no function calls used to be able to hold a P forever. Since Go 1.14 a background monitor, **sysmon**, notices a goroutine that has run longer than about 10 ms and signals its thread. The goroutine pauses at a safe point and goes back in a queue, so one CPU-bound goroutine can't starve the rest.
 
-**GOMAXPROCS respects containers.** Since Go 1.25, on Linux the default `GOMAXPROCS` takes the container's CPU limit into account, not just the machine's core count. A container limited to 2 CPUs on a 64-core host now gets 2 Ps, not 64. Before that, Go programs in containers often ran too many threads and got throttled, and people added a library just to fix it. The runtime also re-checks the limit periodically in case it changes.
+**GOMAXPROCS respects containers.** Since Go 1.25 on Linux, the default `GOMAXPROCS` takes the container's CPU limit into account, not just the host's core count. A container limited to 2 CPUs on a 64-core host gets 2 Ps, not 64. Before that, Go programs in containers often ran too many threads and got throttled, and people added a library just to fix it. The runtime also re-checks the limit periodically in case it changes.
 
 <Margin lang="js">
-Node runs your JavaScript on one thread and hands blocking I/O to a pool behind the scenes. Go does something similar for the network with the netpoller, but it runs your code on all cores at once, and you never write callbacks or `await`.
+Node runs your JavaScript on one thread and hands blocking I/O to a background pool. Go does something similar for the network with the netpoller, but runs your code on all cores at once, with no callbacks or `await`.
 </Margin>
 
 <Takeaway>Each P has a local queue, idle Ps steal work, blocking syscalls hand their P to another thread, network waits use the netpoller, and sysmon preempts goroutines that run too long.</Takeaway>
 
 ## What values look like in memory
 
-The last part of the tour is the most practical. Knowing the shape of Go's built-in types explains a lot about copying, comparison and allocation.
+This part is the most practical. The shapes of Go's built-in types explain a lot about copying, comparison and allocation.
 
 ### Headers
 
-Some types are small fixed-size **headers** that point to the real data somewhere else. `unsafe.Sizeof` tells you how big the header is, not how much data is behind it:
+Some types are small fixed-size **headers** pointing at data stored elsewhere. `unsafe.Sizeof` reports the header's size, not the data behind it:
 
 ```go run
 package main
@@ -260,7 +258,7 @@ chan:      8
 struct{}:  0
 ```
 
-These are the sizes on a 64-bit machine, where a pointer or an `int` is 8 bytes:
+These are sizes on a 64-bit machine, where a pointer or an `int` is 8 bytes:
 
 ```text
 slice      [ ptr | len | cap ]        3 words = 24 bytes
@@ -271,13 +269,13 @@ chan       [ ptr ]                    1 word  =  8 bytes
 struct{}   [ ]                        0 bytes
 ```
 
-This explains several things you've already met. Passing a slice to a function copies 24 bytes, never the elements, which is why the function can change the elements but not the caller's length (chapter 4). A string is like a slice without a capacity, and since strings can't be changed, sharing the bytes is always safe. A map or channel variable is just a pointer, which is why passing a map to a function lets the function change it, and why a nil map is a nil pointer. And `struct{}` takes no space at all, which is why `map[string]struct{}` is the idiomatic set and `chan struct{}` the idiomatic signal.
+That explains several things from earlier chapters. Passing a slice copies 24 bytes and never the elements, which is why a function can change elements but not the caller's length (chapter 4). A string is a slice without a capacity, and since strings are immutable, sharing their bytes is always safe. A map or channel variable is a single pointer, which is why a function can modify a map you pass it, and why a nil map is a nil pointer. And `struct{}` occupies zero bytes, which is why `map[string]struct{}` is the idiomatic set and `chan struct{}` the idiomatic signal.
 
 ### Interfaces
 
-An interface value is two words. The first points to a small table describing the dynamic type: for a non-empty interface it's an **itab**, which holds the type and the addresses of the methods that satisfy the interface. Calling a method through an interface means loading the function address from that table and calling it. That's the "dynamic dispatch" from chapter 7, and it costs a few nanoseconds plus a lost chance for the compiler to inline.
+An interface value is two words. The first points to a small table describing the dynamic type. For a non-empty interface it's an **itab**, holding the type and the addresses of the methods that satisfy the interface. A method call through an interface loads the function address from that table and calls it. That's chapter 7's dynamic dispatch, and it costs a few nanoseconds plus a lost chance for the compiler to inline.
 
-The second word points to the data. If you store a value that isn't already a pointer, Go generally has to put a copy somewhere on the heap so the interface can point to it. That's an allocation:
+The second word points to the data. Store a value that isn't already a pointer, and Go usually has to put a copy on the heap for the interface to point at. That's an allocation:
 
 ```go run
 package main
@@ -305,9 +303,9 @@ boxing 7:    0
 boxing 1000: 1
 ```
 
-Storing 1000 in an interface allocated once. Storing 7 didn't. The runtime keeps a static table of the integers 0 to 255, so small values can point there instead. The `//go:noinline` comment stops the compiler from seeing through `box` and optimising the whole thing away, which it otherwise would.
+Storing 1000 in an interface allocated once. Storing 7 didn't, because the runtime keeps a static table of the integers 0 through 255 and small values can point into it. The `//go:noinline` comment stops the compiler from seeing through `box` and optimizing the whole thing away.
 
-This is why `fmt.Println(x)` with an `int` usually allocates, and why hot loops avoid converting values to `any`. It's also why comparing interfaces can surprise you. `==` on two interfaces compares the types first, then the values, and if the type can't be compared, it panics at run time:
+This is why `fmt.Println(x)` on an `int` usually allocates, and why hot loops avoid converting values to `any`. It's also why comparing interfaces can surprise you. `==` on two interfaces compares types first, then values, and if the type isn't comparable, it panics at run time:
 
 ```go run
 package main
@@ -336,13 +334,13 @@ false <nil>
 false runtime error: comparing uncomparable type []int
 ```
 
-`1` and `"1"` have different types, so they're simply not equal. Two slices have the same type, so Go goes on to compare the values, finds that slices can't be compared, and panics. The compiler can't stop this, because it doesn't know what types the interfaces will hold. It's a good reason to be careful using `any` as a map key.
+`1` and `"1"` have different types, so they're simply unequal. Two slices share a type, so Go goes on to compare the values, finds that slices aren't comparable, and panics. The compiler can't catch this because it doesn't know what the interfaces will hold, which is a good reason to be careful with `any` as a map key.
 
 <Takeaway>Slices, strings and interfaces are small headers that point to data. Storing a non-pointer value in an interface usually allocates. Comparing interfaces that hold uncomparable types panics.</Takeaway>
 
 ### Structs and padding
 
-Struct fields are laid out in the order you write them, and each field is **aligned**: an `int64` must start at an address that's a multiple of 8. If a smaller field comes first, the compiler inserts invisible **padding** bytes. Field order can change a struct's size:
+Struct fields are laid out in source order, and each is **aligned**: an `int64` must start at an address that's a multiple of 8. If a smaller field comes before it, the compiler inserts invisible **padding**. Field order can change a struct's size:
 
 ```go run
 package main
@@ -373,7 +371,7 @@ func main() {
 24 16
 ```
 
-Here's where the bytes go:
+Where the bytes go:
 
 ```text
 Loose:  [A . . . . . . .][ID ID ID ID ID ID ID ID][a . . . . . . .]   24 bytes
@@ -381,19 +379,19 @@ Tight:  [ID ID ID ID ID ID ID ID][A a . . . . . .]                   16 bytes
          (A = Active, a = Admin, . = padding)
 ```
 
-In `Loose`, `Active` takes one byte, then seven bytes of padding push `ID` to the next multiple of 8, and after `Admin` seven more bytes round the struct up to a multiple of 8 so arrays of it stay aligned. Putting the large field first lets the two bools share one word. The rule of thumb is to order fields from largest to smallest. It only matters when you have millions of a struct in memory, so prefer a readable order until a profile says otherwise. The `fieldalignment` analyzer can find these for you.
+In `Loose`, `Active` takes one byte, seven padding bytes push `ID` to the next multiple of 8, and after `Admin` another seven round the struct up to a multiple of 8 so arrays of it stay aligned. Putting the large field first lets the two bools share one word. Ordering fields largest to smallest is the rule of thumb, but it only matters with millions of instances in memory, so keep a readable order until a profile says otherwise. The `fieldalignment` analyzer finds these cases.
 
 ### Maps are Swiss tables
 
-Go's map was rewritten in Go 1.24 as a <Term id="swiss-table">Swiss table</Term>, a design that came out of Google's C++ libraries. Slots are grouped in eights, and each group has an 8-byte **control word**: one byte per slot. When you look up a key, the runtime hashes it and splits the hash into two parts. The high 57 bits, h1, pick which group to start at. The low 7 bits, h2, are a tiny fingerprint. Each control byte stores the fingerprint of the key in its slot, or a special value for "empty" or "deleted".
+Go 1.24 rewrote the map as a <Term id="swiss-table">Swiss table</Term>, a design from Google's C++ libraries. Slots come in groups of eight, and each group has an 8-byte **control word**, one byte per slot. A lookup hashes the key and splits the hash in two. The high 57 bits, h1, choose the starting group. The low 7 bits, h2, are a small fingerprint. Each control byte holds the fingerprint of the key in its slot, or a marker for "empty" or "deleted".
 
-The lookup then compares h2 against all eight control bytes **at once**, using a few bit tricks on one 64-bit word, or real SIMD instructions where available. Only the slots whose fingerprint matches get a full key comparison. With 7-bit fingerprints, a wrong slot matches by chance only 1 time in 128, so a lookup nearly always touches just the right key.
+The lookup compares h2 against all eight control bytes **at once**, with a few bit tricks on one 64-bit word, or real SIMD instructions where the CPU has them. Only slots with a matching fingerprint get a full key comparison. With 7-bit fingerprints a wrong slot matches by chance 1 time in 128, so a lookup almost always touches only the right key.
 
 <MapDiagram />
 
-If the group is full and has no match, probing moves on to the next group. When a table gets too full, it **grows**. Go's version splits a big map into several smaller tables, each with at most 1024 slots, so growing doubles one small table at a time instead of copying a huge map all at once. That keeps the latency of an insert predictable.
+If the group is full and nothing matches, probing moves to the next group. When a table gets too full it **grows**. Go splits a large map into several smaller tables of at most 1024 slots each, so growth doubles one small table at a time instead of copying a huge map in one go. That keeps insert latency predictable.
 
-Growth also means allocation, which is why giving `make` a size hint helps when you know how many entries are coming:
+Growth means allocation, which is why a size hint to `make` helps when you know how many entries are coming:
 
 ```go run
 package main
@@ -422,23 +420,23 @@ allocations, no hint:   20
 allocations, size hint: 5
 ```
 
-Without a hint, the map started small and grew several times, allocating at each step. With the hint, it allocated its final size up front. Same result, a quarter of the allocations.
+Without a hint the map started small and grew several times, allocating at each step. With the hint it allocated its final size up front: same result, a quarter of the allocations.
 
-Two map behaviours make sense once you know the layout. **Iteration order is random** on purpose: Go picks a random starting point on every `range`, so nobody can write code that depends on an order the implementation might change. And you **can't take the address of a map element**, `&m[k]` doesn't compile, because growing the map moves elements to new memory and any such pointer would go stale.
+Two map behaviors make sense once you know the layout. **Iteration order is random** on purpose: Go picks a random starting point on every `range`, so nobody can depend on an order the implementation might change. And you **can't take the address of a map element**, so `&m[k]` doesn't compile, because growth moves elements and any such pointer would go stale.
 
 <Margin lang="py">
-Python's dict is also an open-addressing hash table, but it keeps insertion order, so iterating gives keys back in the order you added them. Go refuses to promise any order. If you need one, sort the keys with `slices.Sorted(maps.Keys(m))`.
+Python's dict is also an open-addressing hash table, but it preserves insertion order. Go promises no order at all. If you need one, sort the keys with `slices.Sorted(maps.Keys(m))`.
 </Margin>
 
 <Takeaway>Maps are Swiss tables: groups of eight slots with one-byte fingerprints, compared eight at a time. Give make a size hint when you know the size. Never rely on iteration order.</Takeaway>
 
-## What to take back upstairs
+## Habits that follow from this
 
-You don't need to think about the basement while you work. But a few habits follow from it:
+You don't need to think about the runtime while you work, but a few habits come out of it:
 
-- **Fewer allocations mean less GC work.** Not storing values in interfaces in hot loops, sizing maps and slices up front, and reusing buffers all lighten the collector's load. Chapter 17 shows how to measure this instead of guessing.
+- **Fewer allocations mean less GC work.** Avoiding interface conversions in hot loops, sizing maps and slices up front, and reusing buffers all reduce the collector's load. Chapter 17 shows how to measure this instead of guessing.
 - **Set GOMEMLIMIT in containers.** It's the one runtime setting most production services should have.
-- **Goroutines are cheap, but not free.** A few kilobytes each, plus whatever they keep alive. A leaked goroutine leaks its stack and everything it points to.
-- **Pointers have a cost.** Every pointer is something the collector must follow. A slice of a million structs with no pointers in them is far cheaper to collect than a million separate heap objects.
+- **Goroutines are cheap, not free.** Each costs a few kilobytes plus whatever it keeps alive, and a leaked goroutine leaks its stack and everything it references.
+- **Pointers cost something.** Every pointer is one more thing for the collector to follow. A slice of a million pointer-free structs is far cheaper to collect than a million separate heap objects.
 
-The next chapter turns these ideas into a method: measure, find the hot spot, fix it, measure again.
+Chapter 17 turns these ideas into a method: measure, find the hot spot, fix it, measure again.
