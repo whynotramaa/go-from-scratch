@@ -1,0 +1,29 @@
+kind: predict
+title: Joining no errors
+prompt: Nothing went wrong. What does errors.Join give you?
+code: |
+  package main
+
+  import (
+  	"errors"
+  	"fmt"
+  )
+
+  func main() {
+  	var errs []error
+  	err := errors.Join(errs...)
+  	fmt.Println(err == nil, err)
+  }
+choices:
+  - "true <nil>"
+  - "false "
+  - "false []"
+  - "It panics"
+answer: |
+  true <nil>
+explanation: |
+  `errors.Join` returns nil when every argument is nil, or when there are none. That makes it safe to return directly from a validator.
+trap: |
+  You might expect an "empty" error object, but Go prefers a plain nil for success.
+hints:
+  - What should a function return when nothing failed?

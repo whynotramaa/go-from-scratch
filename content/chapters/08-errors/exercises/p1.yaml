@@ -1,0 +1,31 @@
+kind: predict
+title: Is it the same error?
+prompt: The sentinel is wrapped once. What do the two checks say?
+code: |
+  package main
+
+  import (
+  	"errors"
+  	"fmt"
+  )
+
+  var ErrFull = errors.New("full")
+
+  func main() {
+  	err := fmt.Errorf("add item: %w", ErrFull)
+  	fmt.Println(err == ErrFull, errors.Is(err, ErrFull))
+  }
+choices:
+  - "true true"
+  - "false true"
+  - "false false"
+  - "true false"
+answer: |
+  false true
+explanation: |
+  `err` is a new error that wraps `ErrFull`, so `==` is false. `errors.Is` unwraps the chain and finds it.
+trap: |
+  Comparing errors with `==` is a habit from checking exact values. Once wrapping is involved, only `errors.Is` sees through the layers.
+hints:
+  - Is `err` the same value as `ErrFull`?
+  - What does `errors.Is` do that `==` doesn't?

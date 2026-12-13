@@ -1,0 +1,79 @@
+kind: build
+title: A validator that reports everything
+prompt: "Write `CheckUser(name, email string, age int) error`. Report every problem at once with `errors.Join`: an empty name returns `ErrName`, an email without an `@` returns `ErrEmail`, and an age outside 13 to 120 returns an error that wraps `ErrAge` with the message `age N: out of range` (for example `age 7: out of range`). Return nil when everything is fine."
+starter: |
+  package kata
+
+  import "errors"
+
+  var (
+  	ErrName  = errors.New("name is required")
+  	ErrEmail = errors.New("email needs an @")
+  	ErrAge   = errors.New("out of range")
+  )
+
+  // CheckUser validates a sign-up form.
+  func CheckUser(name, email string, age int) error {
+  	return nil
+  }
+tests: |
+  package kata
+
+  import (
+  	"errors"
+  	"strings"
+  	"testing"
+  )
+
+  func TestCheckUser(t *testing.T) {
+  	if err := CheckUser("ana", "ana@go.dev", 30); err != nil {
+  		t.Fatalf("valid user: %v", err)
+  	}
+  	err := CheckUser("", "nope", 7)
+  	for _, want := range []error{ErrName, ErrEmail, ErrAge} {
+  		if !errors.Is(err, want) {
+  			t.Errorf("missing %v in %v", want, err)
+  		}
+  	}
+  	if err == nil || !strings.Contains(err.Error(), "age 7: out of range") {
+  		t.Errorf("message %q should contain %q", err, "age 7: out of range")
+  	}
+  	if err := CheckUser("bo", "bo@x", 121); !errors.Is(err, ErrAge) || errors.Is(err, ErrName) {
+  		t.Errorf("age 121: got %v", err)
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"errors"
+  	"fmt"
+  	"strings"
+  )
+
+  var (
+  	ErrName  = errors.New("name is required")
+  	ErrEmail = errors.New("email needs an @")
+  	ErrAge   = errors.New("out of range")
+  )
+
+  // CheckUser validates a sign-up form.
+  func CheckUser(name, email string, age int) error {
+  	var errs []error
+  	if name == "" {
+  		errs = append(errs, ErrName)
+  	}
+  	if !strings.Contains(email, "@") {
+  		errs = append(errs, ErrEmail)
+  	}
+  	if age < 13 || age > 120 {
+  		errs = append(errs, fmt.Errorf("age %d: %w", age, ErrAge))
+  	}
+  	return errors.Join(errs...)
+  }
+explanation: |
+  Collect problems in a slice and join them at the end. `errors.Join` of nothing is nil, so the success path needs no special case, and `errors.Is` finds every sentinel inside the joined error.
+hints:
+  - Keep a `[]error` and append to it for each problem.
+  - "Wrap the age sentinel with `fmt.Errorf(\"age %d: %w\", ...)`."
+  - What does `errors.Join` return when the slice is empty?

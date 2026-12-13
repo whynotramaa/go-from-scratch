@@ -1,0 +1,14 @@
+kind: recall
+title: The one-method interface
+from: 7
+prompt: "Which interface does `strings.NewReader` return a value of, letting it plug into `io.Copy`?"
+choices:
+  - fmt.Stringer
+  - io.Reader
+  - error
+  - any only
+answer: 1
+explanation: |
+  `*strings.Reader` has a `Read([]byte) (int, error)` method, so it's an `io.Reader`, and anything that accepts a Reader accepts it.
+hints:
+  - It has a Read method.

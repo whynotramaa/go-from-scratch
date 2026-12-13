@@ -1,0 +1,73 @@
+kind: fix
+title: Find the status code
+prompt: "`StatusOf` should return the HTTP status from a `*StatusError` anywhere in the chain, or 0 if there isn't one. It only works when the error isn't wrapped. Fix it."
+starter: |
+  package kata
+
+  import "fmt"
+
+  // StatusError carries an HTTP status code.
+  type StatusError struct{ Code int }
+
+  func (e *StatusError) Error() string { return fmt.Sprintf("status %d", e.Code) }
+
+  // StatusOf returns the status code inside err, or 0.
+  func StatusOf(err error) int {
+  	if se, ok := err.(*StatusError); ok {
+  		return se.Code
+  	}
+  	return 0
+  }
+tests: |
+  package kata
+
+  import (
+  	"errors"
+  	"fmt"
+  	"testing"
+  )
+
+  func TestStatusOf(t *testing.T) {
+  	base := &StatusError{Code: 503}
+  	cases := []struct {
+  		err  error
+  		want int
+  	}{
+  		{base, 503},
+  		{fmt.Errorf("call api: %w", base), 503},
+  		{fmt.Errorf("retry: %w", fmt.Errorf("call api: %w", base)), 503},
+  		{errors.New("plain"), 0},
+  		{nil, 0},
+  	}
+  	for _, c := range cases {
+  		if got := StatusOf(c.err); got != c.want {
+  			t.Errorf("StatusOf(%v) = %d, want %d", c.err, got, c.want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"errors"
+  	"fmt"
+  )
+
+  // StatusError carries an HTTP status code.
+  type StatusError struct{ Code int }
+
+  func (e *StatusError) Error() string { return fmt.Sprintf("status %d", e.Code) }
+
+  // StatusOf returns the status code inside err, or 0.
+  func StatusOf(err error) int {
+  	if se, ok := errors.AsType[*StatusError](err); ok {
+  		return se.Code
+  	}
+  	return 0
+  }
+explanation: |
+  A type assertion only looks at the outermost error. `errors.AsType` (or `errors.As`) walks the whole chain. Both are safe with a nil error.
+hints:
+  - A type assertion checks only the outer layer.
+  - "Which function walks the chain looking for a type?"
+  - "`errors.AsType[*StatusError](err)` returns the error and an ok flag."

@@ -1,0 +1,369 @@
+---
+number: 8
+title: Errors
+short: Errors
+hook: Go has no exceptions. An error is an ordinary value that a function returns, and you check it right where it happens. It's more typing than try and catch, and it's the reason Go programs fail in ways you can read.
+accent: "#7FD1C1"
+readTime: 30
+outcomes:
+  - Return and check errors the Go way, and explain why Go chose this over exceptions
+  - Add context to errors with fmt.Errorf and %w without losing the original
+  - Find a specific error in a chain with errors.Is, errors.As and errors.AsType
+  - Choose between sentinel errors and custom error types
+  - Use panic and recover for the rare cases they're meant for
+---
+
+## Climbers and their anchors
+
+Picture two climbers on a cliff face. Each time they move up, they clip the rope into a new anchor and test it before they trust their weight to it. It's slow and a bit repetitive. But if an anchor fails, they know exactly which one, and they deal with it right there, instead of finding out at the bottom.
+
+Go handles errors the same way. Every call that can fail hands back an error alongside its result, and the code checks it right away, before moving on. Here's that relay of checks as a sketch:
+
+<BatonSketch />
+
+If you're coming from JavaScript or Python, this is the biggest change in day-to-day coding. In those languages, a failure **throws** an exception, which flies up through any number of function calls until something catches it, or the program dies. You can't see from a function call whether it might throw.
+
+In Go, failure is **in the signature**. If a function can fail, its last result is an `error`, and you can see it in every call:
+
+```go
+f, err := os.Open("config.json")
+if err != nil {
+	return err
+}
+```
+
+You'll write `if err != nil` a lot. People new to Go complain about it for a few weeks. Then most of them come to like it, because every failure path is right there on the page, in order, where they can read it and test it.
+
+## error is just an interface
+
+There's nothing magic about errors. `error` is a built-in interface with one method:
+
+```go
+type error interface {
+	Error() string
+}
+```
+
+Any type with an `Error() string` method is an error. A function that can fail returns one as its last result: `nil` means success, and anything else means something went wrong.
+
+```go title="main.go" run
+package main
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+)
+
+func parseAge(s string) (int, error) {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, fmt.Errorf("parse age %q: %w", s, err)
+	}
+	if n < 0 {
+		return 0, errors.New("age can't be negative")
+	}
+	return n, nil
+}
+
+func main() {
+	for _, in := range []string{"31", "-4", "old"} {
+		age, err := parseAge(in)
+		if err != nil {
+			fmt.Println("error:", err)
+			continue
+		}
+		fmt.Println("age", age)
+	}
+}
+```
+
+```output
+age 31
+error: age can't be negative
+error: parse age "old": strconv.Atoi: parsing "old": invalid syntax
+```
+
+Two ways to make an error appear here:
+
+- `errors.New("...")` makes a simple error from a fixed message.
+- `fmt.Errorf(...)` makes one from a formatted message. The `%w` verb **wraps** another error inside it, which we'll come back to in a moment.
+
+Notice the shape of `parseAge`. When it fails, it returns `0`, the zero value, together with the error. Callers shouldn't use the value when the error isn't nil, but returning a zero value keeps things tidy.
+
+And look at the last line of output. It reads like a little story, from the outside in: we were parsing an age, the text was `"old"`, `strconv.Atoi` couldn't parse it, and the syntax was invalid. Each layer added what it knew. That's the goal for every error message you write.
+
+<Margin lang="js">
+The shape `const [value, err] = await something()` that some JavaScript libraries use is the Go style. In Go it isn't a library choice, it's how the whole standard library works.
+</Margin>
+
+<Takeaway>An error is a value returned as the last result. nil means success. Check it right after the call.</Takeaway>
+
+## Why no exceptions?
+
+It's fair to ask why Go made this choice, because it does cost some typing. Here's the reasoning, in plain terms:
+
+1. **You can see where things can fail.** With exceptions, any call might throw, and you can't tell which from reading the code. In Go, a call that can fail returns an `error`, and the compiler makes you deal with that result one way or another.
+2. **Errors are ordinary values.** You can store them, wrap them, compare them, put them in a slice, send them down a channel to another goroutine (chapter 10). They're not a separate control-flow system with its own rules.
+3. **Failure is normal.** A missing file, a closed connection or a bad input isn't exceptional in a server. It happens all day. Go treats it as ordinary data that the normal flow of the program handles.
+
+The cost is repetition. The benefit is that when a Go service fails at 3am, the error message usually tells you exactly what happened and where, because each layer of code added its own context on the way up.
+
+<Margin lang="py">
+Python's motto is "easier to ask forgiveness than permission": try it, and catch the exception. Go is closer to "look before you leap", except that the look happens right after the leap: call, then check.
+</Margin>
+
+## Wrapping: adding context without losing the cause
+
+When an error passes up through your code, each layer should add a little context: what was it trying to do? But you don't want to lose the original error, because a caller higher up might need to check what really happened.
+
+That's what `%w` does in `fmt.Errorf`. It makes a new error whose message includes the old one, and it keeps the old one inside, reachable later. This is called <Term id="wrapping">wrapping</Term>.
+
+Wrapped errors form a chain:
+
+```text
+"load profile: user 7: not found"
+   │ wraps
+   ▼
+"user 7: not found"
+   │ wraps
+   ▼
+ErrNotFound  ("not found")
+```
+
+And `errors.Is` walks down that chain looking for a particular error:
+
+```go title="main.go" run
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ErrNotFound = errors.New("not found")
+
+func findUser(id int) (string, error) {
+	if id != 1 {
+		return "", fmt.Errorf("user %d: %w", id, ErrNotFound)
+	}
+	return "ana", nil
+}
+
+func loadProfile(id int) error {
+	_, err := findUser(id)
+	if err != nil {
+		return fmt.Errorf("load profile: %w", err)
+	}
+	return nil
+}
+
+func main() {
+	err := loadProfile(7)
+	fmt.Println(err)
+	fmt.Println(err == ErrNotFound)
+	fmt.Println(errors.Is(err, ErrNotFound))
+
+	flat := fmt.Errorf("load profile: %v", ErrNotFound)
+	fmt.Println(errors.Is(flat, ErrNotFound))
+}
+```
+
+```output
+load profile: user 7: not found
+false
+true
+false
+```
+
+`err == ErrNotFound` is false, because `err` is the outer wrapper, not `ErrNotFound` itself. `errors.Is` unwraps the chain one layer at a time and finds it. So **always use `errors.Is` to check for a specific error**, never `==`, unless you're sure nothing could have wrapped it.
+
+The last two lines show the difference between `%w` and `%v`. With `%v`, the message looks exactly the same, but the original error isn't kept, only its text. `errors.Is` can't find it. Use `%w` when callers might need to check the cause. Use `%v` when you deliberately want to hide it, for example to stop internal database errors from leaking through a public API.
+
+<Takeaway>Wrap with fmt.Errorf("context: %w", err). Check causes with errors.Is, never with ==.</Takeaway>
+
+## Sentinel errors and error types
+
+There are two common ways to make an error that callers can check for.
+
+A <Term id="sentinel-error">sentinel error</Term> is a single, fixed error value, made once at package level and exported, like `ErrNotFound` above. The standard library has many: `io.EOF` for "no more data", `fs.ErrNotExist` for "no such file", `sql.ErrNoRows` for "the query found nothing". By convention, their names start with `Err`. Callers check them with `errors.Is`.
+
+Sentinels are perfect when the caller only needs to know **which** thing happened. But sometimes the caller needs **details**: which file, which status code, which field. For that, you make your own error type, a struct with whatever fields you need and an `Error` method:
+
+```go title="main.go" run
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+)
+
+type HTTPError struct {
+	Code int
+	URL  string
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("%s: status %d", e.URL, e.Code)
+}
+
+func fetch(url string) error {
+	return fmt.Errorf("fetch: %w", &HTTPError{Code: 404, URL: url})
+}
+
+func main() {
+	err := fetch("/users")
+	fmt.Println(err)
+
+	var he *HTTPError
+	if errors.As(err, &he) {
+		fmt.Println("status code:", he.Code)
+	}
+
+	if he, ok := errors.AsType[*HTTPError](err); ok {
+		fmt.Println("same thing, newer style:", he.Code)
+	}
+
+	_, err = os.Open("missing.txt")
+	fmt.Println(errors.Is(err, fs.ErrNotExist))
+	if pe, ok := errors.AsType[*fs.PathError](err); ok {
+		fmt.Println("operation:", pe.Op, "path:", pe.Path)
+	}
+}
+```
+
+```output
+fetch: /users: status 404
+status code: 404
+same thing, newer style: 404
+true
+operation: open path: missing.txt
+```
+
+`errors.As` walks the chain like `errors.Is`, but instead of comparing with one value, it looks for an error of a certain **type**. If it finds one, it stores it in the variable you pointed it at, and you can read its fields. Notice you pass `&he`, a pointer to your variable, so that `As` can fill it in.
+
+`errors.AsType` does the same job with generics (chapter 9): you name the type in square brackets, and it returns the error and an `ok` flag. It was added in Go 1.26, so you'll see the older `errors.As` form in most existing code.
+
+The `os.Open` lines show both styles in the standard library. The error is a `*fs.PathError` with details about the operation and the path, and it also wraps the sentinel `fs.ErrNotExist`, so you can use whichever check you need.
+
+So which should you make?
+
+- **A sentinel** when callers need to react to a specific condition and the message says enough.
+- **An error type** when callers need fields to decide what to do.
+- **A plain `fmt.Errorf`** when nobody needs to check it at all and it's only there to be logged. That's most errors.
+
+<Takeaway>Use sentinels with errors.Is for "which thing happened". Use error types with errors.As or errors.AsType for "tell me the details".</Takeaway>
+
+## Handling an error well
+
+What you do with an error matters as much as returning it. When `err != nil`, you have roughly four good choices:
+
+1. **Return it with context.** The most common. `return fmt.Errorf("save order %d: %w", id, err)`. Add what this function was doing, not what the callee already said.
+2. **Handle it and carry on.** If a cache lookup fails, fall back to the database. If a file doesn't exist, use defaults.
+3. **Retry.** For network calls that might succeed on a second try, usually with a short wait between tries.
+4. **Log it and stop.** Only at the very top of a program, like in `main` or an HTTP handler, where there's nobody left to return to.
+
+And two choices to avoid:
+
+- **Ignoring it** with `_`. Sometimes correct (closing a file you only read from), but think each time.
+- **Logging and returning.** If every layer logs the error and then returns it, one failure shows up five times in your logs. Either handle it, or return it. Not both.
+
+There's one small helper for collecting several errors at once, `errors.Join`, handy for validation where you want to report every problem, not just the first:
+
+```go title="main.go" run
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ErrNoName = errors.New("name is required")
+
+func validate(name string, age int) error {
+	var errs []error
+	if name == "" {
+		errs = append(errs, ErrNoName)
+	}
+	if age < 0 {
+		errs = append(errs, fmt.Errorf("age %d is negative", age))
+	}
+	return errors.Join(errs...)
+}
+
+func main() {
+	fmt.Println(validate("ana", 30))
+	err := validate("", -2)
+	fmt.Println(err)
+	fmt.Println(errors.Is(err, ErrNoName))
+}
+```
+
+```output
+<nil>
+name is required
+age -2 is negative
+true
+```
+
+When the list is empty, `errors.Join` returns `nil`, so the success case needs no special code. The joined error prints each message on its own line, and `errors.Is` still finds each one inside.
+
+<Takeaway>Either handle an error or return it with context. Don't log it and return it too.</Takeaway>
+
+## panic and recover
+
+Go does have something that works like an exception. It's called `panic`, and it's meant for a narrow job: **bugs and situations the program can't sensibly continue from**. Indexing past the end of a slice, following a nil pointer, dividing an integer by zero: these all panic.
+
+A panic stops the normal flow, runs every deferred call on the way up the stack, and if nothing stops it, crashes the program with a message and a stack trace showing where it happened:
+
+```text
+panic: runtime error: index out of range [5] with length 3
+
+goroutine 1 [running]:
+main.main()
+	/home/you/play/main.go:7 +0x1d
+exit status 2
+```
+
+You can stop a panic with `recover`, but only from inside a deferred function:
+
+```go title="main.go" run
+package main
+
+import "fmt"
+
+func safeDivide(a, b int) (q int, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("recovered: %v", r)
+		}
+	}()
+	return a / b, nil
+}
+
+func main() {
+	fmt.Println(safeDivide(10, 2))
+	fmt.Println(safeDivide(1, 0))
+}
+```
+
+```output
+5 <nil>
+0 recovered: runtime error: integer divide by zero
+```
+
+Here's how it works. The division by zero panics. Go starts unwinding, and runs our deferred function on the way. Inside it, `recover()` stops the panic and returns the value it was carrying. We turn it into an error and store it in the named result `err`, which is why `safeDivide` returns an error instead of crashing. This is the "deferred function changes a named result" trick from chapter 3, put to real use.
+
+So when should **you** use panic and recover? Rarely:
+
+- **Panic** for programmer mistakes that should never happen, like an impossible state in a `switch`, or bad arguments to a function whose docs say they mustn't be bad. Also during start-up, when the program can't work at all, like a malformed embedded config file.
+- **Recover** at boundaries, so one bad request doesn't take down a whole server. Go's own `net/http` server recovers panics in handlers for exactly this reason.
+- **Never** use panic for ordinary failures like a missing file or bad user input. Those are errors, and they're returned.
+
+<Margin lang="js">
+`panic` is like `throw`, and `recover` inside a `defer` is like `catch`. But the Go community uses them much more rarely, about as often as you'd write `process.exit` in a library. If you find yourself panicking to report bad input, return an error instead.
+</Margin>
+
+<Takeaway>panic is for bugs and impossible states. Recover only at boundaries. Everything else is an error value.</Takeaway>

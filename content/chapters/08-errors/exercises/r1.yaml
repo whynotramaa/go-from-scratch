@@ -1,0 +1,14 @@
+kind: recall
+title: An interface holding nil
+from: 7
+prompt: "A function returns a nil `*MyErr` as an `error`. The caller checks `err != nil`. What's the result?"
+choices:
+  - false, nil is nil
+  - true, because the interface has a type
+  - It doesn't compile
+  - It panics
+answer: 1
+explanation: |
+  The interface's type half is `*MyErr`, so it's not nil, even though the pointer inside is.
+hints:
+  - When is an interface value nil?

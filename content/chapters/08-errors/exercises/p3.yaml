@@ -1,0 +1,37 @@
+kind: predict
+title: Recovering in a defer
+prompt: The function panics halfway through. What does main print?
+code: |
+  package main
+
+  import "fmt"
+
+  func risky() (msg string) {
+  	defer func() {
+  		if r := recover(); r != nil {
+  			msg = fmt.Sprint("caught: ", r)
+  		}
+  	}()
+  	msg = "started"
+  	panic("boom")
+  }
+
+  func main() {
+  	fmt.Println(risky())
+  	fmt.Println("still running")
+  }
+choices:
+  - "started\nstill running"
+  - "caught: boom\nstill running"
+  - "The program crashes with panic: boom"
+  - "caught: boom"
+answer: |
+  caught: boom
+  still running
+explanation: |
+  The panic runs the deferred function, `recover` stops it, and the deferred function sets the named result. `risky` returns normally and `main` carries on.
+trap: |
+  `recover` only works inside a deferred function, which is exactly where it is here.
+hints:
+  - Where is `recover` called?
+  - Can a deferred function change a named result?

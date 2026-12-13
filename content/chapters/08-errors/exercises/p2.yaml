@@ -1,0 +1,30 @@
+kind: predict
+title: "%v or %w?"
+prompt: Both errors print the same message. Can errors.Is find the cause?
+code: |
+  package main
+
+  import (
+  	"errors"
+  	"fmt"
+  	"io"
+  )
+
+  func main() {
+  	a := fmt.Errorf("read: %w", io.EOF)
+  	b := fmt.Errorf("read: %v", io.EOF)
+  	fmt.Println(a.Error() == b.Error(), errors.Is(a, io.EOF), errors.Is(b, io.EOF))
+  }
+choices:
+  - "true true true"
+  - "true true false"
+  - "false true false"
+  - "true false false"
+answer: |
+  true true false
+explanation: |
+  Both messages read "read: EOF". Only `%w` keeps the original error inside, so only `a` can be unwrapped back to `io.EOF`.
+trap: |
+  Two errors with identical text can behave differently. The wrapping is invisible in the message.
+hints:
+  - "`%v` keeps the text. `%w` keeps the error."

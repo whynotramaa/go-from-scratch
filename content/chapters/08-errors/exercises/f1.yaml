@@ -1,0 +1,69 @@
+kind: fix
+title: Keep the cause
+prompt: "`Load` adds context to the error from `open`, but the test can't find `ErrMissing` in the chain anymore. Fix it so the message stays the same and the cause is kept."
+starter: |
+  package kata
+
+  import (
+  	"errors"
+  	"fmt"
+  )
+
+  // ErrMissing means the named item doesn't exist.
+  var ErrMissing = errors.New("missing")
+
+  func open(name string) error {
+  	return ErrMissing
+  }
+
+  // Load opens name and adds context to any error.
+  func Load(name string) error {
+  	if err := open(name); err != nil {
+  		return fmt.Errorf("load %s: %v", name, err)
+  	}
+  	return nil
+  }
+tests: |
+  package kata
+
+  import (
+  	"errors"
+  	"testing"
+  )
+
+  func TestLoad(t *testing.T) {
+  	err := Load("config")
+  	if err == nil || err.Error() != "load config: missing" {
+  		t.Fatalf("Load error = %v, want %q", err, "load config: missing")
+  	}
+  	if !errors.Is(err, ErrMissing) {
+  		t.Errorf("errors.Is(err, ErrMissing) = false, want true")
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"errors"
+  	"fmt"
+  )
+
+  // ErrMissing means the named item doesn't exist.
+  var ErrMissing = errors.New("missing")
+
+  func open(name string) error {
+  	return ErrMissing
+  }
+
+  // Load opens name and adds context to any error.
+  func Load(name string) error {
+  	if err := open(name); err != nil {
+  		return fmt.Errorf("load %s: %w", name, err)
+  	}
+  	return nil
+  }
+explanation: |
+  `%v` copies only the text. `%w` keeps the original error inside the new one, so `errors.Is` can find it.
+hints:
+  - The message is right. What's missing is invisible.
+  - One verb in `fmt.Errorf` keeps the original error.
