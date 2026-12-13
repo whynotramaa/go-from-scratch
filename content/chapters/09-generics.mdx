@@ -2,7 +2,7 @@
 number: 9
 title: Generics
 short: Generics
-hook: Generics let you write a function or a type once and use it with many element types, while the compiler still checks every one. Go added them late and kept them small on purpose, so the real skill is knowing when they help and when an interface is simpler.
+hook: Generics let you write a function or type once and use it with many element types, with the compiler checking every use. Go added them late and kept them small on purpose, so most of the skill is knowing when they help and when an interface is simpler.
 accent: "#E58FB8"
 readTime: 26
 outcomes:
@@ -13,19 +13,17 @@ outcomes:
   - Decide when a generic is the right tool and when an interface or plain code is better
 ---
 
-## A tailor's adjustable pattern
+## Placeholders for types
 
-A tailor has a pattern for a jacket. It isn't cut for one person. It has marked places where the measurements go: chest here, sleeve length there. Fill in the numbers, and the same pattern makes a jacket that fits. The pattern also says what it needs. You can't make this jacket from a pair of shoes.
+A generic function or type has **placeholders for types**, called <Term id="type-parameter">type parameters</Term>. Each use fills the placeholders in with real types. A **constraint** says which types a placeholder accepts, so the compiler can still check everything.
 
-Generics work like that pattern. You write a function or a type with **placeholders for types**, called <Term id="type-parameter">type parameters</Term>. Each time the code is used, the placeholders get filled in with real types. And a **constraint** says what kinds of types the placeholders accept, so the compiler can still check everything.
+Before Go 1.18 added generics, code meant to work across many types had two options: write it again for each type, or use `interface{}` (now `any`) and give up type checking. Generics are the third option.
 
-Before generics arrived in Go 1.18, you had two choices for code that should work with many types: write it out again for each type, or use `interface{}` (now `any`) and give up type checking. Generics give you a third way.
-
-If you've used TypeScript generics, the idea is identical: `function first<T>(xs: T[]): T`. Python's type hints (`def first(xs: list[T]) -> T`) are close too, except that Python's are only checked by a separate tool, and Go's are checked by the compiler on every build.
+If you know TypeScript generics, the idea is the same: `function first<T>(xs: T[]): T`. Python's type hints (`def first(xs: list[T]) -> T`) are close too, except Python's are checked by a separate tool and Go's are checked by the compiler on every build.
 
 ## A first generic function
 
-Here are two classic helpers that you'd otherwise write once per element type: `Map` and `Filter`.
+Two helpers you'd otherwise write once per element type, `Map` and `Filter`:
 
 ```go title="main.go" run
 package main
@@ -73,7 +71,7 @@ func main() {
 [go gopher] 2
 ```
 
-Let's read the signature of `Map` slowly:
+The signature of `Map`, slowly:
 
 ```text
 func Map[T, U any](xs []T, f func(T) U) []U
@@ -81,23 +79,23 @@ func Map[T, U any](xs []T, f func(T) U) []U
    type parameters    ordinary parameters  result
 ```
 
-The part in **square brackets** is new. It says: this function has two type parameters, `T` and `U`, and each can be `any` type. After that, `T` and `U` are used like real types. `xs` is a slice of `T`, `f` turns a `T` into a `U`, and the result is a slice of `U`.
+The **square brackets** are the new part. They declare two type parameters, `T` and `U`, each allowed to be `any` type. After that `T` and `U` work like real types: `xs` is a slice of `T`, `f` turns a `T` into a `U`, and the result is a slice of `U`.
 
-Notice that when we **call** `Map`, we don't write any types. Go looks at the arguments, sees a `[]int` and a `func(int) string`, and works out that `T` is `int` and `U` is `string`. That's called **type inference**, and it means generic code is usually as easy to call as ordinary code. If Go can't infer a type, or you want to be explicit, you can write it yourself: `Map[int, string](nums, f)`.
+The **call** to `Map` names no types. Go sees a `[]int` and a `func(int) string` and works out that `T` is `int` and `U` is `string`. That's **type inference**, and it makes generic code about as easy to call as ordinary code. When Go can't infer a type, or you want to be explicit, write it: `Map[int, string](nums, f)`.
 
-And `Filter` is used with both ints and strings. One function, checked by the compiler for each use.
+`Filter` is used with both ints and strings. One function, checked by the compiler at each use.
 
 <Margin lang="js">
-`Map` is `Array.prototype.map` as a free function. Go doesn't let methods have their own type parameters, so helpers like these are plain functions, not methods on slices. The standard `slices` package is full of them.
+`Map` is `Array.prototype.map` as a free function. Go methods can't have their own type parameters, so helpers like these are plain functions rather than methods on slices. The standard `slices` package is full of them.
 </Margin>
 
 <Takeaway>Type parameters go in square brackets. Go usually infers them from the arguments, so calls look ordinary.</Takeaway>
 
-## Constraints: what a type must be able to do
+## Constraints say what a type can do
 
-`any` accepts every type, which means you can't do much with a value of that type inside the function. You can store it, pass it along, and return it. You can't add two of them, because not every type supports `+`.
+`any` accepts every type, so inside the function you can't do much with a value of that type. You can store it, pass it on and return it. You can't add two of them, because not every type supports `+`.
 
-To do more, you use a <Term id="constraint">constraint</Term>. A constraint is an interface that describes which types are allowed. It can list methods, like the interfaces in chapter 7, and it can also list **types**:
+To do more, use a <Term id="constraint">constraint</Term>: an interface describing which types are allowed. It can list methods, like the interfaces in chapter 7, and it can also list **types**:
 
 ```go title="main.go" run
 package main
@@ -134,15 +132,15 @@ func main() {
 449 main.Cents
 ```
 
-`Number` says: "the type must be one of these". Because every type in the list supports `+`, Go lets `Sum` use `+=`. `var total T` starts at the zero value of whatever `T` turns out to be, which is `0` for all of them.
+`Number` says the type must be one of those listed. Every listed type supports `+`, so `Sum` may use `+=`. `var total T` starts at the zero value of whatever `T` becomes, which is `0` for all of them.
 
-Notice the result type. `Sum` of `Cents` returns `Cents`, not a plain `int`. The generic function kept the exact type all the way through, which an `any`-based version could never do.
+Look at the result type. `Sum` over `Cents` returns `Cents`, not a plain `int`. The generic function preserved the exact type, which an `any`-based version can't do.
 
 ### The tilde
 
-What's the `~` in front of each type? Remember from chapter 2 that `type Cents int` makes a new type whose **underlying type** is `int`. Without the tilde, `int` in a constraint means exactly `int` and nothing else. With the <Term id="tilde">tilde</Term>, `~int` means "`int`, or any type whose underlying type is `int`", and that includes `Cents`.
+What's the `~` before each type? Chapter 2 showed that `type Cents int` creates a new type whose **underlying type** is `int`. In a constraint, plain `int` means exactly `int`. With the <Term id="tilde">tilde</Term>, `~int` means `int` or any type whose underlying type is `int`, which includes `Cents`.
 
-Here's what happens without it:
+Without it:
 
 ```go title="main.go" run fails stderr
 package main
@@ -171,13 +169,13 @@ func main() {
 ./main.go:18:9: Cents does not satisfy Number (possibly missing ~ for int in Number)
 ```
 
-The compiler even suggests the fix. As a rule, put `~` in front of types in your constraints, unless you really do mean that exact type only.
+The compiler suggests the fix itself. As a rule, put `~` before types in your constraints unless you really mean that exact type only.
 
 <Takeaway>A constraint lists the methods or types a type parameter accepts. Write ~int to include named types built on int.</Takeaway>
 
-## Ready-made constraints: comparable and cmp.Ordered
+## comparable and cmp.Ordered cover most needs
 
-You won't often need to write your own constraint, because the common ones exist already:
+You'll rarely write your own constraint, because the common ones exist:
 
 | Constraint | Allows | Lets you use |
 | --- | --- | --- |
@@ -227,17 +225,17 @@ func main() {
 1
 ```
 
-`Largest` needs `>`, so it asks for `cmp.Ordered`. `IndexOf` only needs `==`, so `comparable` is enough, and that's why it works with `Point`, a struct. Structs can be compared with `==` (chapter 4), but they can't be ordered with `<`.
+`Largest` needs `>`, so it asks for `cmp.Ordered`. `IndexOf` only needs `==`, so `comparable` is enough, which is why it works on `Point`, a struct. Structs compare with `==` (chapter 4) but can't be ordered with `<`.
 
-Always ask for the **smallest** constraint that does the job. The more you ask for, the fewer types can use your function.
+Ask for the **smallest** constraint that does the job. Every extra requirement shuts out more types.
 
-These two are so useful that most of what you'd write with them already exists: `slices.Index`, `slices.Max`, `slices.Sort`, `maps.Keys`, and the built-in `min` and `max` functions are all generic. Reach for them before writing your own.
+Most of what you'd write with these already exists: `slices.Index`, `slices.Max`, `slices.Sort`, `maps.Keys`, and the built-in `min` and `max` are all generic. Check for them before writing your own.
 
 <Takeaway>Use comparable for ==, cmp.Ordered for ordering, and any for everything else. Ask for as little as you need.</Takeaway>
 
 ## Generic types
 
-Type parameters work on types too, which is where generics really shine: containers that hold any element type safely.
+Types can take type parameters too, and that's where generics pay off most: containers that hold any element type safely.
 
 ```go title="main.go" run
 package main
@@ -289,19 +287,19 @@ b true
 true false
 ```
 
-`Stack[T any]` is a stack of anything. When you use it, you fill in the type: `Stack[string]`, `Stack[int]`, `Stack[*User]`. The zero value works straight away, with no constructor needed, just like we promised in chapter 2.
+`Stack[T any]` is a stack of anything, and you fill in the type when you use it: `Stack[string]`, `Stack[int]`, `Stack[*User]`. The zero value works immediately with no constructor, as chapter 2 promised good types would.
 
-The `Pop` method shows a handy trick. When the stack is empty, it must return **something** of type `T`, but it doesn't know what `T` is. `var zero T` gives you the zero value of whatever `T` is: an empty string for strings, 0 for ints, nil for pointers.
+`Pop` uses a useful trick. On an empty stack it still has to return **something** of type `T`, without knowing what `T` is. `var zero T` gives the zero value of whatever `T` is: an empty string, 0, or nil for pointers.
 
-`Set[T comparable]` is a map from `T` to `struct{}`, a type that takes no memory at all. It's the Go way to write a set, because Go has no built-in one. The keys must be comparable, because they're map keys.
+`Set[T comparable]` is a map from `T` to `struct{}`, a type that takes no memory. That's how Go code writes a set, since there's no built-in one. Keys must be comparable because they're map keys.
 
-Methods on a generic type repeat the type parameter in the receiver, `(s *Stack[T])`, but they can't add **new** type parameters of their own. That's a deliberate limit that keeps Go's generics simple.
+Methods on a generic type repeat the type parameter in the receiver, `(s *Stack[T])`, but can't introduce **new** type parameters of their own. That limit is deliberate and keeps Go's generics simple.
 
 <Takeaway>Types can have type parameters too. var zero T gives the zero value of any T.</Takeaway>
 
 ## How Go compiles generic code
 
-It's useful to know roughly what the compiler does with generic code, so you can reason about its cost.
+A rough idea of what the compiler does helps you reason about cost.
 
 <Flow
   caption="Go checks generic code once against its constraint, then compiles one shared version per broad memory shape, passing a small dictionary for type-specific details."
@@ -320,21 +318,21 @@ It's useful to know roughly what the compiler does with generic code, so you can
   ]}
 />
 
-Go doesn't make a completely separate copy for every type you use (that would make binaries big), and it doesn't box everything into `any` (that would be slow). It groups types by their memory shape and shares code between types with the same shape. For most code this means generics cost about the same as writing it by hand. In hot paths with method calls through a type parameter, it can be a little slower than concrete code, which is something to measure (chapter 17) rather than guess at.
+Go doesn't generate a fully separate copy for every type you use (binaries would balloon), and it doesn't box everything into `any` (that would be slow). It groups types by memory shape and shares code between types with the same shape. For most code, generics cost about what hand-written code costs. In hot paths that call methods through a type parameter it can be somewhat slower than concrete code, which is something to measure (chapter 17), not guess.
 
 ## When not to use generics
 
-Generics are a tool, and Go's style is to reach for them only when they clearly help. A few guidelines:
+Go's style is to use generics only where they clearly help. Some guidelines:
 
-- **Use generics for code that works the same way on many element types.** Containers (stacks, sets, caches, queues) and algorithms over slices and maps (sort, filter, group, find) are the sweet spot.
-- **Use an interface when you only need to call methods.** If your function just calls `r.Read`, take an `io.Reader`. `func Process[T io.Reader](r T)` is longer and gains nothing.
-- **Don't start generic.** Write the concrete version first. When you find yourself writing the same thing for a second or third type, then make it generic.
-- **Don't use generics to look clever.** A helper with four type parameters and a page of constraints is harder to read than the two plain functions it replaced.
+- **Use them for code that behaves identically across element types.** Containers (stacks, sets, caches, queues) and algorithms over slices and maps (sort, filter, group, find) are where they fit best.
+- **Use an interface when you only call methods.** If the function just calls `r.Read`, take an `io.Reader`. `func Process[T io.Reader](r T)` is longer and gains nothing.
+- **Don't start generic.** Write the concrete version first. When you catch yourself writing the same thing for a second or third type, make it generic then.
+- **Don't use them to look clever.** A helper with four type parameters and a page of constraints is harder to read than the two plain functions it replaced.
 
-The Go team's own rule of thumb: if you find yourself writing exactly the same code several times, where the only difference is the types, consider a type parameter. Otherwise, don't.
+The Go team's own rule: if you're writing exactly the same code several times and only the types differ, consider a type parameter. Otherwise don't.
 
 <Margin lang="py">
-A lot of Python code that would need generics in Go just uses duck typing. Resist the urge to translate every Python helper into a generic Go function. Often a concrete function for the one type you actually have is the best Go.
+Plenty of Python code that would need generics in Go just relies on duck typing. Don't translate every Python helper into a generic Go function. A concrete function for the one type you actually have is often the best Go.
 </Margin>
 
 <Takeaway>Reach for generics when the same code repeats across types. For calling methods, an interface is simpler.</Takeaway>
