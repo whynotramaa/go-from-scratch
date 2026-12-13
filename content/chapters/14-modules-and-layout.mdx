@@ -2,7 +2,7 @@
 number: 14
 title: Modules and Project Layout
 short: Modules and layout
-hook: "A module is a versioned bundle of packages, and go.mod is its shipping label. This chapter covers how Go picks versions, why v2 changes the import path, how internal/ and cmd/ shape a project, and the habits that keep dependencies boring, which is exactly what you want them to be."
+hook: "A module is a versioned bundle of packages, and go.mod describes it. This chapter covers how Go picks versions, why v2 changes the import path, how internal/ and cmd/ shape a project, and the habits that keep dependencies boring, which is what you want from them."
 accent: "#E76F51"
 readTime: 26
 outcomes:
@@ -13,19 +13,17 @@ outcomes:
   - Work on several modules at once with go.work, and keep dependencies healthy
 ---
 
-## A harbour of labelled containers
+## What a module is
 
-Picture a busy harbour. Thousands of shipping containers are stacked on the dock. Each one has a label: who it's from, what's inside, and a version stamp. A crane operator never opens a container to guess what's in it. They read the label, and they trust it, because the label is checked.
+A <Term id="module">module</Term> holds one or more packages. Its `go.mod` file records the module's name (its import path), the Go version it needs, and the exact version of every module it depends on. A second file, `go.sum`, holds checksums proving nobody swapped the contents of those dependencies.
 
-In Go, a <Term id="module">module</Term> is a container. It holds one or more packages, and its label is the `go.mod` file: the module's name (its import path), which Go version it needs, and which other modules it depends on, each at an exact version. A second file, `go.sum`, is the checksum list that proves nobody swapped the contents.
+Chapter 1 introduced `go mod init`. This chapter is about what happens once your project has dependencies, and once other people depend on you.
 
-You met modules briefly in chapter 1, with `go mod init`. This chapter is about what happens once your project has dependencies, and once other people depend on you.
-
-If you know npm, a module is a package, `go.mod` is `package.json`, and `go.sum` plays the role of the integrity hashes in `package-lock.json`. If you know Python, it's `pyproject.toml` plus a lock file. The big difference is that Go has no separate package registry to publish to. A module's name **is** where its code lives, usually a Git repository.
+In npm terms, a module is a package, `go.mod` is `package.json`, and `go.sum` plays the part of the integrity hashes in `package-lock.json`. In Python terms it's `pyproject.toml` plus a lock file. The big difference is that Go has no separate registry to publish to. A module's name **is** where its code lives, usually a Git repository.
 
 ## go.mod and go.sum
 
-Here's a typical `go.mod` for a small web service:
+A typical `go.mod` for a small web service:
 
 ```text
 module github.com/ana/shop
@@ -45,10 +43,10 @@ require (
 
 Line by line:
 
-- **`module github.com/ana/shop`** is the module path. Every package inside is imported as this path plus its folder, so the `cart` folder is `github.com/ana/shop/cart`. If you'll never publish the module, any name works, like `shop`. If you will, use the repository's address, so `go get` can find it.
-- **`go 1.27.5`** is the minimum Go version the module needs. Since Go 1.21, a newer toolchain can be downloaded automatically when a module asks for one, and a `toolchain` line can pin which one.
-- **`require`** lists dependencies at exact versions. There are no ranges like `^1.2.0` in Go. You always get exactly the version written down (or a higher one that something else needs, explained below).
-- **`// indirect`** marks modules you don't import yourself but your dependencies need. Go lists them so the build is fully described by this one file.
+- **`module github.com/ana/shop`** is the module path. Every package inside is imported as this path plus its folder, so the `cart` folder is `github.com/ana/shop/cart`. If you'll never publish the module, any name works, such as `shop`. If you will, use the repository's address so `go get` can find it.
+- **`go 1.27.5`** is the minimum Go version the module needs. Since Go 1.21 a newer toolchain can be downloaded automatically when a module asks for it, and a `toolchain` line can pin which one.
+- **`require`** lists dependencies at exact versions. Go has no ranges like `^1.2.0`. You get exactly the version written down, or a higher one something else needs (explained below).
+- **`// indirect`** marks modules you don't import directly but your dependencies need. They're listed so this one file fully describes the build.
 
 `go.sum` has a line or two per module version, each with a cryptographic hash:
 
@@ -57,9 +55,9 @@ golang.org/x/sync v0.25.0 h1:...
 golang.org/x/sync v0.25.0/go.mod h1:...
 ```
 
-When Go downloads a module, it checks the contents against `go.sum`, and against a public checksum database run by the Go team, so a compromised server can't hand you different code for the same version. **Commit both files.**
+When Go downloads a module it checks the contents against `go.sum`, and against a public checksum database run by the Go team, so a compromised server can't hand you different code for the same version. **Commit both files.**
 
-You rarely edit either by hand. The commands do it:
+You'll rarely edit either by hand. The commands do it:
 
 | Command | What it does |
 | --- | --- |
@@ -71,21 +69,21 @@ You rarely edit either by hand. The commands do it:
 | `go mod why example.com/pkg` | Explain why a module is needed at all. |
 
 <Margin lang="js">
-There's no `node_modules` folder. Downloaded modules live once in a shared, read-only cache (`go env GOMODCACHE`), and every project uses them from there. There's also no `npm install` step: `go build` fetches what's missing.
+There's no `node_modules` folder. Downloaded modules live once in a shared, read-only cache (`go env GOMODCACHE`), and every project reads from there. There's no `npm install` step either: `go build` fetches what's missing.
 </Margin>
 
 <Takeaway>go.mod names the module and pins exact dependency versions. go.sum holds checksums. Commit both, and let go get and go mod tidy edit them.</Takeaway>
 
 ## Semantic versions and the v2 rule
 
-Go modules use <Term id="semver">semantic versioning</Term>: `vMAJOR.MINOR.PATCH`.
+Go modules use <Term id="semver">semantic versioning</Term>, `vMAJOR.MINOR.PATCH`:
 
 - **PATCH** goes up for bug fixes that change nothing else: `v1.4.2` → `v1.4.3`.
 - **MINOR** goes up for new features that don't break existing code: `v1.4.3` → `v1.5.0`.
-- **MAJOR** goes up when you break existing code: `v1.5.0` → `v2.0.0`.
-- **`v0.x.y`** means "not stable yet": anything may change.
+- **MAJOR** goes up when existing code breaks: `v1.5.0` → `v2.0.0`.
+- **`v0.x.y`** means not stable yet, and anything may change.
 
-Go adds one rule that surprises everyone, called **semantic import versioning**: from v2 onwards, **the major version is part of the import path**.
+Go adds a rule that surprises everyone, **semantic import versioning**: from v2 on, **the major version is part of the import path**.
 
 ```go
 import (
@@ -94,19 +92,19 @@ import (
 )
 ```
 
-`pgx/v5` isn't a folder you made up. The module's `go.mod` really says `module github.com/jackc/pgx/v5`. To Go, `pgx/v4` and `pgx/v5` are **different modules** with different import paths.
+`pgx/v5` isn't a folder you invented. The module's `go.mod` says `module github.com/jackc/pgx/v5`. To Go, `pgx/v4` and `pgx/v5` are **different modules** with different import paths.
 
-Why go to that trouble? Because it makes a whole class of npm and pip problems impossible. If your code uses `v4` of a library, and one of your dependencies uses `v5`, both can be in the same program at once, with no conflict, because they're different paths. And an upgrade across a breaking change is always a change you make on purpose, in your own imports, never something that happens to you when you update.
+The payoff is that a whole class of npm and pip conflicts can't happen. If your code uses `v4` of a library and a dependency uses `v5`, both live in the same program without conflict, because they're different paths. And crossing a breaking change is always an edit you make on purpose in your own imports, never something that happens to you during an update.
 
-The cost falls on library authors: releasing v2 means changing the module path and every internal import. That cost is deliberate. It pushes authors to avoid breaking changes, which is why so much of the Go ecosystem has sat at v1 for years without breaking anyone.
+Library authors pay for this: releasing v2 means changing the module path and every internal import. That cost is intentional. It pushes authors away from breaking changes, which is why so much of the Go ecosystem has stayed on v1 for years without breaking anyone.
 
 <Takeaway>Versions are vMAJOR.MINOR.PATCH. From v2 on, the major version is part of the import path, so v1 and v2 are different modules.</Takeaway>
 
-## How Go picks versions: minimal version selection
+## Minimal version selection
 
-Suppose your module needs library `log` at `v1.2.0`. One of your dependencies needs `log` at `v1.4.0`, and another needs `v1.3.1`. Which version do you get?
+Your module needs library `log` at `v1.2.0`. One dependency needs `v1.4.0` and another needs `v1.3.1`. Which version do you get?
 
-npm would pick the **newest** version that satisfies every range, which might be `v1.9.0`, released yesterday. Go picks the **minimum version that satisfies every requirement**: the highest of the versions actually asked for. That's `v1.4.0`, and it stays `v1.4.0` until someone in the graph asks for more. This is called <Term id="mvs">minimal version selection</Term>.
+npm would pick the **newest** version satisfying every range, which might be `v1.9.0`, released yesterday. Go picks the **minimum version that satisfies every requirement**, meaning the highest version anyone actually asked for. That's `v1.4.0`, and it stays `v1.4.0` until something in the graph asks for more. This is <Term id="mvs">minimal version selection</Term>.
 
 <Trace
   caption="Minimal version selection: walk every go.mod in the graph and take the highest version anyone asked for. Nothing newer is chosen just because it exists."
@@ -120,17 +118,17 @@ npm would pick the **newest** version that satisfies every range, which might be
   ]}
 />
 
-The result is that **builds are reproducible without a separate lock file**. The same `go.mod` files always give the same versions, today and in five years, no matter what new releases appear. You only get a newer version when someone edits a `go.mod` to ask for it, usually with `go get -u` after reading the changelog.
+So **builds are reproducible without a separate lock file**. The same `go.mod` files produce the same versions today and in five years, whatever gets released in between. A newer version only arrives when someone edits a `go.mod` to ask for it, usually with `go get -u` after reading the changelog.
 
 <Margin lang="py">
-pip resolves `requests>=2.0` to whatever is newest today, which is why Python projects need lock files to get repeatable builds. Go's `go.mod` already is the lock: versions only move when you move them.
+pip resolves `requests>=2.0` to whatever is newest today, which is why Python projects need lock files for repeatable builds. Go's `go.mod` already acts as the lock: versions only move when you move them.
 </Margin>
 
 <Takeaway>Go selects the highest version anyone in the graph asked for, never the newest one available. Builds are reproducible from go.mod alone.</Takeaway>
 
 ## Laying out a project
 
-Go doesn't force a folder structure, and you'll see a lot of over-engineered layouts copied from the internet. Start small. Here's a layout that serves most services and tools well:
+Go doesn't impose a folder structure, and plenty of over-engineered layouts get copied around the internet. Start small. This layout suits most services and tools:
 
 ```text
 shop/
@@ -148,26 +146,26 @@ shop/
 └── README.md
 ```
 
-**`cmd/`** holds one folder per program. Each has a small `package main` that reads config, wires things together and starts. If your module builds only one program, a single `main.go` at the root is fine too.
+**`cmd/`** has one folder per program. Each contains a small `package main` that reads config, wires things together and starts. If the module builds only one program, a single `main.go` at the root is fine.
 
-**`internal/`** is special, and the compiler enforces it. A package under `internal/` can only be imported by code **inside the folder that contains `internal/`**. So `shop/internal/cart` can be imported by `shop/cmd/shop-api`, but not by anyone else's module. It's how you say "this is mine, don't depend on it", and it means you can change those packages freely without breaking anyone. Put almost everything there until you deliberately want to share it. That's an <Term id="internal-package">internal package</Term>.
+**`internal/`** is special, and the compiler enforces it. A package under `internal/` can only be imported by code **inside the folder that contains `internal/`**. `shop/internal/cart` can be imported by `shop/cmd/shop-api` but not by anyone else's module. That's an <Term id="internal-package">internal package</Term>: it says "mine, don't depend on it", and lets you change those packages freely without breaking anyone. Put almost everything there until you deliberately want to share it.
 
-A few habits for the packages themselves:
+Habits for the packages themselves:
 
-- **Name packages for what they provide**, short and lower-case: `cart`, `store`, `slug`. Avoid `utils`, `common`, `helpers` and `models`, which become junk drawers.
-- **Organise by feature, not by kind.** A `cart` package with its types, logic and tests together beats separate `models`, `services` and `controllers` packages that all import each other.
-- **Don't stutter.** Inside package `cart`, name the type `Cart` and the constructor `New`, so callers write `cart.New()` rather than `cart.NewCart()`.
-- **No import cycles.** Go refuses to compile if package A imports B and B imports A. When you hit one, it usually means a piece belongs in a third, smaller package, or one side should depend on an interface instead.
+- **Name packages for what they provide**, short and lower-case: `cart`, `store`, `slug`. Avoid `utils`, `common`, `helpers` and `models`, which turn into junk drawers.
+- **Organize by feature, not by kind.** A `cart` package holding its types, logic and tests beats separate `models`, `services` and `controllers` packages that all import each other.
+- **Don't stutter.** Inside package `cart`, call the type `Cart` and the constructor `New`, so callers write `cart.New()` instead of `cart.NewCart()`.
+- **No import cycles.** Go won't compile if A imports B and B imports A. When you hit one, a piece usually belongs in a third, smaller package, or one side should depend on an interface.
 
-You'll sometimes see a `pkg/` folder for packages meant to be shared publicly. It's a convention, not a rule, and many good projects skip it.
+Some projects have a `pkg/` folder for packages meant to be shared publicly. It's a convention, not a rule, and many good projects skip it.
 
 <Takeaway>Programs go in cmd/name, private code in internal/. Name packages for what they provide, and organise by feature.</Takeaway>
 
-## Working on several modules: go.work
+## Working on several modules with go.work
 
-Sometimes you're changing two modules at once, say your service and a library it uses, and you want the service to build against your local copy of the library before you publish it.
+Sometimes you're changing two modules together, say a service and a library it uses, and want the service to build against your local copy of the library before you publish.
 
-A **workspace** does that. In a folder that contains both:
+A **workspace** handles that. In a folder containing both:
 
 ```bash
 go work init ./shop ./shoplib
@@ -184,25 +182,25 @@ use (
 )
 ```
 
-Now, inside that folder, any import of `shoplib` uses your local copy, and changes are picked up immediately. Nobody else is affected, because **`go.work` usually isn't committed**: it describes your machine, not the project.
+Inside that folder, any import of `shoplib` now resolves to your local copy, and edits show up immediately. Nobody else is affected, because **`go.work` usually isn't committed**: it describes your machine, not the project.
 
-The older way to do this was a `replace` line in `go.mod`, like `replace example.com/shoplib => ../shoplib`. That still works, and is still useful for pinning a fork, but it's easy to commit by accident and break everyone else's build. Prefer `go.work` for local development.
+The older approach was a `replace` line in `go.mod`, like `replace example.com/shoplib => ../shoplib`. That still works and is still useful for pinning a fork, but it's easy to commit by accident and break everyone else's build. Prefer `go.work` for local development.
 
 <Takeaway>go.work points several local modules at each other for development. Keep it out of version control.</Takeaway>
 
 ## Keeping dependencies healthy
 
-Every dependency is code you didn't write but are responsible for. Go culture leans towards fewer of them: the standard library covers a lot, and "a little copying is better than a little dependency" is one of the Go proverbs.
+Every dependency is code you didn't write and are responsible for anyway. Go culture leans towards fewer of them. The standard library covers a lot, and "a little copying is better than a little dependency" is one of the Go proverbs.
 
-The habits that keep a project healthy:
+Habits that keep a project healthy:
 
-1. **Run `go mod tidy` before every commit** that changes imports. CI can check that it leaves no diff.
-2. **Upgrade on purpose.** `go list -m -u all` shows what has newer versions. Upgrade with `go get`, read the changelog, and run the tests, rather than letting versions drift.
-3. **Check for known vulnerabilities** with `govulncheck ./...`. It's from the Go team, and it only reports vulnerabilities in code your program actually calls, which keeps the noise down.
-4. **Ask why a dependency is there.** `go mod why -m example.com/thing` shows the import chain that pulls it in. Often a heavy module is there for one small helper you could write yourself.
-5. **Vendor only if you need to.** `go mod vendor` copies all dependencies into a `vendor/` folder, for builds that must work with no network at all. Most projects don't need it, because the module cache and the public proxy are reliable.
+1. **Run `go mod tidy` before every commit** that changes imports. CI can check that it produces no diff.
+2. **Upgrade on purpose.** `go list -m -u all` shows what has newer versions. Upgrade with `go get`, read the changelog, run the tests. Don't let versions drift.
+3. **Check for known vulnerabilities** with `govulncheck ./...`. It's from the Go team and only reports vulnerabilities in code your program actually calls, which keeps the noise down.
+4. **Ask why a dependency exists.** `go mod why -m example.com/thing` prints the import chain that pulls it in. Often a heavy module is there for one small helper you could write yourself.
+5. **Vendor only if you must.** `go mod vendor` copies every dependency into a `vendor/` folder for builds that need to work with no network. Most projects don't need it, since the module cache and the public proxy are reliable.
 
-You can always see exactly what went into a binary, too. Go records the module versions inside every program it builds:
+Go also records module versions inside every binary it builds, so you can see exactly what went into one:
 
 ```go title="main.go" run
 package main
@@ -225,6 +223,6 @@ func main() {
 play go1.27.5
 ```
 
-`go version -m ./mybinary` prints the same information, including every dependency and its version, for any Go binary, even one you didn't build. That's very handy when a vulnerability is announced and you need to know which of your deployed programs are affected.
+`go version -m ./mybinary` prints the same information, every dependency and its version, for any Go binary, including ones you didn't build. When a vulnerability is announced, that's how you find out which deployed programs are affected.
 
 <Takeaway>Tidy before committing, upgrade deliberately, run govulncheck, and question every dependency you add.</Takeaway>
