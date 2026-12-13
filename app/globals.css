@@ -13,14 +13,15 @@
   --color-cyan: #00add8;
   --color-fail: #d9776f;
 
-  --font-display: "Season VF", var(--font-fallback-display), Georgia, serif;
-  --font-sans: "Matter", var(--font-fallback-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-season), Georgia, serif;
+  --font-sans: var(--font-matter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --spacing: 0.25rem;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@layer base {
 /* ------------------------------------------------------------------ */
 /* Base                                                                */
 /* ------------------------------------------------------------------ */
@@ -105,6 +106,9 @@ button {
   top: 12px;
 }
 
+}
+
+@layer components {
 /* ------------------------------------------------------------------ */
 /* Type primitives                                                     */
 /* ------------------------------------------------------------------ */
@@ -131,16 +135,15 @@ button {
   font-weight: 300;
   letter-spacing: -0.025em;
   line-height: 1.02;
-  font-variation-settings: "opsz" 144;
-}
+  }
 
 /* Variable weight settle: headings arrive a touch heavier, then relax. */
 .settle {
-  font-variation-settings: "wght" 300, "opsz" 144;
+  font-variation-settings: "wght" 300;
   transition: font-variation-settings 900ms var(--ease-out-soft);
 }
 .settle[data-entered="false"] {
-  font-variation-settings: "wght" 460, "opsz" 144;
+  font-variation-settings: "wght" 430;
 }
 
 /* ------------------------------------------------------------------ */
@@ -149,6 +152,7 @@ button {
 
 .mark {
   color: var(--accent-ink);
+  background-color: transparent;
   background-image: linear-gradient(var(--accent), var(--accent));
   background-repeat: no-repeat;
   background-position: 0 0;
@@ -284,7 +288,7 @@ button {
 .prose h2 {
   font-family: var(--font-display);
   font-weight: 300;
-  font-size: clamp(34px, 4.2vw, 52px);
+  font-size: clamp(28px, 3vw, 38px);
   line-height: 1.08;
   letter-spacing: -0.022em;
   margin-top: var(--section-gap);
@@ -344,18 +348,6 @@ button {
 }
 
 /* Wider-than-text breakout for figures and code */
-@utility breakout {
-  width: min(100vw - 2 * var(--gutter), 1040px);
-  max-width: none;
-  margin-left: 50%;
-  transform: translateX(-50%);
-}
-
-@media (min-width: 900px) {
-  .breakout-code {
-    margin-inline: -32px;
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* Code blocks                                                         */
@@ -526,6 +518,21 @@ button {
   stroke-linejoin: round;
 }
 
+}
+
+@utility breakout {
+  width: min(100vw - 2 * var(--gutter), 1040px);
+  max-width: none;
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 900px) {
+  .breakout-code {
+    margin-inline: -32px;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Motion preferences                                                  */
 /* ------------------------------------------------------------------ */
@@ -554,4 +561,41 @@ button {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Range input used as a diagram scrubber */
+.scrub {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  background: transparent;
+}
+.scrub::-webkit-slider-runnable-track {
+  height: 2px;
+  background: rgb(255 255 255 / 0.14);
+  border-radius: 2px;
+}
+.scrub::-moz-range-track {
+  height: 2px;
+  background: rgb(255 255 255 / 0.14);
+}
+.scrub::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 0;
+  transition: transform 150ms ease-out;
+}
+.scrub::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 0;
+}
+.scrub:hover::-webkit-slider-thumb {
+  transform: scale(1.25);
 }

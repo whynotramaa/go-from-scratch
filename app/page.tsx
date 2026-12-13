@@ -33,7 +33,7 @@ export default function Home() {
         </ul>
         <SettleHeading
           as="h1"
-          className="display mt-8 text-[clamp(64px,13vw,184px)] leading-[0.92] tracking-[-0.035em]"
+          className="display mt-8 text-[clamp(48px,8vw,112px)] leading-[0.95] tracking-[-0.03em]"
         >
           Go, Ground Up
         </SettleHeading>
@@ -59,11 +59,11 @@ export default function Home() {
       <section className="frame mt-[var(--section-gap)]" aria-labelledby="contents-title">
         <div className="grid gap-y-12 md:grid-cols-12">
           <div className="md:col-span-4">
-            <h2 id="contents-title" className="display text-[clamp(40px,5vw,64px)]">
+            <h2 id="contents-title" className="display text-[clamp(32px,3.4vw,44px)]">
               Contents
             </h2>
             <p className="mt-5 max-w-[30ch] text-[15.5px] leading-[1.65] text-ink-2">
-              About {Math.round(totalMinutes / 60)} hours of reading and {totalExercises} exercises.
+              About {totalMinutes >= 90 ? `${Math.round(totalMinutes / 60)} hours` : `${totalMinutes} minutes`} of reading and {totalExercises} exercises.
               Every snippet compiles, and every output shown is the real one.
             </p>
           </div>

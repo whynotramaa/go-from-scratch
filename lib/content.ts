@@ -171,7 +171,3 @@ export function artPath(n: number, crop: "tall" | "wide") {
   const rel = `/art/ch${pad(n)}-${crop}.webp`;
   return fs.existsSync(path.join(ROOT, "public", rel)) ? rel : null;
 }
-
-export function fontAvailable(file: string) {
-  return fs.existsSync(path.join(ROOT, "public", "fonts", file));
-}

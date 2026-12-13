@@ -50,7 +50,7 @@ export function Playground({
               <p className="label" style={{ color: "var(--accent)" }}>
                 [ Playground · Chapter {pad(chapter.number)} ]
               </p>
-              <h2 id="playground-title" className="display mt-5 text-[clamp(44px,6vw,76px)]">
+              <h2 id="playground-title" className="display mt-5 text-[clamp(34px,4.2vw,52px)]">
                 Your turn
               </h2>
             </div>

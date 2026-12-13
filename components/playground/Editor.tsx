@@ -33,9 +33,11 @@ const theme = EditorView.theme(
   {
     "&": { backgroundColor: "#121212", color: "#D6D6D6", fontSize: "14.5px", height: "100%" },
     ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.6", padding: "20px 0" },
+    ".cm-gutters, .cm-gutterElement": { fontFamily: "var(--font-mono)", lineHeight: "1.6" },
     ".cm-content": { caretColor: "#00ADD8", padding: "0 24px 0 8px" },
     ".cm-gutters": { backgroundColor: "#121212", color: "#4a4a4a", border: "none", paddingLeft: "12px" },
-    ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.035)" },
+    ".cm-activeLine": { backgroundColor: "transparent" },
+    "&.cm-focused .cm-activeLine": { backgroundColor: "rgba(255,255,255,0.035)" },
     ".cm-activeLineGutter": { backgroundColor: "transparent", color: "#8a8a8a" },
     "&.cm-focused": { outline: "none" },
     ".cm-cursor": { borderLeftColor: "#00ADD8", borderLeftWidth: "2px" },
@@ -100,6 +102,8 @@ export function Editor({
       }),
     });
     view.current = v;
+    // Line heights were measured with the fallback font; measure again once the real one is in.
+    document.fonts?.ready.then(() => v.requestMeasure());
     return () => v.destroy();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
