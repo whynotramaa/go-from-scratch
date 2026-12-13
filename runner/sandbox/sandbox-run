@@ -1,0 +1,31 @@
+#!/bin/bash
+# Runs inside the sandbox container. Reads a tar of .go files on stdin.
+#   sandbox-run run  <race:0|1>   build, then run the program
+#   sandbox-run test <race:0|1>   go test -json
+set -u
+umask 077
+export HOME=/tmp GOTMPDIR=/tmp GOCACHE=/tmp/gocache GOMODCACHE=/opt/gomod \
+       GOPROXY=off GOFLAGS=-mod=mod GOTOOLCHAIN=local GOTELEMETRY=off CGO_ENABLED=1
+
+mkdir -p /tmp/w /tmp/gocache
+# The image ships a warm build cache; copy it so this run can write to its own.
+cp -a /opt/gocache/. /tmp/gocache/ 2>/dev/null
+cd /tmp/w
+tar -x -f - --no-same-owner --no-same-permissions || { echo "bad archive" >&2; exit 2; }
+cp /opt/template/go.mod /opt/template/go.sum .
+
+race=()
+[ "${2:-0}" = "1" ] && race=(-race)
+
+case "${1:-run}" in
+  test)
+    exec timeout -s KILL 20 go test -json -count=1 -timeout=10s "${race[@]}" .
+    ;;
+  run)
+    if ! go build "${race[@]}" -o /tmp/prog . 2>/tmp/build.err; then
+      sed 's#^\./##' /tmp/build.err >&2
+      exit 100
+    fi
+    exec timeout -s KILL 10 /tmp/prog
+    ;;
+esac

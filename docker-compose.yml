@@ -1,0 +1,16 @@
+# docker compose build sandbox && docker compose up runner
+services:
+  sandbox:
+    # Built once; never started by compose. The runner launches it per request.
+    build: ./runner/sandbox
+    image: ggu-sandbox:go1.27.5
+    profiles: ["build-only"]
+
+  runner:
+    build: ./runner
+    ports:
+      - "8088:8088"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: ["-addr", ":8088", "-sandbox", "docker", "-origins", "${RUNNER_ORIGINS:-http://localhost:3000}"]
+    restart: unless-stopped
