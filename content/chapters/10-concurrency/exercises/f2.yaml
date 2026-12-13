@@ -1,0 +1,70 @@
+kind: fix
+title: Stuck forever
+prompt: "`SumSquares` squares each number in its own goroutine and adds up the results. It deadlocks. Fix it so it returns the right total."
+starter: |
+  package kata
+
+  import "sync"
+
+  // SumSquares returns the sum of the squares of nums.
+  func SumSquares(nums []int) int {
+  	results := make(chan int)
+  	var wg sync.WaitGroup
+  	for _, n := range nums {
+  		wg.Go(func() {
+  			results <- n * n
+  		})
+  	}
+  	wg.Wait()
+  	close(results)
+
+  	total := 0
+  	for r := range results {
+  		total += r
+  	}
+  	return total
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestSumSquares(t *testing.T) {
+  	if got := SumSquares([]int{1, 2, 3}); got != 14 {
+  		t.Errorf("SumSquares = %d, want 14", got)
+  	}
+  	if got := SumSquares(nil); got != 0 {
+  		t.Errorf("SumSquares(nil) = %d, want 0", got)
+  	}
+  }
+solution: |
+  package kata
+
+  import "sync"
+
+  // SumSquares returns the sum of the squares of nums.
+  func SumSquares(nums []int) int {
+  	results := make(chan int)
+  	var wg sync.WaitGroup
+  	for _, n := range nums {
+  		wg.Go(func() {
+  			results <- n * n
+  		})
+  	}
+  	go func() {
+  		wg.Wait()
+  		close(results)
+  	}()
+
+  	total := 0
+  	for r := range results {
+  		total += r
+  	}
+  	return total
+  }
+explanation: |
+  Each send waits for a receiver, but the receiving loop only starts after `wg.Wait()`, which waits for the sends. Everyone waits for everyone. Moving the wait-and-close into its own goroutine lets the loop receive while the workers send. A buffered channel of `len(nums)` also works.
+hints:
+  - On an unbuffered channel, who has to be ready before a send can finish?
+  - When does the receiving loop start?
+  - "Something else could wait for the workers and close the channel..."

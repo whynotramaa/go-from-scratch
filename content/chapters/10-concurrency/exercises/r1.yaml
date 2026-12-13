@@ -1,0 +1,14 @@
+kind: recall
+title: The smallest constraint
+from: 9
+prompt: A generic function only uses `==` on its type parameter. Which constraint should it ask for?
+choices:
+  - any
+  - comparable
+  - cmp.Ordered
+  - ~int
+answer: 1
+explanation: |
+  `any` doesn't promise `==`, and `cmp.Ordered` asks for more than you need. `comparable` is exactly right.
+hints:
+  - Ask for as little as you need.

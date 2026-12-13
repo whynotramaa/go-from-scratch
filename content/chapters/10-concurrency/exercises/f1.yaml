@@ -1,0 +1,56 @@
+kind: fix
+title: Lost increments
+prompt: "`CountHits` starts `n` goroutines that each record one hit. The race detector fails the test. Make it safe without removing the goroutines."
+race: true
+starter: |
+  package kata
+
+  import "sync"
+
+  // CountHits records n hits concurrently and returns the total.
+  func CountHits(n int) int {
+  	hits := 0
+  	var wg sync.WaitGroup
+  	for range n {
+  		wg.Go(func() {
+  			hits++
+  		})
+  	}
+  	wg.Wait()
+  	return hits
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestCountHits(t *testing.T) {
+  	if got := CountHits(500); got != 500 {
+  		t.Errorf("CountHits(500) = %d, want 500", got)
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"sync"
+  	"sync/atomic"
+  )
+
+  // CountHits records n hits concurrently and returns the total.
+  func CountHits(n int) int {
+  	var hits atomic.Int64
+  	var wg sync.WaitGroup
+  	for range n {
+  		wg.Go(func() {
+  			hits.Add(1)
+  		})
+  	}
+  	wg.Wait()
+  	return int(hits.Load())
+  }
+explanation: |
+  `hits++` is a read, an add and a write, and two goroutines can interleave them. An `atomic.Int64` makes each add one indivisible step. A `sync.Mutex` around `hits++` works too.
+hints:
+  - "`hits++` isn't one step."
+  - Look in `sync/atomic`, or use a `sync.Mutex`.

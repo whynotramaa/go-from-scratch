@@ -1,0 +1,69 @@
+kind: build
+title: A timeout that doesn't leak
+prompt: "Write `WithTimeout(f func() int, d time.Duration) (int, bool)`. Run `f` in a goroutine. If it returns within `d`, give back its result and true. Otherwise give back 0 and false straight away. The goroutine must still be able to finish when `f` returns late, so nothing is left stuck."
+starter: |
+  package kata
+
+  import "time"
+
+  // WithTimeout runs f, giving up after d.
+  func WithTimeout(f func() int, d time.Duration) (int, bool) {
+  	return 0, false
+  }
+tests: |
+  package kata
+
+  import (
+  	"runtime"
+  	"testing"
+  	"time"
+  )
+
+  func TestWithTimeout(t *testing.T) {
+  	v, ok := WithTimeout(func() int { return 7 }, 200*time.Millisecond)
+  	if v != 7 || !ok {
+  		t.Fatalf("fast: got %d, %v, want 7, true", v, ok)
+  	}
+
+  	before := runtime.NumGoroutine()
+  	start := time.Now()
+  	v, ok = WithTimeout(func() int {
+  		time.Sleep(80 * time.Millisecond)
+  		return 9
+  	}, 10*time.Millisecond)
+  	if v != 0 || ok {
+  		t.Fatalf("slow: got %d, %v, want 0, false", v, ok)
+  	}
+  	if time.Since(start) > 60*time.Millisecond {
+  		t.Fatalf("slow: waited %v, should give up after about 10ms", time.Since(start))
+  	}
+
+  	time.Sleep(200 * time.Millisecond)
+  	if after := runtime.NumGoroutine(); after > before {
+  		t.Errorf("goroutine leaked: %d before, %d after", before, after)
+  	}
+  }
+solution: |
+  package kata
+
+  import "time"
+
+  // WithTimeout runs f, giving up after d.
+  func WithTimeout(f func() int, d time.Duration) (int, bool) {
+  	result := make(chan int, 1)
+  	go func() {
+  		result <- f()
+  	}()
+  	select {
+  	case v := <-result:
+  		return v, true
+  	case <-time.After(d):
+  		return 0, false
+  	}
+  }
+explanation: |
+  `select` races the result against a timer. The buffer of one is the important part: when nobody is listening any more, the late send still succeeds, so the goroutine ends instead of blocking forever.
+hints:
+  - "`select` can wait on a result channel and `time.After(d)` at the same time."
+  - What happens to the goroutine's send if nobody ever receives?
+  - A buffer of one gives the late send somewhere to go.

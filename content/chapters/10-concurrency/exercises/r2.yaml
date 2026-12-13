@@ -1,0 +1,14 @@
+kind: recall
+title: Keeping the cause
+from: 8
+prompt: Which verb in fmt.Errorf keeps the original error so errors.Is can find it?
+choices:
+  - "%v"
+  - "%s"
+  - "%w"
+  - "%e"
+answer: 2
+explanation: |
+  `%w` wraps. `%v` and `%s` keep only the text.
+hints:
+  - W for wrap.

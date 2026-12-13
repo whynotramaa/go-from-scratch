@@ -1,0 +1,35 @@
+kind: predict
+title: Loaded once
+prompt: "`config` is called three times. How many times does it load?"
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"sync"
+  )
+
+  var config = sync.OnceValue(func() string {
+  	fmt.Println("loading")
+  	return "ready"
+  })
+
+  func main() {
+  	fmt.Println(config(), config())
+  	fmt.Println(config())
+  }
+choices:
+  - "loading\nready ready\nready"
+  - "loading\nready ready\nloading\nready"
+  - "ready ready\nready"
+  - "loading\nloading\nready ready\nloading\nready"
+answer: |
+  loading
+  ready ready
+  ready
+explanation: |
+  `sync.OnceValue` runs the function on the first call only, and returns the saved result after that. The arguments to `Println` are evaluated before it prints, so "loading" comes first.
+trap: |
+  It's safe from many goroutines too: if several call it at once, the others wait for the first to finish.
+hints:
+  - How many times does a Once run its function?

@@ -1,0 +1,37 @@
+kind: predict
+title: Ranging until close
+prompt: A goroutine sends two values and closes the channel. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	ch := make(chan int)
+  	go func() {
+  		ch <- 1
+  		ch <- 2
+  		close(ch)
+  	}()
+  	for v := range ch {
+  		fmt.Print(v)
+  	}
+  	fmt.Println()
+  	v, ok := <-ch
+  	fmt.Println(v, ok)
+  }
+choices:
+  - "12\n0 false"
+  - "12\n2 true"
+  - "12 and then a deadlock"
+  - "21\n0 false"
+answer: |
+  12
+  0 false
+explanation: |
+  The range loop receives 1 and 2 in order, then stops when it sees the close. A receive on a closed, empty channel returns the zero value straight away, with `ok` false.
+trap: |
+  It's tempting to think receiving from a closed channel blocks or panics. It returns immediately, forever.
+hints:
+  - When does a range over a channel stop?
+  - What does a receive on a closed channel give back?

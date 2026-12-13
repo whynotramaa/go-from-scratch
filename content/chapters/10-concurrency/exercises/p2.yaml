@@ -1,0 +1,30 @@
+kind: predict
+title: select with default
+prompt: Nothing has been sent. What does select do?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	ch := make(chan string)
+  	select {
+  	case msg := <-ch:
+  		fmt.Println("got", msg)
+  	default:
+  		fmt.Println("nothing ready")
+  	}
+  }
+choices:
+  - "nothing ready"
+  - "got "
+  - "It blocks forever"
+  - "fatal error: deadlock"
+answer: |
+  nothing ready
+explanation: |
+  With a `default` case, `select` never waits. If no other case can go ahead right now, it runs `default`.
+trap: |
+  Without `default`, this would be a deadlock, because nobody ever sends.
+hints:
+  - What does a default case change about select?

@@ -1,0 +1,35 @@
+kind: predict
+title: Waiting for everyone
+prompt: Five goroutines each add to their own slot. What does main print?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"sync"
+  )
+
+  func main() {
+  	words := []string{"a", "bb", "ccc"}
+  	lengths := make([]int, len(words))
+  	var wg sync.WaitGroup
+  	for i, w := range words {
+  		wg.Go(func() { lengths[i] = len(w) })
+  	}
+  	wg.Wait()
+  	fmt.Println(lengths)
+  }
+choices:
+  - "[1 2 3]"
+  - "[3 3 3]"
+  - "[0 0 0]"
+  - "It changes from run to run"
+answer: |
+  [1 2 3]
+explanation: |
+  Each loop round has its own `i` and `w`, and each goroutine writes a different slot, so there's no race. `wg.Wait()` makes sure every write has happened before `main` prints.
+trap: |
+  Before Go 1.22, all goroutines might have shared the last `i` and `w`, giving `[0 0 3]` or worse.
+hints:
+  - Does each goroutine write to the same memory?
+  - What does `wg.Wait()` guarantee?

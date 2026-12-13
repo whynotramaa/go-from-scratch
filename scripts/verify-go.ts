@@ -117,7 +117,7 @@ for (const file of chapters) {
       for (const [k, v] of [["starter", ex.starter], ["solution", ex.solution], ["tests", ex.tests]] as const) {
         if (k !== "starter") gofmtCheck(`${where} ${k}`, v);
       }
-      const args = ["test", ...(ex.race ? ["-race"] : []), "-count=1", "."];
+      const args = ["test", ...(ex.race ? ["-race"] : []), "-count=1", "-timeout=20s", "."];
       const s = workspace({ "kata.go": ex.starter, "kata_test.go": ex.tests });
       const rs = sh("go", args, s);
       if (rs.code === 0) fail(where, "starter already passes the tests");
