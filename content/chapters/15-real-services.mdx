@@ -2,7 +2,7 @@
 number: 15
 title: Real Services
 short: Real services
-hook: "This is where the pieces come together. Go's net/http is a production web server out of the box, and with a router, a few middlewares, JSON handling, a database pool and a clean shutdown, you have a real service, with no framework at all."
+hook: "Go's net/http is a production web server out of the box. Add a router, a few middlewares, JSON handling, a database pool and a clean shutdown, and you have a real service with no framework at all."
 accent: "#B388FF"
 readTime: 38
 outcomes:
@@ -14,17 +14,15 @@ outcomes:
   - Know where gRPC fits and when to reach for it
 ---
 
-## A city at night
+## No framework required
 
-Picture a city at night from a high window. Every lit window is a server. Delivery bikes weave between them, each one a request carrying a little package to a specific address, waiting for a reply, and riding back. Some bikes get checked at a gate on the way in. Some addresses are busy and the bikes queue. When the city closes for the night, the gates shut, but every bike already inside is allowed to finish its delivery.
+A web service takes requests, runs them through some checks, routes each to the right handler, writes a response, and needs a clean way to stop. This chapter builds one from the standard library alone.
 
-That's a web service: requests arriving, passing through checks, reaching the right handler, and getting a response, plus a clean way to stop. This chapter builds one piece by piece, using only the standard library.
-
-If you come from Node, you're used to Express or Fastify. From Python, Flask, FastAPI or Django. In Go, many teams use **no framework at all**. `net/http` is fast, battle-tested and serves a large share of the internet's traffic. Frameworks like chi, echo and gin exist, and they're fine, but since Go 1.22 the standard router covers what most services need.
+From Node you're used to Express or Fastify, and from Python, Flask, FastAPI or Django. Many Go teams use **no framework**. `net/http` is fast and heavily used in production. Routers like chi, echo and gin exist and are fine, but since Go 1.22 the standard router handles what most services need.
 
 ## Handlers and the router
 
-Everything in `net/http` is built on one interface:
+All of `net/http` rests on one interface:
 
 ```go
 type Handler interface {
@@ -32,9 +30,9 @@ type Handler interface {
 }
 ```
 
-A handler gets a `ResponseWriter` to write the response into, and the `Request`. That's it. Most of the time you write a plain function with that signature, and `http.HandlerFunc` turns it into a Handler.
+A handler gets a `ResponseWriter` to write the response into, and the `Request`. That's all. Usually you write a plain function with that signature and `http.HandlerFunc` turns it into a Handler.
 
-The router, `http.ServeMux`, matches requests to handlers. Since Go 1.22, its patterns can include **the HTTP method** and **wildcards** in the path:
+The router, `http.ServeMux`, matches requests to handlers. Since Go 1.22 its patterns can include **the HTTP method** and **wildcards** in the path:
 
 ```go title="main.go" run
 package main
@@ -86,26 +84,26 @@ GET    /                  200 "home"
 GET    /nope              404 "404 page not found\n"
 ```
 
-We called the router directly with recorded requests (as in chapter 13), so the program runs without a network. With a real server it behaves exactly the same.
+We called the router directly with recorded requests (as in chapter 13), so the program runs with no network. A real server behaves identically.
 
 What the patterns mean:
 
-- **`GET /users/{id}`** only matches GET requests, and `{id}` matches one path segment. `r.PathValue("id")` reads it.
-- **`{path...}`** at the end matches the rest of the path, slashes and all.
-- **`/{$}`** matches only `/` exactly. Without `{$}`, a pattern ending in `/` matches everything under it.
-- A path that exists with the **wrong method** gets `405 Method Not Allowed` automatically, and an unknown path gets `404`.
+- **`GET /users/{id}`** matches only GET requests, and `{id}` matches one path segment, read with `r.PathValue("id")`.
+- **`{path...}`** at the end matches the rest of the path, slashes included.
+- **`/{$}`** matches exactly `/`. Without `{$}`, a pattern ending in `/` matches everything below it.
+- A known path with the **wrong method** gets `405 Method Not Allowed` automatically, and an unknown path gets `404`.
 
-When two patterns could match, the **more specific** one wins, so `GET /users/me` beats `GET /users/{id}` for `/users/me`, whatever order you registered them in.
+When two patterns both match, the **more specific** one wins, so `GET /users/me` beats `GET /users/{id}` for `/users/me` regardless of registration order.
 
 <Margin lang="js">
-`mux.HandleFunc("GET /users/{id}", h)` is Express's `app.get("/users/:id", h)`, and `r.PathValue("id")` is `req.params.id`. There's no `res.json()`, but you'll write a three-line helper for that in a moment.
+`mux.HandleFunc("GET /users/{id}", h)` is Express's `app.get("/users/:id", h)`, and `r.PathValue("id")` is `req.params.id`. There's no `res.json()`, but you'll write a three-line helper for it shortly.
 </Margin>
 
 <Takeaway>A handler is func(w, r). ServeMux patterns take a method and wildcards, like "GET /users/&#123;id&#125;", read with r.PathValue.</Takeaway>
 
 ## Middleware
 
-<Term id="middleware">Middleware</Term> is code that runs around every request: logging, authentication, recovering from panics, adding headers, timing. In Go, a middleware is just **a function that takes a handler and returns a new handler** that does something before and after calling the original.
+<Term id="middleware">Middleware</Term> runs around every request: logging, authentication, panic recovery, headers, timing. In Go a middleware is **a function that takes a handler and returns a new handler** that does something before and after calling the original.
 
 ```go title="main.go" run
 package main
@@ -193,7 +191,7 @@ status 500
 
 ```
 
-`logging(recoverer(requireKey(mux)))` wraps the router in three layers, like an onion. A request goes in through the outer layer first, and the response comes back out through it last. Step through one request:
+`logging(recoverer(requireKey(mux)))` wraps the router in three layers. A request enters through the outermost layer first, and the response leaves through it last. Step through one request:
 
 <Flow
   caption="Middleware wraps handlers like layers of an onion. A request passes inward through each layer, and the response passes back out in reverse."
@@ -214,15 +212,15 @@ status 500
   ]}
 />
 
-Notice the order matters. `recoverer` sits outside `requireKey`, so even a panic inside the auth code is caught. `logging` is outermost, so it sees every request, including the rejected ones. When you add a middleware, ask where in the onion it needs to sit.
+Order matters. `recoverer` sits outside `requireKey`, so a panic in the auth code is still caught. `logging` is outermost, so it sees every request, rejected ones included. When adding a middleware, decide which layer it belongs in.
 
-`net/http`'s own server also recovers panics in handlers, so one bad request never kills the process. Your own recoverer is still useful, because it lets you return a clean 500 and log the details your way.
+`net/http`'s server recovers handler panics itself, so one bad request never kills the process. Your own recoverer is still worth having because it returns a clean 500 and logs the details your way.
 
 <Takeaway>Middleware is func(http.Handler) http.Handler. Wrap the router in layers; the outermost layer runs first and finishes last.</Takeaway>
 
 ## A JSON API
 
-Most services speak JSON. Here's a small, complete API for a to-do list, with input validation, proper status codes and a lock around shared data, because every request runs in its own goroutine (chapter 10).
+Most services speak JSON. Here's a small, complete to-do API with input validation, correct status codes, and a lock around shared data, since every request runs in its own goroutine (chapter 10).
 
 ```go title="main.go" run
 package main
@@ -321,19 +319,19 @@ GET /todos/7 → 404 {"error":"not found"}
 GET /todos/abc → 400 {"error":"id must be a number"}
 ```
 
-The parts worth copying into your own services:
+The parts worth copying:
 
-- **A `writeJSON` helper** sets the content type, the status and encodes the body. **Order matters**: headers must be set before `WriteHeader`, and `WriteHeader` must come before the body. Once the body starts, the status and headers have already been sent.
-- **`http.MaxBytesReader`** caps the request body at 1 MB. Without it, a client can send you a 10 GB body. Always limit what you read from the network.
-- **Validate, then act.** Bad JSON is `400 Bad Request`. JSON that parses but makes no sense is `422 Unprocessable Entity`. A missing thing is `404`. Clients rely on these codes.
-- **Methods on a `Store`** make handlers that share state. `mux.HandleFunc("POST /todos", s.create)` passes a method value (chapter 6), so each handler has its store.
-- **The mutex** protects the map, because the server runs each request in its own goroutine. Leave it out, and `go test -race` will tell you about it.
+- **A `writeJSON` helper** sets the content type, writes the status and encodes the body. **Order matters**: set headers before `WriteHeader`, and call `WriteHeader` before writing the body. Once the body starts, status and headers are already sent.
+- **`http.MaxBytesReader`** caps the request body at 1 MB. Without it a client can send a 10 GB body. Always limit what you read from the network.
+- **Validate, then act.** Malformed JSON is `400 Bad Request`. JSON that parses but makes no sense is `422 Unprocessable Entity`. A missing resource is `404`. Clients depend on these codes.
+- **Methods on a `Store`** give handlers shared state. `mux.HandleFunc("POST /todos", s.create)` registers a method value (chapter 6), so each handler carries its store.
+- **The mutex** protects the map, because the server runs each request in its own goroutine. Leave it out and `go test -race` will report it.
 
 <Takeaway>Set headers, then WriteHeader, then the body. Limit request bodies, validate input, and answer with honest status codes.</Takeaway>
 
 ## Databases with database/sql
 
-`database/sql` is the standard interface to SQL databases. It doesn't talk to any database itself. You add a **driver** for yours, like `github.com/jackc/pgx/v5/stdlib` for PostgreSQL or `modernc.org/sqlite` for SQLite, usually with a blank import that registers it.
+`database/sql` is the standard interface to SQL databases. It doesn't speak to any database itself. You add a **driver**, like `github.com/jackc/pgx/v5/stdlib` for PostgreSQL or `modernc.org/sqlite` for SQLite, usually through a blank import that registers it.
 
 ```go title="store.go" build
 package store
@@ -386,27 +384,27 @@ func UserByEmail(ctx context.Context, db *sql.DB, email string) (User, error) {
 }
 ```
 
-The things that matter most:
+What matters most:
 
-**`*sql.DB` is a pool, not a connection.** Open it **once** when the program starts and share it everywhere. Each query borrows a connection from the pool and gives it back. Opening a new `sql.DB` per request is one of the most common performance bugs in Go services.
+**`*sql.DB` is a pool, not a connection.** Open it **once** at start-up and share it. Each query borrows a connection and returns it. Opening a new `sql.DB` per request is one of the most common performance bugs in Go services.
 
-**Configure the pool.** `SetMaxOpenConns` caps how many connections you'll hold, which protects the database from being swamped. `SetConnMaxLifetime` recycles old connections, which plays well with load balancers and failovers. And `sql.Open` doesn't actually connect, so `PingContext` checks the database is reachable at start-up, when a failure is easy to understand.
+**Configure the pool.** `SetMaxOpenConns` caps how many connections you hold, which protects the database from being swamped. `SetConnMaxLifetime` recycles old connections, which plays well with load balancers and failovers. `sql.Open` doesn't actually connect, so call `PingContext` at start-up to confirm the database is reachable while a failure is still easy to diagnose.
 
-**Always use placeholders** (`$1` for Postgres, `?` for MySQL and SQLite) and pass values separately. Never build SQL by gluing strings together with user input: that's how SQL injection happens.
+**Always use placeholders** (`$1` for Postgres, `?` for MySQL and SQLite) and pass values separately. Never build SQL by concatenating user input. That's how SQL injection happens.
 
 **Pass the context.** `QueryRowContext` and friends cancel the query when the request's context is cancelled, so a client hanging up doesn't leave a slow query running.
 
-**Close rows.** For queries that return many rows, `rows, err := db.QueryContext(...)` must be followed by `defer rows.Close()`, a `for rows.Next()` loop, and a final check of `rows.Err()`. Forgetting `Close` leaks a connection from the pool until it runs dry.
+**Close rows.** A multi-row `rows, err := db.QueryContext(...)` needs `defer rows.Close()`, a `for rows.Next()` loop, and a final `rows.Err()` check. Forgetting `Close` leaks a pooled connection, and enough leaks drain the pool.
 
-**Translate errors at the boundary.** `sql.ErrNoRows` becomes the store's own `ErrNotFound` sentinel (chapter 8), so the HTTP layer can turn it into a 404 without knowing anything about SQL.
+**Translate errors at the boundary.** `sql.ErrNoRows` becomes the store's own `ErrNotFound` sentinel (chapter 8), so the HTTP layer can map it to a 404 without knowing anything about SQL.
 
-Many teams add a little help on top: `sqlc` generates type-safe Go code from your SQL queries, and `pgx` can be used directly for Postgres-specific features. Full ORMs exist too, but plain SQL with a thin layer is the most common choice in Go.
+Many teams add a thin layer on top: `sqlc` generates type-safe Go from your SQL queries, and `pgx` can be used directly for Postgres-specific features. Full ORMs exist, but plain SQL with a small wrapper is the most common choice in Go.
 
 <Takeaway>Open one *sql.DB at start-up and share it: it's a pool. Configure its limits, use placeholders, pass contexts and close rows.</Takeaway>
 
 ## Configuration
 
-Services read their configuration at start-up, and the most common source in Go is **environment variables**, as the twelve-factor style recommends. Keep it simple and strict: read everything into one struct in `main`, fail loudly when something is missing or invalid, and pass the values down.
+Services read configuration at start-up, and in Go the usual source is **environment variables**, in the twelve-factor style. Keep it simple and strict: read everything into one struct in `main`, fail loudly when something is missing or invalid, and pass the values down.
 
 ```go title="main.go" run
 package main
@@ -466,17 +464,17 @@ func main() {
 WORKERS: strconv.Atoi: parsing "many": invalid syntax
 ```
 
-Every setting has a sensible default or a clear error, and the error names the variable. A service that refuses to start with a clear message is far better than one that starts and fails mysteriously an hour later. The `flag` package works the same way for command-line options, and many services support both.
+Every setting has a sensible default or a clear error naming the variable. A service that refuses to start with a clear message beats one that starts and fails mysteriously an hour later. The `flag` package works the same way for command-line options, and many services support both.
 
-Keep secrets like passwords and API keys in the environment (or a secret manager), never in the code or in `go.mod`'s repository.
+Secrets like passwords and API keys belong in the environment or a secret manager, never in code or anywhere in the repository.
 
 <Takeaway>Load configuration once at start-up into a struct, with defaults and clear errors, and pass it down.</Takeaway>
 
 ## Graceful shutdown
 
-When you deploy a new version, the old one is told to stop, usually with a `SIGTERM` signal. If it just exits, every request in flight fails. A <Term id="graceful-shutdown">graceful shutdown</Term> stops accepting new connections, lets the requests already in progress finish, and then exits.
+During a deploy the old process is told to stop, usually with `SIGTERM`. If it just exits, every in-flight request fails. A <Term id="graceful-shutdown">graceful shutdown</Term> stops accepting new connections, lets in-progress requests finish, then exits.
 
-Here's a full `main`, with timeouts on the server and a clean shutdown when the process gets `SIGINT` (Ctrl-C) or `SIGTERM`:
+A full `main` with server timeouts and a clean shutdown on `SIGINT` (Ctrl-C) or `SIGTERM`:
 
 ```go title="main.go" build
 package main
@@ -530,15 +528,15 @@ func main() {
 }
 ```
 
-The flow is:
+The flow:
 
-1. **Start the server in a goroutine**, so `main` can wait for a signal. `ListenAndServe` always returns an error; `http.ErrServerClosed` is the normal one after `Shutdown`, so it isn't treated as a failure.
-2. **Wait for the signal.** `signal.NotifyContext` gives a context that's cancelled when the process receives `SIGINT` or `SIGTERM`.
-3. **Shut down with a deadline.** `srv.Shutdown` closes the listener so no new connections arrive, waits for active requests to finish, then returns. The 20-second context caps how long you'll wait, so a stuck request can't hold up the deploy forever.
+1. **Start the server in a goroutine** so `main` can wait for a signal. `ListenAndServe` always returns an error; `http.ErrServerClosed` is the normal one after `Shutdown`, so it isn't treated as a failure.
+2. **Wait for the signal.** `signal.NotifyContext` returns a context that's cancelled when the process gets `SIGINT` or `SIGTERM`.
+3. **Shut down with a deadline.** `srv.Shutdown` closes the listener so no new connections arrive, waits for active requests, then returns. The 20-second context caps the wait so one stuck request can't block the deploy forever.
 
-Notice the four **timeouts** on `http.Server`. The defaults are zero, meaning "no limit", which lets a slow or malicious client hold a connection open forever. `ReadHeaderTimeout` in particular protects against the "slowloris" attack, where a client sends headers one byte at a time. Always set them in production. Security linters such as `gosec` flag a server without them.
+Look at the four **timeouts** on `http.Server`. They default to zero, meaning no limit, which lets a slow or malicious client hold a connection open indefinitely. `ReadHeaderTimeout` in particular defends against "slowloris", where a client sends headers one byte at a time. Set them in production. Security linters such as `gosec` flag a server without them.
 
-Here's the same shutdown run for real, on a random free port, so you can see it work:
+The same shutdown run for real on a random free port:
 
 ```go title="main.go" run
 package main
@@ -593,13 +591,13 @@ request got: finished
 new requests refused: true
 ```
 
-The request was already in progress when `Shutdown` was called, so the server waited for it to finish before returning. New requests after that are refused, because the listener is closed. That's exactly what you want during a deploy.
+The request was already in progress when `Shutdown` was called, so the server waited for it before returning. Requests after that are refused because the listener is closed. That's the behavior you want during a deploy.
 
 <Takeaway>Set server timeouts, start the server in a goroutine, wait for a signal, then Shutdown with a deadline so in-flight requests finish.</Takeaway>
 
 ## gRPC, briefly
 
-HTTP with JSON is the right default for public APIs and anything a browser talks to. For services talking to **each other** inside a company, many Go teams use **gRPC**, a framework from Google that runs on HTTP/2 and uses Protocol Buffers for messages.
+JSON over HTTP is the right default for public APIs and anything a browser calls. For services calling **each other** inside a company, many Go teams use **gRPC**, a framework from Google that runs over HTTP/2 and encodes messages with Protocol Buffers.
 
 You describe the API in a `.proto` file:
 
@@ -614,8 +612,8 @@ message GetUserRequest { int64 id = 1; }
 message User { int64 id = 1; string email = 2; }
 ```
 
-A code generator (`protoc` with the Go plugins, or `buf`) turns it into Go types and an interface. You implement the interface on the server, and clients call a generated method that looks like a local function call.
+A code generator (`protoc` with the Go plugins, or `buf`) turns it into Go types and an interface. The server implements the interface, and clients call a generated method that looks like a local function call.
 
-What you gain: a strict, versioned contract that both sides are generated from, compact binary messages, streaming in both directions, and deadlines that pass across services automatically through `context`. What it costs: a build step, tooling, and messages you can't read with `curl`. A reasonable rule: use JSON over HTTP until the contract between internal services becomes painful to keep in sync, then consider gRPC. Go is one of gRPC's best-supported languages, and much of the cloud-native ecosystem, like Kubernetes, is built that way.
+You get a strict, versioned contract that both sides are generated from, compact binary messages, streaming in both directions, and deadlines that propagate across services through `context`. You pay with a build step, more tooling, and messages you can't read with `curl`. A reasonable rule: use JSON over HTTP until keeping the contract between internal services in sync becomes painful, then consider gRPC. Go is one of gRPC's best-supported languages, and much of the cloud-native world, Kubernetes included, uses it.
 
 <Takeaway>Use JSON over HTTP by default. Reach for gRPC for internal service-to-service calls that need strict contracts or streaming.</Takeaway>
