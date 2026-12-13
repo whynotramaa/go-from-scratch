@@ -69,6 +69,7 @@ for (const file of chapters) {
   const fence = /```(\w+)([^\n]*)\n([\s\S]*?)```(?:\s*\n```output\n([\s\S]*?)```)?/g;
   let m: RegExpExecArray | null;
   let n = 0;
+  let prev: { name: string; src: string } | null = null;
   while ((m = fence.exec(content))) {
     const [, lang, meta, body, output] = m;
     if (lang !== "go") continue;
@@ -76,7 +77,23 @@ for (const file of chapters) {
     const where = `${slug} block ${n}${/title="([^"]+)"/.exec(meta)?.[1] ? ` (${/title="([^"]+)"/.exec(meta)![1]})` : ""}`;
     const src = clean(body);
     const flags = meta.split(/\s+/);
+    const title = /title="([^"]+)"/.exec(meta)?.[1] ?? "main.go";
     if (!flags.includes("nofmt")) gofmtCheck(where, src);
+    if (flags.includes("test")) {
+      checks++;
+      const files: Record<string, string> = { [title]: src };
+      if (prev) files[prev.name] = prev.src;
+      const dir = workspace(files);
+      const extra = flags.find((f) => f.startsWith("args="))?.slice(5).split(",") ?? ["-v"];
+      const r = sh("go", ["test", "-count=1", "-timeout=60s", ...extra, "."], dir);
+      if (r.code !== 0 && !flags.includes("fails")) fail(where, `go test exit ${r.code}\n${r.out}`);
+      else if (output !== undefined) {
+        const t = (s: string) => norm(s).replace(/\d+(\.\d+)?(ns|µs|ms|s)\b/g, "T").replace(/^(Benchmark[^\s-]+)(-\d+)?\s+\d+/gm, "$1 N").replace(/\d+(\.\d+)? ns\/op/g, "T ns/op").replace(/[ \t]+/g, " ");
+        if (t(r.out) !== t(output)) fail(where, `test output mismatch\n--- want\n${output}--- got\n${r.out}`);
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
+    prev = { name: title, src };
     if (flags.includes("run")) {
       checks++;
       const dir = workspace({ "main.go": src });
