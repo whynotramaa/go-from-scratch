@@ -1,0 +1,30 @@
+kind: predict
+title: Numbers from loose JSON
+prompt: Decoding into `map[string]any`. What type is the number?
+code: |
+  package main
+
+  import (
+  	"encoding/json"
+  	"fmt"
+  )
+
+  func main() {
+  	var m map[string]any
+  	json.Unmarshal([]byte(`{"n": 7}`), &m)
+  	_, isInt := m["n"].(int)
+  	fmt.Printf("%T %v\n", m["n"], isInt)
+  }
+choices:
+  - "int true"
+  - "float64 false"
+  - "int64 false"
+  - "json.Number false"
+answer: |
+  float64 false
+explanation: |
+  JSON doesn't say whether a number is whole, so decoding into `any` always gives `float64`. Decode into a struct with an `int` field to get an int.
+trap: |
+  Asserting `.(int)` on a decoded JSON number is a very common bug, and the comma-ok form makes it fail silently.
+hints:
+  - JSON has one number type. Which Go type can hold any JSON number?

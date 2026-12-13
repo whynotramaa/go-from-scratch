@@ -1,0 +1,14 @@
+kind: recall
+title: A semaphore in Go
+from: 11
+prompt: What's the simplest way to let at most 3 goroutines do some work at once?
+choices:
+  - runtime.GOMAXPROCS(3)
+  - A buffered channel of capacity 3 used as tickets
+  - An unbuffered channel
+  - time.Sleep between goroutine starts
+answer: 1
+explanation: |
+  Sending into a buffered channel takes a ticket and receiving gives it back. The fourth sender blocks until a ticket is free.
+hints:
+  - Something that holds exactly three things.

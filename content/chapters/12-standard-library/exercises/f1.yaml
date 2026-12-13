@@ -1,0 +1,54 @@
+kind: fix
+title: Parse a config line
+prompt: "`ParseLine` reads `key = value` lines, trimming spaces around both parts, and reports false for lines without an `=`. The test fails. Fix it."
+starter: |
+  package kata
+
+  import "strings"
+
+  // ParseLine splits "key = value" into its trimmed parts.
+  func ParseLine(line string) (key, value string, ok bool) {
+  	parts := strings.Split(line, "=")
+  	return parts[0], parts[1], true
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestParseLine(t *testing.T) {
+  	cases := []struct {
+  		in, key, value string
+  		ok             bool
+  	}{
+  		{"port = 8080", "port", "8080", true},
+  		{"  name=go  ", "name", "go", true},
+  		{"url = a=b", "url", "a=b", true},
+  		{"no equals here", "", "", false},
+  	}
+  	for _, c := range cases {
+  		k, v, ok := ParseLine(c.in)
+  		if k != c.key || v != c.value || ok != c.ok {
+  			t.Errorf("ParseLine(%q) = %q, %q, %v; want %q, %q, %v", c.in, k, v, ok, c.key, c.value, c.ok)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import "strings"
+
+  // ParseLine splits "key = value" into its trimmed parts.
+  func ParseLine(line string) (key, value string, ok bool) {
+  	k, v, found := strings.Cut(line, "=")
+  	if !found {
+  		return "", "", false
+  	}
+  	return strings.TrimSpace(k), strings.TrimSpace(v), true
+  }
+explanation: |
+  `Split` cuts at every `=`, so a value containing `=` loses its tail, and a line with no `=` panics on `parts[1]`. `strings.Cut` splits only at the first one and tells you whether it found it. Then trim both sides.
+hints:
+  - What does Split do with `a=b` in the value?
+  - There's a function that splits only once and reports whether it found the separator.
+  - Don't forget the spaces around the `=`.

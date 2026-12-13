@@ -1,0 +1,28 @@
+kind: predict
+title: string(65)
+prompt: Two ways to turn a number into a string. What prints?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"strconv"
+  )
+
+  func main() {
+  	n := 65
+  	fmt.Println(string(rune(n)), strconv.Itoa(n), fmt.Sprint(n))
+  }
+choices:
+  - "65 65 65"
+  - "A 65 65"
+  - "A A 65"
+  - "It doesn't compile"
+answer: |
+  A 65 65
+explanation: |
+  Converting an integer to a string gives the character with that code, and 65 is "A". To get the digits, use `strconv.Itoa` or `fmt.Sprint`.
+trap: |
+  In JavaScript, `String(65)` is "65". In Go, a conversion to string means "the character with this number".
+hints:
+  - What is Unicode character 65?

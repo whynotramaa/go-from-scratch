@@ -1,0 +1,14 @@
+kind: recall
+title: Cancelling a pipeline
+from: 11
+prompt: A pipeline consumer stops reading early. What stops the earlier stages from blocking forever on their sends?
+choices:
+  - Closing the output channel from the consumer
+  - Each send also selecting on ctx.Done(), and the consumer cancelling
+  - The garbage collector removes blocked goroutines
+  - Nothing, they finish on their own
+answer: 1
+explanation: |
+  Blocked goroutines are never collected. Each stage's send must also watch the context, and cancelling it lets every stage return.
+hints:
+  - Goroutines can't be killed from outside.

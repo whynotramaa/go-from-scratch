@@ -1,0 +1,35 @@
+kind: predict
+title: The JSON that came out empty
+prompt: The struct has data in it. What JSON comes out?
+code: |
+  package main
+
+  import (
+  	"encoding/json"
+  	"fmt"
+  )
+
+  type item struct {
+  	name  string
+  	Price int    `json:"price"`
+  	Note  string `json:"note,omitempty"`
+  }
+
+  func main() {
+  	b, _ := json.Marshal(item{name: "pen", Price: 3})
+  	fmt.Println(string(b))
+  }
+choices:
+  - "{\"name\":\"pen\",\"price\":3}"
+  - "{\"price\":3}"
+  - "{\"price\":3,\"note\":\"\"}"
+  - "{}"
+answer: |
+  {"price":3}
+explanation: |
+  `name` is lower-case, so it isn't exported and the JSON package can't see it. `Note` is empty and has `omitempty`, so it's left out.
+trap: |
+  In JavaScript, `JSON.stringify` includes every own property. Go only encodes exported fields.
+hints:
+  - Which fields can another package see?
+  - What does omitempty do with an empty string?

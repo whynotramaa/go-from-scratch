@@ -1,0 +1,69 @@
+kind: build
+title: A tiny word counter
+prompt: "Write `WordStats(r io.Reader) (lines, words int, longest string, err error)`. Read `r` line by line with a `bufio.Scanner`, count lines and words (split on whitespace), and track the longest word (the first one wins a tie). Return any read error."
+starter: |
+  package kata
+
+  import "io"
+
+  // WordStats counts lines and words in r and finds the longest word.
+  func WordStats(r io.Reader) (lines, words int, longest string, err error) {
+  	return 0, 0, "", nil
+  }
+tests: |
+  package kata
+
+  import (
+  	"errors"
+  	"io"
+  	"strings"
+  	"testing"
+  )
+
+  type failing struct{}
+
+  func (failing) Read([]byte) (int, error) { return 0, errors.New("disk on fire") }
+
+  func TestWordStats(t *testing.T) {
+  	l, w, long, err := WordStats(strings.NewReader("the quick brown\n\nfox jumps over\nlazy dogs"))
+  	if l != 4 || w != 8 || long != "quick" || err != nil {
+  		t.Errorf("got %d, %d, %q, %v; want 4, 8, quick, nil", l, w, long, err)
+  	}
+  	l, w, long, err = WordStats(strings.NewReader(""))
+  	if l != 0 || w != 0 || long != "" || err != nil {
+  		t.Errorf("empty input: got %d, %d, %q, %v", l, w, long, err)
+  	}
+  	var r io.Reader = failing{}
+  	if _, _, _, err := WordStats(r); err == nil {
+  		t.Errorf("want the read error, got nil")
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"bufio"
+  	"io"
+  	"strings"
+  )
+
+  // WordStats counts lines and words in r and finds the longest word.
+  func WordStats(r io.Reader) (lines, words int, longest string, err error) {
+  	sc := bufio.NewScanner(r)
+  	for sc.Scan() {
+  		lines++
+  		for _, w := range strings.Fields(sc.Text()) {
+  			words++
+  			if len(w) > len(longest) {
+  				longest = w
+  			}
+  		}
+  	}
+  	return lines, words, longest, sc.Err()
+  }
+explanation: |
+  The Scanner gives lines, `strings.Fields` gives words, and `sc.Err()` after the loop reports any read failure. Using `>` rather than `>=` keeps the first of equally long words.
+hints:
+  - "`for sc.Scan() { ... }` then `sc.Err()`."
+  - "`strings.Fields` splits a line into words."
+  - Which comparison keeps the first word on a tie?

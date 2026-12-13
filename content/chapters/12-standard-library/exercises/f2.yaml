@@ -1,0 +1,56 @@
+kind: fix
+title: JSON with the wrong names
+prompt: "`Encode` should produce `{\"user_id\":7,\"display_name\":\"ana\"}` and leave the token out entirely. Fix the struct, not the function."
+starter: |
+  package kata
+
+  import "encoding/json"
+
+  // Profile is what the API returns.
+  type Profile struct {
+  	UserID      int
+  	DisplayName string
+  	token       string
+  	Token       string
+  }
+
+  // Encode returns p as JSON.
+  func Encode(p Profile) string {
+  	b, _ := json.Marshal(p)
+  	return string(b)
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestEncode(t *testing.T) {
+  	got := Encode(Profile{UserID: 7, DisplayName: "ana", Token: "s3cret"})
+  	want := `{"user_id":7,"display_name":"ana"}`
+  	if got != want {
+  		t.Errorf("Encode = %s\nwant      %s", got, want)
+  	}
+  }
+solution: |
+  package kata
+
+  import "encoding/json"
+
+  // Profile is what the API returns.
+  type Profile struct {
+  	UserID      int    `json:"user_id"`
+  	DisplayName string `json:"display_name"`
+  	token       string
+  	Token       string `json:"-"`
+  }
+
+  // Encode returns p as JSON.
+  func Encode(p Profile) string {
+  	b, _ := json.Marshal(p)
+  	return string(b)
+  }
+explanation: |
+  Struct tags set the JSON names, and `json:"-"` keeps a field out of the JSON entirely. The unexported `token` is already invisible to the JSON package.
+hints:
+  - JSON names come from struct tags.
+  - Which tag means "never include this field"?

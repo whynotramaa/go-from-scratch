@@ -1,0 +1,28 @@
+kind: predict
+title: Formatting a date
+prompt: The layout uses Go's reference time. What does it print?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"time"
+  )
+
+  func main() {
+  	t := time.Date(2027, time.July, 4, 9, 5, 0, 0, time.UTC)
+  	fmt.Println(t.Format("02/01/2006 15:04"), t.Format("Jan 2"))
+  }
+choices:
+  - "04/07/2027 09:05 Jul 4"
+  - "07/04/2027 09:05 Jul 4"
+  - "02/01/2006 15:04 Jan 2"
+  - "04/07/2027 9:05 July 4"
+answer: |
+  04/07/2027 09:05 Jul 4
+explanation: |
+  In the layout, `02` means the day, `01` the month, `2006` the year, `15` the 24-hour hour and `04` the minute. `Jan 2` means short month name and day without padding.
+trap: |
+  The layout isn't printed literally. Each piece of the reference date stands for that part of your time.
+hints:
+  - The reference time is Mon Jan 2 15:04:05 2006. Which number is the day?

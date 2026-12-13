@@ -1,0 +1,28 @@
+kind: predict
+title: Split versus Fields
+prompt: The same text, split two ways. How many pieces each?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"strings"
+  )
+
+  func main() {
+  	s := "a  b c"
+  	fmt.Println(len(strings.Split(s, " ")), len(strings.Fields(s)))
+  }
+choices:
+  - "3 3"
+  - "4 3"
+  - "3 4"
+  - "5 3"
+answer: |
+  4 3
+explanation: |
+  `Split` cuts at every single space, so the double space leaves an empty piece: `["a" "" "b" "c"]`. `Fields` splits on runs of whitespace and drops empty pieces.
+trap: |
+  Python's `"a  b c".split()` with no argument acts like Fields, but `.split(" ")` acts like Go's Split. It's easy to mix them up.
+hints:
+  - What's between the two spaces?
