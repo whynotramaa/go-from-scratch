@@ -1,6 +1,7 @@
 import rough from "roughjs";
 import type { Options } from "roughjs/bin/core";
 import { DrawingFrame } from "./DrawingFrame";
+import { DoodleFrame } from "./DoodleFrame";
 
 /*
  * Hand-drawn diagrams, rendered on the server. Every shape goes through
@@ -116,6 +117,31 @@ export function Sketch({
         {children}
       </svg>
     </DrawingFrame>
+  );
+}
+
+/** A drawing with no frame or caption, for page furniture like the home hero. */
+export function Doodle({
+  w,
+  h,
+  alt,
+  intro,
+  className,
+  children,
+}: {
+  w: number;
+  h: number;
+  alt: string;
+  intro?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <DoodleFrame intro={intro} className={className}>
+      <svg viewBox={`0 0 ${w} ${h}`} className="block h-auto w-full" role="img" aria-label={alt}>
+        {children}
+      </svg>
+    </DoodleFrame>
   );
 }
 
