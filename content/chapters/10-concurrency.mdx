@@ -2,7 +2,7 @@
 number: 10
 title: Concurrency
 short: Concurrency
-hook: Go was built for programs that do many things at once. Goroutines are cheap enough to start by the thousand, channels let them pass work safely, and the race detector catches you when you share memory the wrong way. This is the chapter Go is famous for.
+hook: Go was built for programs that do many things at once. Goroutines are cheap enough to start by the thousand, channels pass work between them safely, and the race detector tells you when you've shared memory the wrong way. This is the chapter Go is known for.
 accent: "#FF8A3D"
 readTime: 40
 outcomes:
@@ -14,27 +14,25 @@ outcomes:
   - Cancel work with context, and recognise deadlocks and goroutine leaks
 ---
 
-## A packed ramen shop
+## Goroutines, channels, and one proverb
 
-Picture a small ramen shop at the busiest hour of the night. There are a dozen cooks in a tiny kitchen. Order tickets come in through a little window. One cook boils noodles, another pours broth, another adds toppings, and a bowl slides back out through the window when it's ready. Nobody shouts across the room to ask what anyone else is doing. The tickets and the bowls passing through the window are how they work together.
+A busy kitchen works because cooks hand dishes through a window instead of reaching into each other's pots. A concurrent Go program is organized the same way:
 
 <CooksSketch />
 
-That shop is a Go program doing many things at once:
-
 - each **cook** is a <Term id="goroutine">goroutine</Term>, a function running at the same time as others;
 - the **window** is a <Term id="channel">channel</Term>, a safe way to hand a value from one goroutine to another;
-- and the rule of the kitchen, "pass the bowl, don't reach into someone else's pot", is the Go proverb: **don't communicate by sharing memory; share memory by communicating.**
+- the kitchen rule is the Go proverb: **don't communicate by sharing memory; share memory by communicating.**
 
-Before we start, one word on two words. **Concurrency** means structuring a program as several independent tasks that can make progress at overlapping times. **Parallelism** means actually running things at the same instant, on several CPU cores. Go gives you concurrency, and when your machine has several cores, it also runs your goroutines in parallel, without you changing any code.
+Two words that get mixed up. **Concurrency** means structuring a program as independent tasks whose progress overlaps in time. **Parallelism** means running things at the same instant on several cores. Go gives you concurrency, and on a multi-core machine it also runs goroutines in parallel without any code changes.
 
-If you know JavaScript, you know a single thread with an event loop, where `async` functions take turns. If you know Python, you know threads limited by the GIL (or `asyncio`, which is like JavaScript's model). Go is different from both: goroutines really do run at the same time, on all your cores, and any goroutine can block without stopping the others.
+JavaScript has a single thread with an event loop where `async` functions take turns. Python has threads limited by the GIL, or `asyncio`, which resembles JavaScript's model. Go is unlike both: goroutines really run simultaneously across all your cores, and any goroutine can block without stalling the others.
 
 ## Starting goroutines
 
-You start a goroutine by putting `go` in front of a function call. The call starts running in the background, and your code moves on straight away without waiting for it.
+Put `go` in front of a function call and the call runs in the background while your code moves on immediately.
 
-That raises the first problem: if `main` finishes, the whole program ends, even if goroutines are still running. So you need a way to **wait**. The simplest one is `sync.WaitGroup`:
+That causes the first problem. When `main` returns the program exits, even if goroutines are still running, so you need a way to **wait**. The simplest is `sync.WaitGroup`:
 
 ```go title="main.go" run
 package main
@@ -63,9 +61,9 @@ func main() {
 [0 1 4 9 16]
 ```
 
-`wg.Go(f)` starts `f` in a new goroutine and counts it. `wg.Wait()` blocks until every goroutine it started has returned. Each goroutine writes only to its **own** slot of `results`, so they never touch the same memory, and the result is the same every time.
+`wg.Go(f)` starts `f` in a new goroutine and counts it. `wg.Wait()` blocks until every goroutine it started has returned. Each goroutine writes only to its **own** slot of `results`, so none of them touch the same memory and the output is the same on every run.
 
-`WaitGroup.Go` was added in Go 1.25. In older code you'll see the longer form, which does the same thing by hand:
+`WaitGroup.Go` arrived in Go 1.25. Older code uses the longer form, which does the same by hand:
 
 ```go
 wg.Add(1)
@@ -75,40 +73,40 @@ go func() {
 }()
 ```
 
-Notice that the closure uses `i` safely. Since Go 1.22, every loop iteration has its own `i` (chapter 3). Before that, all five goroutines might have seen the same `i`, which was one of the most common Go bugs of all time.
+The closure uses `i` safely because since Go 1.22 each iteration has its own `i` (chapter 3). Before that, all five goroutines could see the same `i`, which was one of the most common Go bugs ever.
 
-How cheap is a goroutine? It starts with a stack of just a few kilobytes, which grows as needed (chapter 16). An operating system thread usually reserves a megabyte or more. So starting ten thousand goroutines is normal, and even a million is possible on an ordinary laptop.
+How cheap is a goroutine? It starts with a stack of a few kilobytes that grows as needed (chapter 16), where an operating system thread typically reserves a megabyte or more. Ten thousand goroutines is ordinary, and a million is possible on a normal laptop.
 
 <Margin lang="js">
-`go f()` is a bit like calling an `async` function without `await`: it starts, and you carry on. But a goroutine isn't tied to an event loop. It can block on a slow call, and other goroutines keep running on other threads.
+`go f()` is a bit like calling an `async` function without `await`: it starts and you carry on. But a goroutine isn't tied to an event loop. It can block on a slow call while others keep running on other threads.
 </Margin>
 
 <Takeaway>go f() starts f running at the same time as your code. Use a WaitGroup to wait for goroutines to finish.</Takeaway>
 
 ## How the scheduler runs them
 
-Your program might have ten thousand goroutines, and your machine has maybe eight cores. Something has to decide which goroutine runs where, and when. That's the Go **scheduler**, built into every Go program. It uses three kinds of things, usually called <Term id="gmp">G, M and P</Term>:
+A program might have ten thousand goroutines on a machine with eight cores. Deciding which goroutine runs where and when is the job of the Go **scheduler**, built into every Go program. It juggles three things, usually called <Term id="gmp">G, M and P</Term>:
 
 - **G** is a goroutine: the function, its stack and where it's up to.
-- **M** is a machine thread: a real operating system thread that runs code.
-- **P** is a processor: a permission slot for running Go code, with its own queue of goroutines waiting to run. There's one P per core by default (`GOMAXPROCS`).
+- **M** is a machine thread, a real OS thread that executes code.
+- **P** is a processor: a slot that grants permission to run Go code, with its own queue of runnable goroutines. By default there's one P per core (`GOMAXPROCS`).
 
-An M must hold a P to run goroutines. It takes the next G from its P's queue and runs it until the G blocks, finishes or has had a fair turn. Step through the diagram to see what happens when queues get uneven, and when a goroutine blocks:
+An M must hold a P to run goroutines. It takes the next G from its P's queue and runs it until the G blocks, finishes or has had a fair share of time. Step through the diagram to see what happens when queues get uneven and when a goroutine blocks:
 
 <SchedulerDiagram />
 
-Two ideas are worth remembering from that picture:
+Two things to take from it:
 
-1. **Work stealing.** If one P runs out of goroutines while another has a long queue, the idle one steals half of the other's queue. All cores stay busy without you doing anything.
-2. **Blocking doesn't waste a core.** When a goroutine waits on a channel, a lock or the network, the scheduler parks it and runs another one on the same thread. When a goroutine makes a slow system call, the scheduler hands its P to another thread so Go code keeps running.
+1. **Work stealing.** When one P runs out of goroutines while another has a long queue, the idle P steals half of it. Every core stays busy with no effort from you.
+2. **Blocking doesn't waste a core.** When a goroutine waits on a channel, a lock or the network, the scheduler parks it and runs another on the same thread. When a goroutine enters a slow system call, the scheduler hands its P to another thread so Go code keeps running.
 
-You almost never think about the scheduler directly. But knowing it exists explains why "just start a goroutine" is a reasonable answer in Go when it would be a scary one in most other languages.
+You almost never deal with the scheduler directly. Knowing it's there explains why "just start a goroutine" is a reasonable answer in Go when it would be an alarming one in most languages.
 
 <Takeaway>The scheduler runs many goroutines on a few threads, one P per core, and steals work so no core sits idle.</Takeaway>
 
-## Channels: passing values safely
+## Channels pass values safely
 
-A channel is a pipe with a type. One goroutine sends a value in, and another receives it out. You make a channel with `make`, send with `ch <- v`, and receive with `<-ch`.
+A channel is a typed pipe. One goroutine sends a value in and another receives it. Create one with `make`, send with `ch <- v`, receive with `<-ch`.
 
 ```go title="main.go" run
 package main
@@ -131,29 +129,29 @@ func main() {
 ping
 ```
 
-The channel from `make(chan string)` is **unbuffered**: it has no room to store anything. So a send blocks until another goroutine is ready to receive, and a receive blocks until another goroutine sends. The two goroutines meet at the channel, and the value passes directly from one to the other. That meeting also means `main` waits here for the goroutine, so we didn't need a WaitGroup.
+`make(chan string)` creates an **unbuffered** channel with no storage. A send blocks until another goroutine is ready to receive, and a receive blocks until another goroutine sends. The two meet at the channel and the value passes straight across. Because of that meeting, `main` waits here for the goroutine, so no WaitGroup was needed.
 
-Step through it: watch the sender block until the receiver arrives.
+Step through it and watch the sender block until the receiver arrives:
 
 <ChannelDiagram />
 
 ### Buffered channels
 
-You can give a channel a buffer: `make(chan int, 2)` can hold two values. Sends only block when the buffer is full, and receives only block when it's empty. It's like a window shelf that holds two bowls: the cook can put down two before waiting for someone to pick one up.
+`make(chan int, 2)` creates a channel that holds two values. Sends block only when the buffer is full, and receives only when it's empty.
 
 <ChannelDiagram buffered={2} />
 
-A buffer smooths out bursts, when a sender is sometimes faster than a receiver. It doesn't make a program faster on average, and a big buffer can hide a bug where the receiver can't keep up. Start unbuffered, and add a buffer when you can say why.
+A buffer absorbs bursts, when the sender is sometimes faster than the receiver. It doesn't make a program faster on average, and a big buffer can hide the bug where the receiver can't keep up at all. Start unbuffered and add a buffer when you can say why.
 
 <Margin lang="py">
-A channel is close to Python's `queue.Queue`, which threads use to pass work. A buffered channel is a `Queue(maxsize=n)`. The difference is that channels are built into the language, and `select` (below) can wait on several at once.
+A channel is close to Python's `queue.Queue`, and a buffered channel is `Queue(maxsize=n)`. The difference is that channels are part of the language, and `select` (below) can wait on several at once.
 </Margin>
 
 <Takeaway>A channel passes values between goroutines. Unbuffered channels make sender and receiver meet. Buffered ones hold a few values.</Takeaway>
 
 ## Closing channels and ranging over them
 
-When a sender has nothing more to send, it can **close** the channel. Receivers can then finish up: a `for range` over a channel keeps receiving until the channel is closed and empty.
+When a sender has nothing more to send, it can **close** the channel. A `for range` over a channel keeps receiving until the channel is closed and drained.
 
 ```go title="main.go" run
 package main
@@ -194,25 +192,25 @@ sum: 10
 0 false
 ```
 
-`produce` returns a channel and fills it from a goroutine. The `defer close(out)` makes sure the channel gets closed when the goroutine finishes. The caller's `range` loop gets 1, 2, 3, 4, then stops when it sees the close.
+`produce` returns a channel and fills it from a goroutine, and `defer close(out)` closes it when that goroutine finishes. The caller's `range` receives 1, 2, 3, 4 and stops when it sees the close.
 
-Look at the return type, `<-chan int`. The arrow on the left means **receive-only**. The caller can read from it but can't send to it or close it. Direction in a channel type is a promise the compiler checks, and it makes the roles of each goroutine clear.
+The return type is `<-chan int`. An arrow on the left means **receive-only**: the caller can read but can't send or close. Channel direction is a promise the compiler enforces, and it makes each goroutine's role obvious.
 
-The second half shows what closing does to receivers. Values already in the buffer are still delivered. After that, every receive returns straight away with the zero value and `ok == false`. That "comma ok" form is how you tell "received a real 0" from "the channel is closed".
+The second half shows what closing does for receivers. Values already buffered are still delivered. After that every receive returns immediately with the zero value and `ok == false`, which is how you tell a real 0 from a closed channel.
 
-Three rules about closing, all of which cause panics if you break them:
+Three rules about closing, each of which panics when broken:
 
 1. **Only the sender closes.** A receiver can't know whether more values are coming.
-2. **Close once.** Closing an already-closed channel panics.
+2. **Close once.** Closing a closed channel panics.
 3. **Never send on a closed channel.** That panics too.
 
-You don't have to close every channel. Closing is a signal that says "no more values". Only send it when a receiver is waiting for that signal, like a `range` loop.
+You don't have to close every channel. Closing is a "no more values" signal, and you only need it when a receiver waits for that signal, like a `range` loop.
 
 <Takeaway>The sender closes a channel to say "no more values". range over a channel stops at the close.</Takeaway>
 
-## select: waiting on several channels
+## select waits on several channels
 
-`select` is like a `switch` for channels. It waits until one of its cases can go ahead, and then runs that case. If several are ready at once, it picks one at random, so no channel is starved.
+`select` is a `switch` for channel operations. It waits until one case can proceed and runs that case. If several are ready together it picks one at random, so no channel is starved.
 
 The most common use is a **timeout**:
 
@@ -263,19 +261,19 @@ queued
 queue full, try later
 ```
 
-In the first `select`, two things race: the lookup's result and a timer from `time.After`. The timer fires first, so we give up.
+The first `select` races the lookup's result against a timer from `time.After`. The timer wins, so we give up.
 
-Now look closely at `slowLookup`. Its channel has a buffer of **one**. That's not an accident. After we give up, nobody will ever receive from that channel. With an unbuffered channel, the goroutine's send would block **forever**, and the goroutine would never finish. That's called a <Term id="goroutine">goroutine</Term> leak, and we'll come back to it. With a buffer of one, the send succeeds, the goroutine ends, and the channel is garbage collected.
+Now look at `slowLookup`. Its channel has a buffer of **one**, on purpose. After we give up, nobody will ever receive from that channel. With an unbuffered channel, the goroutine's send would block **forever** and the goroutine would never finish, which is a <Term id="goroutine">goroutine</Term> leak (more on those below). With a buffer of one the send succeeds, the goroutine exits, and the channel gets garbage collected.
 
-The second and third `select`s use `default`. A `default` case runs immediately if no other case is ready, which turns a blocking operation into a "try it, and move on if you can't" check. The first send fits in the buffer; the second doesn't, so `default` runs.
+The second and third `select`s have a `default` case, which runs immediately when nothing else is ready. That turns a blocking operation into "try, and move on if you can't". The first send fits in the buffer, the second doesn't, so `default` runs.
 
 <Takeaway>select waits on several channel operations and runs whichever is ready first. Add time.After for a timeout, or default to never block.</Takeaway>
 
-## Sharing memory safely: Mutex and atomic
+## Sharing memory safely with Mutex and atomic
 
-Channels aren't the only tool. Sometimes several goroutines really do need to update the same thing, like a counter or a cache. If they do it without care, you get a <Term id="data-race">data race</Term>: two goroutines touching the same memory at the same time, with at least one of them writing. The result is unpredictable, and can be silently wrong.
+Channels aren't the only tool. Sometimes several goroutines do need to update one thing, like a counter or a cache. Done carelessly that's a <Term id="data-race">data race</Term>: two goroutines touching the same memory at the same time with at least one writing. The result is unpredictable and can be silently wrong.
 
-Here's a race, and the tool that finds it. Run this with `go run -race .`:
+Here's a race and the tool that finds it. Run it with `go run -race .`:
 
 ```go title="main.go" build
 package main
@@ -298,7 +296,7 @@ func main() {
 }
 ```
 
-The race detector reports something like this (trimmed, and your addresses and goroutine numbers will differ):
+The race detector reports something like this (trimmed; your addresses and goroutine numbers will differ):
 
 ```text
 ==================
@@ -313,11 +311,11 @@ Previous write at 0x00c000018138 by goroutine 9:
 ...
 ```
 
-It names the line (`count++`), and shows two goroutines that touched it without any coordination. `count++` looks like one step, but it's really three: read `count`, add one, write it back. Two goroutines can both read 41, both add one, and both write 42. One increment is lost. Without `-race`, the program might print 1000, or 987, or 1000 again, depending on luck.
+It names the line (`count++`) and shows two goroutines that touched it with no coordination. `count++` looks like one step but is three: read `count`, add one, write it back. Two goroutines can both read 41, both add one, and both write 42, losing an increment. Without `-race` the program might print 1000, or 987, or 1000 again, depending on timing.
 
-**Always run your tests with `-race`** (`go test -race ./...`) in CI. It's one of Go's best tools, and it only finds races in code that actually runs, so good test coverage makes it stronger.
+**Run tests with `-race` in CI** (`go test -race ./...`). It's one of Go's best tools. It only finds races in code that actually executes, so test coverage makes it more useful.
 
-There are two everyday fixes. A <Term id="mutex">mutex</Term> (short for "mutual exclusion") is a lock that only one goroutine can hold at a time. And for a single number, the `sync/atomic` package has types whose operations really are one indivisible step:
+There are two everyday fixes. A <Term id="mutex">mutex</Term> ("mutual exclusion") is a lock only one goroutine can hold at a time. For a single number, `sync/atomic` has types whose operations really are one indivisible step:
 
 ```go title="main.go" run race
 package main
@@ -364,11 +362,11 @@ func main() {
 750 250 1000
 ```
 
-`Visit` locks the mutex, updates the map, and unlocks it with `defer`, so the unlock happens even if something panics. While one goroutine holds the lock, any other goroutine calling `Lock` waits its turn. Putting the mutex in the struct, right next to the data it protects, is the usual Go style. And because a `Stats` contains a mutex, its methods use a pointer receiver: copying a mutex would make two separate locks (chapter 5).
+`Visit` locks the mutex, updates the map, and unlocks with `defer`, so the unlock happens even on a panic. While one goroutine holds the lock, others calling `Lock` wait. Putting the mutex in the struct next to the data it guards is normal Go style. And since `Stats` contains a mutex, its methods use pointer receivers, because copying a mutex creates two separate locks (chapter 5).
 
-`atomic.Int64` is simpler and faster for one number: `Add` and `Load` are each a single, safe step.
+`atomic.Int64` is simpler and faster for one number: `Add` and `Load` are each a single safe operation.
 
-A few more tools in `sync` you'll meet:
+More from `sync` that you'll run into:
 
 | Tool | What it does |
 | --- | --- |
@@ -377,17 +375,17 @@ A few more tools in `sync` you'll meet:
 | `sync.OnceValue` | Like `Once`, but returns the function's result to every caller. Great for lazy set-up. |
 | `sync.Map` | A map safe for concurrent use, tuned for keys written once and read many times. Usually a plain map plus a mutex is clearer. |
 
-How do you choose between channels and a mutex? A rough guide: **use channels to pass ownership of data** from one goroutine to another, or to signal events. **Use a mutex to guard state** that stays in one place, like a cache or a counter. If you find yourself building a channel-based lock, use a mutex. If you find a mutex held across a long chain of steps between goroutines, try channels.
+Channels or a mutex? Roughly: **use channels to pass ownership of data** between goroutines or to signal events, and **use a mutex to guard state** that stays put, like a cache or a counter. If you're building a lock out of channels, use a mutex. If a mutex is held across a long sequence of steps involving several goroutines, try channels.
 
 <Margin lang="py">
-Python's GIL makes `count += 1` seem safe in threads, but it isn't guaranteed even there. In Go there's no GIL at all, so a race is a real bug on every run. Treat every shared variable as needing a lock, an atomic or a channel.
+The GIL makes `count += 1` look safe in Python threads, though it isn't guaranteed even there. Go has no GIL, so a race is a real bug on every run. Assume every shared variable needs a lock, an atomic or a channel.
 </Margin>
 
 <Takeaway>Two goroutines touching the same memory, one writing, is a data race. Guard shared state with a Mutex or an atomic, and test with -race.</Takeaway>
 
-## context: telling goroutines to stop
+## context tells goroutines to stop
 
-Real work often needs to be **cancelled**: the user closed the page, the request took too long, the program is shutting down. Goroutines can't be killed from outside. Instead, Go uses <Term id="context">context.Context</Term>, a value you pass down to every function doing work, which carries a cancel signal and an optional deadline.
+Real work often has to be **cancelled**: the user closed the page, the request took too long, the program is shutting down. You can't kill a goroutine from outside. Go uses <Term id="context">context.Context</Term> instead, a value passed down to every function doing work, carrying a cancel signal and optionally a deadline.
 
 ```go title="main.go" run
 package main
@@ -424,28 +422,28 @@ stopped: context deadline exceeded
 true
 ```
 
-`context.WithTimeout` makes a context that cancels itself after 35 milliseconds. It also returns a `cancel` function, which you must call when you're done (the `defer` does it), so the timer is released.
+`context.WithTimeout` returns a context that cancels itself after 35 milliseconds, plus a `cancel` function you must call when done (the `defer` handles it) so the timer is released.
 
-Inside `work`, each step waits on two things: the context's `Done()` channel, which closes when the context is cancelled, and the next 10ms tick. When the deadline passes, `Done()` closes, the select picks that case, and `work` returns. `ctx.Err()` tells you why: `context.DeadlineExceeded` for a timeout, or `context.Canceled` when someone called `cancel`.
+Each step in `work` waits on two things: the context's `Done()` channel, which closes on cancellation, and the next 10ms tick. When the deadline passes, `Done()` closes, `select` takes that case, and `work` returns. `ctx.Err()` says why: `context.DeadlineExceeded` for a timeout, `context.Canceled` when someone called `cancel`.
 
-The conventions are strict, and the whole Go ecosystem follows them:
+The whole Go ecosystem follows strict conventions here:
 
 - `ctx` is the **first parameter** of any function that does I/O or long work: `func Fetch(ctx context.Context, url string)`.
-- You pass the context **down**. Every incoming HTTP request has one (`r.Context()`), and it's cancelled if the client goes away.
+- Contexts are passed **down**. Every incoming HTTP request has one (`r.Context()`), cancelled if the client goes away.
 - Long-running loops **check `ctx.Done()`**. Standard library calls like `http.NewRequestWithContext` and database queries already do.
-- Don't store a context in a struct, and don't pass `nil`. Use `context.Background()` at the top of the program, or `context.TODO()` while you're still wiring things up.
+- Don't store a context in a struct and don't pass `nil`. Use `context.Background()` at the top of the program, or `context.TODO()` while you're still wiring things up.
 
 <Margin lang="js">
-`context` plays the role of JavaScript's `AbortController` and `AbortSignal`: you pass a signal down, and work checks it. `ctx.Done()` is the `abort` event, and `WithTimeout` is `AbortSignal.timeout(ms)`.
+`context` fills the role of JavaScript's `AbortController` and `AbortSignal`: pass a signal down, and the work checks it. `ctx.Done()` is the `abort` event and `WithTimeout` is `AbortSignal.timeout(ms)`.
 </Margin>
 
 <Takeaway>Pass a context.Context as the first argument to work that can be cancelled, and select on ctx.Done() in long loops.</Takeaway>
 
 ## Deadlocks and leaks
 
-Two failure modes are special to concurrent code. Learn to spot both.
+Concurrent code has two failure modes of its own, and you should be able to spot both.
 
-A **deadlock** is when every goroutine is waiting for something that will never happen. Here's the smallest one:
+A **deadlock** is every goroutine waiting for something that will never happen. The smallest one:
 
 ```go title="main.go" build
 package main
@@ -468,29 +466,29 @@ main.main()
 exit status 2
 ```
 
-The send on line 7 waits for a receiver, but the only goroutine that could receive is the one that's stuck sending. Go notices that **every** goroutine is blocked, and stops with a clear message. That detection only works when everything is stuck, though. If even one other goroutine is still running, say a web server, a partial deadlock just hangs quietly.
+The send on line 7 waits for a receiver, but the only goroutine that could receive is the one stuck sending. Go notices that **every** goroutine is blocked and stops with a clear message. That only works when everything is stuck. If one other goroutine is still running, say a web server, a partial deadlock just hangs without a word.
 
-A **goroutine leak** is quieter still: a goroutine blocks forever while the rest of the program carries on. It never finishes, and nothing ever frees its memory. You saw the classic shape in the `select` section: a goroutine sending its result on an unbuffered channel that nobody will receive from after a timeout. Do that once per request, and a server slowly fills its memory with stuck goroutines.
+A **goroutine leak** is quieter: one goroutine blocks forever while the rest of the program continues. It never finishes and its memory is never freed. The `select` section showed the classic shape, a goroutine sending its result on an unbuffered channel nobody reads after a timeout. Do that once per request and a server slowly fills with stuck goroutines.
 
-The habits that prevent both:
+Habits that prevent both:
 
-1. **Know how every goroutine you start will end.** Before writing `go`, ask: what makes this return?
+1. **Know how every goroutine you start will end.** Before typing `go`, ask what makes it return.
 2. **Give every blocking operation a way out**: a buffered result channel, a `ctx.Done()` case, or a close from the sender.
-3. **Keep the lock order the same everywhere.** Two goroutines locking `a` then `b`, and `b` then `a`, can each hold one and wait forever for the other.
+3. **Take locks in the same order everywhere.** If one goroutine locks `a` then `b` and another locks `b` then `a`, each can end up holding one and waiting forever for the other.
 
-## The memory model, in one page
+## The memory model on one page
 
-One last idea, which ties everything in this chapter together. Without coordination, there's **no guarantee** that a write in one goroutine is ever seen by another, or seen in the order it was made. The compiler and the CPU are both allowed to reorder memory operations, as long as a single goroutine can't tell.
+One idea ties the chapter together. Without coordination there is **no guarantee** that a write in one goroutine is ever seen by another, or seen in the order it happened. The compiler and the CPU may both reorder memory operations as long as a single goroutine can't tell.
 
-The Go memory model says when one goroutine is guaranteed to see another's writes. It's built on the idea of **happens before**. Some examples:
+The Go memory model says when one goroutine is guaranteed to see another's writes, in terms of **happens before**. Examples:
 
-- A send on a channel **happens before** the matching receive finishes. So anything the sender wrote before sending is visible to the receiver after receiving.
-- Closing a channel happens before a receive that sees the close.
-- An `Unlock` of a mutex happens before the next `Lock` returns.
+- A channel send **happens before** the matching receive completes, so whatever the sender wrote before sending is visible to the receiver afterwards.
+- Closing a channel happens before a receive that observes the close.
+- A mutex `Unlock` happens before the next `Lock` returns.
 - `wg.Wait()` returns only after everything the waited-for goroutines did.
 
 That's why every correct example in this chapter used one of these tools. `results[i] = i * i` was visible to `main` because of `wg.Wait()`. The map in `Stats` was safe because of the mutex.
 
-The practical rule is short: **if two goroutines touch the same variable and one of them writes, they must be ordered by a channel, a lock, an atomic or a WaitGroup.** If not, it's a data race, and the race detector will tell you so.
+The working rule: **if two goroutines touch the same variable and one writes, a channel, lock, atomic or WaitGroup must order them.** Otherwise it's a data race, and the race detector will say so.
 
 <Takeaway>Writes are only guaranteed visible to another goroutine through a channel, lock, atomic or WaitGroup. Anything else is a race.</Takeaway>
