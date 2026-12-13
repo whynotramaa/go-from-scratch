@@ -13,10 +13,8 @@ const OFFSETS = [0, 36, 12, 52, 20, 64, 8, 44, 28, 0, 56, 16, 40, 4, 60, 24, 48,
 
 export function ChapterIndex({
   chapters,
-  art,
 }: {
   chapters: ChapterMeta[];
-  art: React.ReactNode[];
 }) {
   const progress = useProgress();
   const firstUnread = Math.max(
@@ -69,31 +67,16 @@ export function ChapterIndex({
                 marginTop: OFFSETS[i % OFFSETS.length] / 2,
               }}
             >
-              {art[i] ? (
-                <>
-                  <div className="absolute inset-0">{art[i]}</div>
-                  <div
-                    aria-hidden
-                    className="absolute inset-0 transition-opacity duration-500"
-                    style={{
-                      background:
-                        "linear-gradient(to top, rgb(10 10 10 / 0.92) 0%, rgb(10 10 10 / 0.35) 45%, rgb(10 10 10 / 0) 70%)",
-                      opacity: open ? 1 : 0,
-                    }}
-                  />
-                </>
-              ) : (
-                <div
-                  aria-hidden
-                  className="absolute inset-0 border transition-[background-color,border-color] duration-500"
-                  style={{
-                    borderRadius: 10,
-                    borderColor: open ? `color-mix(in srgb, ${c.accent} 40%, transparent)` : "var(--line)",
-                    background: open ? `color-mix(in srgb, ${c.accent} 9%, var(--raised))` : "var(--raised)",
-                  }}
-                />
-              )}
-              {!art[i] && open ? (
+              <div
+                aria-hidden
+                className="absolute inset-0 border transition-[background-color,border-color] duration-500"
+                style={{
+                  borderRadius: 10,
+                  borderColor: open ? `color-mix(in srgb, ${c.accent} 40%, transparent)` : "var(--line)",
+                  background: open ? `color-mix(in srgb, ${c.accent} 9%, var(--raised))` : "var(--raised)",
+                }}
+              />
+              {open ? (
                 <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[10px] [animation:fade-in_700ms_ease-out_both]">
                   <ShaderField accent={c.accent} />
                 </div>
@@ -103,21 +86,19 @@ export function ChapterIndex({
                 className="absolute inset-x-0 top-0 h-[2px] transition-opacity duration-500"
                 style={{ background: c.accent, opacity: open ? 1 : 0.55 }}
               />
-              {/* open, without art: the number set large */}
-              {!art[i] ? (
-                <span
-                  aria-hidden
-                  className="display absolute left-7 top-6 text-[104px] leading-none transition-[opacity,transform] duration-500"
-                  style={{
-                    color: `color-mix(in oklab, ${c.accent} var(--atm), #000)`,
-                    opacity: open ? 1 : 0,
-                    transform: open ? "none" : "translateY(-8px)",
-                    transitionDelay: open ? "80ms" : "0ms",
-                  }}
-                >
-                  {pad(c.number)}
-                </span>
-              ) : null}
+              {/* open: the number set large */}
+              <span
+                aria-hidden
+                className="display absolute left-7 top-6 text-[104px] leading-none transition-[opacity,transform] duration-500"
+                style={{
+                  color: `color-mix(in oklab, ${c.accent} var(--atm), #000)`,
+                  opacity: open ? 1 : 0,
+                  transform: open ? "none" : "translateY(-8px)",
+                  transitionDelay: open ? "80ms" : "0ms",
+                }}
+              >
+                {pad(c.number)}
+              </span>
               {/* collapsed: the number, set vertically */}
               <span
                 aria-hidden
@@ -125,7 +106,7 @@ export function ChapterIndex({
                 style={{
                   writingMode: "vertical-rl",
                   transform: "translateX(-50%) rotate(180deg)",
-                  color: art[i] ? "rgb(255 255 255 / 0.85)" : "var(--color-ink-3)",
+                  color: "var(--color-ink-3)",
                   opacity: open ? 0 : 1,
                 }}
               >
@@ -177,19 +158,6 @@ export function ChapterIndex({
               role="listitem"
               className="relative block aspect-[9/13] w-[72vw] max-w-[320px] flex-none snap-start overflow-hidden rounded-[10px]"
             >
-              {art[i] ? (
-                <>
-                  <div className="absolute inset-0">{art[i]}</div>
-                  <div
-                    aria-hidden
-                    className="absolute inset-0"
-                    style={{
-                      background:
-                        "linear-gradient(to top, rgb(10 10 10 / 0.94) 0%, rgb(10 10 10 / 0.4) 50%, transparent 75%)",
-                    }}
-                  />
-                </>
-              ) : (
                 <>
                   <div
                     aria-hidden
@@ -203,7 +171,6 @@ export function ChapterIndex({
                     {pad(c.number)}
                   </span>
                 </>
-              )}
               <span aria-hidden className="absolute inset-x-0 top-0 h-[2px]" style={{ background: c.accent }} />
               <div className="absolute inset-x-0 bottom-0 p-5">
                 <span

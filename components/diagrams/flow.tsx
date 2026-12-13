@@ -79,10 +79,15 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
   const [text, setText] = useState(initial);
   const runes = useMemo(() => {
     const enc = new TextEncoder();
-    return Array.from(text).map((ch) => ({ ch, bytes: Array.from(enc.encode(ch)), cp: ch.codePointAt(0)! }));
+    let start = 0;
+    return Array.from(text).map((ch) => {
+      const bytes = Array.from(enc.encode(ch));
+      const r = { ch, bytes, cp: ch.codePointAt(0)!, start };
+      start += bytes.length;
+      return r;
+    });
   }, [text]);
   const byteLen = runes.reduce((s, r) => s + r.bytes.length, 0);
-  let offset = 0;
   return (
     <Figure
       caption="A Go string is a read-only slice of bytes, usually UTF-8. len counts bytes; ranging over a string walks runes. Type below to see the difference."
@@ -90,7 +95,7 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
     >
       {() => (
         <div>
-          <label className="label block text-[10.5px]" htmlFor="utf8-input">
+          <label className="label block text-[10.5px] normal-case" htmlFor="utf8-input">
             s :=
           </label>
           <input
@@ -100,7 +105,7 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
             spellCheck={false}
             className="mt-2 w-full border-b border-line-strong bg-transparent pb-2 font-mono text-[22px] text-ink outline-none transition-colors focus:border-[var(--accent)]"
           />
-          <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 font-mono text-[13px]">
+          <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 font-mono text-[13px]" aria-live="polite">
             <span className="text-ink-2">
               len(s) = <span style={{ color: "var(--accent-text)" }}>{byteLen}</span>
             </span>
@@ -108,15 +113,13 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
               utf8.RuneCountInString(s) = <span className="text-ink">{runes.length}</span>
             </span>
           </div>
-          <div className="mt-8 flex flex-wrap gap-2" aria-live="polite">
+          <div className="mt-8 flex flex-wrap gap-2">
             {runes.map((r, i) => {
-              const start = offset;
-              offset += r.bytes.length;
               return (
                 <div key={i} className="rounded-[8px] border border-line px-2.5 pt-2 pb-2.5">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-mono text-[18px] text-ink">{r.ch === " " ? "␠" : r.ch}</span>
-                    <span className="font-mono text-[10px] text-ink-3">i={start}</span>
+                    <span className="font-mono text-[10px] text-ink-3">i={r.start}</span>
                   </div>
                   <div className="mt-1 font-mono text-[10.5px] text-ink-3">U+{r.cp.toString(16).toUpperCase().padStart(4, "0")}</div>
                   <div className="mt-2 flex gap-1">

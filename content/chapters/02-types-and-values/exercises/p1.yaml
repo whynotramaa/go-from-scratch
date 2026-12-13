@@ -1,0 +1,27 @@
+kind: predict
+title: Integer division
+prompt: Three divisions, three different spellings of the same numbers. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	a := 9
+  	b := 2
+  	fmt.Println(a/b, 9.0/2, float64(a)/float64(b))
+  }
+choices:
+  - "4.5 4.5 4.5"
+  - "4 4.5 4.5"
+  - "4 4 4.5"
+  - "It doesn't compile"
+answer: |
+  4 4.5 4.5
+explanation: |
+  `a/b` divides two `int` values, so Go does integer division and drops the remainder. `9.0/2` uses untyped constants, and `9.0` makes the whole expression a float. Converting both variables to `float64` gives the same 4.5.
+trap: |
+  JavaScript would print 4.5 every time, because it only has one number type. Python 3 would too, since its `/` always returns a float. In Go, two ints always give an int.
+hints:
+  - What type are `a` and `b`?
+  - Dividing two integers in Go never produces a fraction.

@@ -1,0 +1,29 @@
+kind: predict
+title: Starting from nothing
+prompt: None of these variables is given a value. What does Go print?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	var n int
+  	var ok bool
+  	var s string
+  	var p *int
+  	fmt.Println(n, ok, len(s), p)
+  }
+choices:
+  - "0 false 0 <nil>"
+  - "undefined undefined undefined undefined"
+  - "0 false 0 0"
+  - "It doesn't compile"
+answer: |
+  0 false 0 <nil>
+explanation: |
+  Every variable starts at its zero value: `0` for numbers, `false` for bools, `""` for strings (length 0) and `nil` for pointers. `Println` shows a nil pointer as `<nil>`.
+trap: |
+  There's no `undefined` in Go, and reading a variable you never assigned is perfectly fine. It just holds its zero value.
+hints:
+  - Go has no "undefined". What is the default for each type?
+  - A pointer that points nowhere is nil.

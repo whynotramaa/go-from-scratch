@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { artPath, chapterMetas, GO_VERSION, PARTS } from "@/lib/content";
+import { chapterMetas, GO_VERSION, PARTS } from "@/lib/content";
 import { pad } from "@/lib/format";
-import { ArtSlot } from "@/components/ArtSlot";
 import { ChapterIndex, ContinueLink } from "@/components/ChapterIndex";
 import { SettleHeading } from "@/components/Motion";
 
@@ -9,22 +8,6 @@ export default function Home() {
   const chapters = chapterMetas();
   const totalMinutes = chapters.reduce((s, c) => s + c.readTime, 0);
   const totalExercises = chapters.reduce((s, c) => s + c.exerciseCount, 0);
-
-  // Only chapters that actually have artwork get an image slot.
-  const art = chapters.map((c, i) =>
-    artPath(c.number, "tall") ? (
-    <ArtSlot
-      key={c.slug}
-      number={c.number}
-      crop="tall"
-      accent={c.accent}
-      alt={`Chapter ${c.number} illustration: ${c.title}`}
-      sizes="(min-width: 1024px) 600px, 72vw"
-      priority={i < 3}
-      className="h-full w-full"
-    />
-    ) : null,
-  );
 
   return (
     <>
@@ -56,7 +39,7 @@ export default function Home() {
         <h2 id="index-title" className="sr-only">
           Chapters
         </h2>
-        <ChapterIndex chapters={chapters} art={art} />
+        <ChapterIndex chapters={chapters} />
       </section>
 
       <section className="frame mt-[var(--section-gap)]" aria-labelledby="contents-title">

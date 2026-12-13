@@ -1,0 +1,63 @@
+kind: build
+title: Human-friendly file sizes
+prompt: "Write `HumanSize(n int64) string` that formats a byte count using KB, MB and GB, where 1 KB is 1024 bytes. Show one decimal place for KB and up (`1.5 KB`), and plain bytes below 1024 (`512 B`). Use constants built with `iota`."
+starter: |
+  package kata
+
+  // HumanSize formats a byte count, for example "1.5 KB".
+  func HumanSize(n int64) string {
+  	return ""
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestHumanSize(t *testing.T) {
+  	tests := []struct {
+  		in   int64
+  		want string
+  	}{
+  		{0, "0 B"},
+  		{512, "512 B"},
+  		{1024, "1.0 KB"},
+  		{1536, "1.5 KB"},
+  		{5 * 1024 * 1024, "5.0 MB"},
+  		{3 << 30, "3.0 GB"},
+  	}
+  	for _, tt := range tests {
+  		if got := HumanSize(tt.in); got != tt.want {
+  			t.Errorf("HumanSize(%d) = %q, want %q", tt.in, got, tt.want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import "fmt"
+
+  const (
+  	_  = iota
+  	KB = 1 << (10 * iota)
+  	MB
+  	GB
+  )
+
+  // HumanSize formats a byte count, for example "1.5 KB".
+  func HumanSize(n int64) string {
+  	switch {
+  	case n >= GB:
+  		return fmt.Sprintf("%.1f GB", float64(n)/GB)
+  	case n >= MB:
+  		return fmt.Sprintf("%.1f MB", float64(n)/MB)
+  	case n >= KB:
+  		return fmt.Sprintf("%.1f KB", float64(n)/KB)
+  	}
+  	return fmt.Sprintf("%d B", n)
+  }
+explanation: |
+  The constants are untyped, so they work next to an `int64` in the comparisons and next to a `float64` in the divisions with no conversions. Check the biggest unit first so 3 GB doesn't come out as 3072 MB. `%.1f` prints one decimal place.
+hints:
+  - The KB, MB, GB block from the chapter is exactly what you need.
+  - Check from the biggest unit down.
+  - "`fmt.Sprintf(\"%.1f KB\", x)` gives one decimal place."

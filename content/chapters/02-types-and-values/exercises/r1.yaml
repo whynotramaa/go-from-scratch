@@ -1,0 +1,14 @@
+kind: recall
+title: Why didn't it compile?
+from: 1
+prompt: You declared `x := 5` inside `main` and never used it. What happens when you run `go build`?
+choices:
+  - It builds, and go vet warns you later
+  - It builds, and x is removed by the optimiser
+  - The build fails with "declared and not used"
+  - It builds, but only with the -unused flag
+answer: 2
+explanation: |
+  Like unused imports in chapter 1, unused local variables are compile errors in Go. The compiler treats them as a sign of a mistake.
+hints:
+  - Think about what happened with unused imports.

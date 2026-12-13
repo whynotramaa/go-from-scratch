@@ -1,0 +1,14 @@
+kind: recall
+title: Which tool fixes the layout?
+from: 1
+prompt: Your teammate's file uses spaces for indentation and puts braces on their own lines. Which command rewrites it into standard Go style?
+choices:
+  - go vet
+  - gofmt -w
+  - go build -fmt
+  - go test -style
+answer: 1
+explanation: |
+  `gofmt -w` rewrites files in place into the one standard layout, with tabs for indentation. Braces on their own lines don't even compile, so that part is a fix and not just style. `go vet` looks for suspicious code, not layout.
+hints:
+  - One tool checks meaning, another fixes layout.

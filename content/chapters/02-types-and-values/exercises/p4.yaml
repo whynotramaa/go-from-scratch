@@ -1,0 +1,34 @@
+kind: predict
+title: iota skips a line
+prompt: The `const` block below uses `iota` with a blank line in the middle. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  type Size int
+
+  const (
+  	Small Size = iota + 1
+  	_
+  	Large
+  	Huge
+  )
+
+  func main() {
+  	fmt.Println(Small, Large, Huge)
+  }
+choices:
+  - "1 2 3"
+  - "1 3 4"
+  - "0 2 3"
+  - "1 3 5"
+answer: |
+  1 3 4
+explanation: |
+  `iota` counts lines in the block: 0, 1, 2, 3. Each line repeats `iota + 1`, giving 1, 2, 3, 4. The second line throws its value (2) away with `_`, so `Large` is 3 and `Huge` is 4.
+trap: |
+  The `_` still uses up a line, so it still moves `iota` along. People often expect `Large` to be 2.
+hints:
+  - "`iota` goes up by one on every line, including the `_` line."
+  - Lines with no expression repeat the previous one, `iota + 1`.

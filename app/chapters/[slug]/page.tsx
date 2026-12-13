@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { allChapters, artPath, getChapter, loadExercises, GO_VERSION } from "@/lib/content";
+import { allChapters, getChapter, loadExercises, GO_VERSION } from "@/lib/content";
 import { pad } from "@/lib/format";
 import { renderChapter } from "@/lib/mdx";
-import { ArtSlot } from "@/components/ArtSlot";
-import { Parallax } from "@/components/Parallax";
 import { SettleHeading } from "@/components/Motion";
 import { Outcomes } from "@/components/Prose";
 import { Playground } from "@/components/playground/Playground";
@@ -34,7 +32,6 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
   const prev = chapters.find((c) => c.number === chapter.number - 1);
   const body = await renderChapter(chapter.body);
   const exercises = loadExercises(slug);
-  const hasArt = !!artPath(chapter.number, "wide");
 
   // Code in exercises is highlighted on the server, like everywhere else.
   const rendered = Object.fromEntries(
@@ -51,30 +48,8 @@ export default async function ChapterPage({ params }: { params: Promise<{ slug: 
 
   return (
     <div style={{ ["--accent" as string]: chapter.accent }}>
-      {/* Opener */}
-      {hasArt ? (
-      <header className="relative">
-          <Parallax className="relative h-[78svh] min-h-[520px] w-full overflow-hidden md:h-auto md:min-h-0 md:aspect-[21/9] md:max-h-[86vh]">
-            <ArtSlot
-              number={chapter.number}
-              crop="wide"
-              accent={chapter.accent}
-              alt={`Chapter ${chapter.number} key art: ${chapter.title}`}
-              sizes="100vw"
-              priority
-              className="absolute inset-0 h-full w-full"
-            />
-          </Parallax>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%]"
-            style={{ background: "linear-gradient(to top, #0e0e0e 0%, rgb(14 14 14 / 0.7) 40%, transparent 100%)" }}
-          />
-        </header>
-      ) : null}
-
       <section
-        className={`frame relative ${hasArt ? "-mt-[22svh] md:-mt-[18vw] lg:-mt-[14vw]" : "pt-[calc(var(--header-h)+12vh)]"}`}
+        className="frame relative pt-[calc(var(--header-h)+12vh)]"
       >
         <div className="mx-auto max-w-[var(--measure)]">
           <p className="label">

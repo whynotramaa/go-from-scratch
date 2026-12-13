@@ -1,0 +1,31 @@
+kind: predict
+title: Indexing a string
+prompt: Indexing and ranging over the same kind of string. What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	s := "go!"
+  	fmt.Println(s[0], string(s[0]))
+  	for i, r := range "né" {
+  		fmt.Print(i, r, " ")
+  	}
+  	fmt.Println()
+  }
+choices:
+  - "g g\n0 n 1 é "
+  - "103 g\n0 110 1 233 "
+  - "103 g\n0 110 2 233 "
+  - "g g\n0 110 1 233 "
+answer: |
+  103 g
+  0 110 1 233 
+explanation: |
+  `s[0]` is a byte, and a byte is just a number, so `Println` shows 103, the code for `g`. `string(s[0])` turns it back into text. In the loop, `i` is the byte position and `r` is the rune, which is also a number: 110 for `n` and 233 for `é`. The `é` starts at byte 1, because `n` took only one byte.
+trap: |
+  Bytes and runes print as numbers. To see the character, use the `%c` verb or convert with `string(...)`.
+hints:
+  - Bytes and runes are both number types.
+  - "`n` is one byte long, so where does `é` start?"

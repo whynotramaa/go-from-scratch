@@ -1,0 +1,57 @@
+kind: fix
+title: Average without losing the fraction
+prompt: "`Average` should return the mean of the scores as a decimal, but it doesn't compile, and once it does it rounds the answer down. Fix it."
+starter: |
+  package kata
+
+  // Average returns the mean of scores, or 0 for an empty slice.
+  func Average(scores []int) float64 {
+  	if len(scores) == 0 {
+  		return 0
+  	}
+  	total := 0
+  	for _, s := range scores {
+  		total += s
+  	}
+  	return total / len(scores)
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestAverage(t *testing.T) {
+  	tests := []struct {
+  		in   []int
+  		want float64
+  	}{
+  		{[]int{1, 2}, 1.5},
+  		{[]int{10, 20, 30}, 20},
+  		{[]int{7}, 7},
+  		{nil, 0},
+  	}
+  	for _, tt := range tests {
+  		if got := Average(tt.in); got != tt.want {
+  			t.Errorf("Average(%v) = %v, want %v", tt.in, got, tt.want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  // Average returns the mean of scores, or 0 for an empty slice.
+  func Average(scores []int) float64 {
+  	if len(scores) == 0 {
+  		return 0
+  	}
+  	total := 0
+  	for _, s := range scores {
+  		total += s
+  	}
+  	return float64(total) / float64(len(scores))
+  }
+explanation: |
+  `total / len(scores)` is an `int`, and Go won't turn it into a `float64` for you. Writing `float64(total / len(scores))` would compile, but the integer division has already thrown the fraction away. Convert both sides before you divide.
+hints:
+  - The error says you can't use an `int` as a `float64`. Go never converts for you.
+  - Where you put the conversion matters. Convert before dividing, not after.

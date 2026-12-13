@@ -1,0 +1,47 @@
+kind: fix
+title: Initials that work for every name
+prompt: "`Initial` should return the first character of a name as a string. It works for Ana but breaks for Émile and Ōtsuka. Fix it."
+starter: |
+  package kata
+
+  // Initial returns the first character of name, or "" if name is empty.
+  func Initial(name string) string {
+  	if name == "" {
+  		return ""
+  	}
+  	return string(name[0])
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestInitial(t *testing.T) {
+  	cases := map[string]string{
+  		"Ana":    "A",
+  		"Émile":  "É",
+  		"Ōtsuka": "Ō",
+  		"":       "",
+  	}
+  	for in, want := range cases {
+  		if got := Initial(in); got != want {
+  			t.Errorf("Initial(%q) = %q, want %q", in, got, want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  // Initial returns the first character of name, or "" if name is empty.
+  func Initial(name string) string {
+  	for _, r := range name {
+  		return string(r)
+  	}
+  	return ""
+  }
+explanation: |
+  `name[0]` is the first byte, and `É` is two bytes long, so you get half a character. Ranging over the string decodes the first rune properly. Returning inside the loop stops after one rune, and an empty string skips the loop and returns "".
+hints:
+  - What does indexing a string give you, a byte or a character?
+  - "`range` over a string hands you whole runes."
+  - You can return from inside the very first loop iteration.

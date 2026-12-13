@@ -1,0 +1,29 @@
+kind: predict
+title: The length of a word
+prompt: Both lines measure the same word. Predict the output.
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"unicode/utf8"
+  )
+
+  func main() {
+  	word := "café"
+  	fmt.Println(len(word), utf8.RuneCountInString(word))
+  }
+choices:
+  - "4 4"
+  - "5 4"
+  - "4 5"
+  - "8 4"
+answer: |
+  5 4
+explanation: |
+  `len` counts bytes. The `é` takes two bytes in UTF-8, so the word is five bytes long. `utf8.RuneCountInString` counts characters (runes), and there are four.
+trap: |
+  Python's `len("café")` is 4 because Python counts code points. Go's `len` is always about bytes.
+hints:
+  - Plain English letters are one byte each.
+  - Accented letters like é need more than one byte in UTF-8.

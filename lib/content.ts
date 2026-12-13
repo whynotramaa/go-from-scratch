@@ -164,10 +164,3 @@ export function glossary(): GlossaryEntry[] {
     Record<string, unknown>;
   return Object.entries(data).map(([id, v]) => ({ id, ...(v as Omit<GlossaryEntry, "id">) }));
 }
-
-/* ---------- art ---------- */
-
-export function artPath(n: number, crop: "tall" | "wide") {
-  const rel = `/art/ch${pad(n)}-${crop}.webp`;
-  return fs.existsSync(path.join(ROOT, "public", rel)) ? rel : null;
-}
