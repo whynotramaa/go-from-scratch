@@ -1,0 +1,110 @@
+kind: build
+title: A request counter middleware
+prompt: "Write `Counter` with a method `Wrap(next http.Handler) http.Handler` that counts requests per status code, and `Count(code int) int` to read the count. Handlers write their status with `WriteHeader` or just write a body (which means 200). It must be safe for concurrent requests. Hint: wrap the ResponseWriter to remember the status."
+starter: |
+  package kata
+
+  import "net/http"
+
+  // Counter counts responses by status code.
+  type Counter struct{}
+
+  // Wrap counts every response from next.
+  func (c *Counter) Wrap(next http.Handler) http.Handler { return next }
+
+  // Count returns how many responses had this status code.
+  func (c *Counter) Count(code int) int { return 0 }
+tests: |
+  package kata
+
+  import (
+  	"net/http"
+  	"net/http/httptest"
+  	"sync"
+  	"testing"
+  )
+
+  func TestCounter(t *testing.T) {
+  	mux := http.NewServeMux()
+  	mux.HandleFunc("GET /ok", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
+  	mux.HandleFunc("GET /missing", func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
+  	c := &Counter{}
+  	h := c.Wrap(mux)
+
+  	var wg sync.WaitGroup
+  	for i := range 30 {
+  		wg.Go(func() {
+  			path := "/ok"
+  			if i%3 == 0 {
+  				path = "/missing"
+  			}
+  			h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", path, nil))
+  		})
+  	}
+  	wg.Wait()
+  	if c.Count(200) != 20 || c.Count(404) != 10 {
+  		t.Errorf("200s=%d 404s=%d, want 20 and 10", c.Count(200), c.Count(404))
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"net/http"
+  	"sync"
+  )
+
+  // Counter counts responses by status code.
+  type Counter struct {
+  	mu     sync.Mutex
+  	counts map[int]int
+  }
+
+  type statusWriter struct {
+  	http.ResponseWriter
+  	status int
+  }
+
+  func (s *statusWriter) WriteHeader(code int) {
+  	if s.status == 0 {
+  		s.status = code
+  	}
+  	s.ResponseWriter.WriteHeader(code)
+  }
+
+  func (s *statusWriter) Write(b []byte) (int, error) {
+  	if s.status == 0 {
+  		s.status = http.StatusOK
+  	}
+  	return s.ResponseWriter.Write(b)
+  }
+
+  // Wrap counts every response from next.
+  func (c *Counter) Wrap(next http.Handler) http.Handler {
+  	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  		sw := &statusWriter{ResponseWriter: w}
+  		next.ServeHTTP(sw, r)
+  		if sw.status == 0 {
+  			sw.status = http.StatusOK
+  		}
+  		c.mu.Lock()
+  		if c.counts == nil {
+  			c.counts = map[int]int{}
+  		}
+  		c.counts[sw.status]++
+  		c.mu.Unlock()
+  	})
+  }
+
+  // Count returns how many responses had this status code.
+  func (c *Counter) Count(code int) int {
+  	c.mu.Lock()
+  	defer c.mu.Unlock()
+  	return c.counts[code]
+  }
+explanation: |
+  Embedding `http.ResponseWriter` in `statusWriter` promotes all its methods, so you only override the two you care about. The first status written wins, and a body with no status means 200. A mutex guards the map because requests run concurrently.
+hints:
+  - Embed `http.ResponseWriter` in your own struct and override `WriteHeader` and `Write`.
+  - A handler that never calls WriteHeader sent a 200.
+  - The map is shared by every request. What protects it?

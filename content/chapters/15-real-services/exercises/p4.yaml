@@ -1,0 +1,34 @@
+kind: predict
+title: Writing the header too late
+prompt: The handler writes the body before setting the status. What status does the client see?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"net/http"
+  	"net/http/httptest"
+  )
+
+  func main() {
+  	h := func(w http.ResponseWriter, r *http.Request) {
+  		fmt.Fprint(w, "oops")
+  		w.WriteHeader(http.StatusTeapot)
+  	}
+  	rec := httptest.NewRecorder()
+  	h(rec, httptest.NewRequest("GET", "/", nil))
+  	fmt.Println(rec.Code, rec.Body.String())
+  }
+choices:
+  - "418 oops"
+  - "200 oops"
+  - "500 oops"
+  - "418 "
+answer: |
+  200 oops
+explanation: |
+  The first write to the body sends a 200 status if none was set. Calling `WriteHeader` after that is too late, and a real server logs "superfluous WriteHeader call".
+trap: |
+  Headers, then status, then body. The order is fixed by HTTP itself.
+hints:
+  - What status is sent automatically when you write the body?

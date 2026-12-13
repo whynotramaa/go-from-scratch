@@ -1,0 +1,14 @@
+kind: recall
+title: Where private packages go
+from: 14
+prompt: Which folder makes packages importable only from inside your own module?
+choices:
+  - pkg/
+  - private/
+  - internal/
+  - vendor/
+answer: 2
+explanation: |
+  The compiler enforces `internal/`. Code outside the folder that contains it can't import it.
+hints:
+  - The compiler enforces only one of these names.

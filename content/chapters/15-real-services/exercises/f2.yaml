@@ -1,0 +1,54 @@
+kind: fix
+title: Read the path value
+prompt: "The route is `GET /greet/{name}`, and the handler should answer `hello, NAME`. It reads the wrong place. Fix the handler."
+starter: |
+  package kata
+
+  import (
+  	"fmt"
+  	"net/http"
+  )
+
+  // Routes returns the app's router.
+  func Routes() http.Handler {
+  	mux := http.NewServeMux()
+  	mux.HandleFunc("GET /greet/{name}", func(w http.ResponseWriter, r *http.Request) {
+  		fmt.Fprintf(w, "hello, %s", r.URL.Query().Get("name"))
+  	})
+  	return mux
+  }
+tests: |
+  package kata
+
+  import (
+  	"net/http/httptest"
+  	"testing"
+  )
+
+  func TestGreet(t *testing.T) {
+  	rec := httptest.NewRecorder()
+  	Routes().ServeHTTP(rec, httptest.NewRequest("GET", "/greet/ana", nil))
+  	if rec.Body.String() != "hello, ana" {
+  		t.Errorf("got %q, want %q", rec.Body.String(), "hello, ana")
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"fmt"
+  	"net/http"
+  )
+
+  // Routes returns the app's router.
+  func Routes() http.Handler {
+  	mux := http.NewServeMux()
+  	mux.HandleFunc("GET /greet/{name}", func(w http.ResponseWriter, r *http.Request) {
+  		fmt.Fprintf(w, "hello, %s", r.PathValue("name"))
+  	})
+  	return mux
+  }
+explanation: |
+  `{name}` is a path wildcard, read with `r.PathValue`. `r.URL.Query()` reads the query string after `?`, which is empty here.
+hints:
+  - Is the name in the path or the query string?

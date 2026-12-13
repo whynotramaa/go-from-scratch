@@ -1,0 +1,63 @@
+kind: fix
+title: A middleware that forgets to continue
+prompt: "`RequireJSON` should reject requests whose Content-Type isn't `application/json` with 415, and pass everything else through to the next handler. Valid requests get no response at all. Fix it."
+starter: |
+  package kata
+
+  import "net/http"
+
+  // RequireJSON rejects requests that aren't JSON.
+  func RequireJSON(next http.Handler) http.Handler {
+  	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  		if r.Header.Get("Content-Type") != "application/json" {
+  			http.Error(w, "need JSON", http.StatusUnsupportedMediaType)
+  		}
+  	})
+  }
+tests: |
+  package kata
+
+  import (
+  	"net/http"
+  	"net/http/httptest"
+  	"testing"
+  )
+
+  func TestRequireJSON(t *testing.T) {
+  	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("handled")) })
+  	h := RequireJSON(ok)
+
+  	req := httptest.NewRequest("POST", "/", nil)
+  	req.Header.Set("Content-Type", "application/json")
+  	rec := httptest.NewRecorder()
+  	h.ServeHTTP(rec, req)
+  	if rec.Code != 200 || rec.Body.String() != "handled" {
+  		t.Errorf("JSON request: %d %q, want 200 handled", rec.Code, rec.Body.String())
+  	}
+
+  	rec = httptest.NewRecorder()
+  	h.ServeHTTP(rec, httptest.NewRequest("POST", "/", nil))
+  	if rec.Code != http.StatusUnsupportedMediaType || rec.Body.String() == "handled" {
+  		t.Errorf("non-JSON request: %d %q", rec.Code, rec.Body.String())
+  	}
+  }
+solution: |
+  package kata
+
+  import "net/http"
+
+  // RequireJSON rejects requests that aren't JSON.
+  func RequireJSON(next http.Handler) http.Handler {
+  	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  		if r.Header.Get("Content-Type") != "application/json" {
+  			http.Error(w, "need JSON", http.StatusUnsupportedMediaType)
+  			return
+  		}
+  		next.ServeHTTP(w, r)
+  	})
+  }
+explanation: |
+  Two bugs that often come together. The good path never called `next`, and the bad path didn't `return`, so once `next` is added it would run after the error too.
+hints:
+  - Where does the request go after the check passes?
+  - After writing an error, what should the middleware do?

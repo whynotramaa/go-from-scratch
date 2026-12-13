@@ -1,0 +1,14 @@
+kind: recall
+title: How Go picks a version
+from: 14
+prompt: Your dependencies ask for v1.2.0 and v1.5.0 of a library, and v1.8.0 exists. What does Go select?
+choices:
+  - v1.8.0, the newest
+  - v1.5.0, the highest anyone asked for
+  - v1.2.0, the lowest
+  - Both v1.2.0 and v1.5.0
+answer: 1
+explanation: |
+  Minimal version selection takes the highest required version. Newer releases are ignored until someone asks for them.
+hints:
+  - Minimal version selection.

@@ -1,0 +1,39 @@
+kind: predict
+title: Onion order
+prompt: Two middlewares wrap a handler. In what order do the lines print?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"net/http"
+  	"net/http/httptest"
+  )
+
+  func tag(name string, next http.Handler) http.Handler {
+  	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  		fmt.Print(name, "> ")
+  		next.ServeHTTP(w, r)
+  		fmt.Print("<", name, " ")
+  	})
+  }
+
+  func main() {
+  	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Print("H ") })
+  	app := tag("A", tag("B", h))
+  	app.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+  	fmt.Println()
+  }
+choices:
+  - "A> B> H <B <A "
+  - "B> A> H <A <B "
+  - "A> B> H <A <B "
+  - "H A> B> <B <A "
+answer: |
+  A> B> H <B <A 
+explanation: |
+  The outermost wrapper runs first and finishes last. `A` wraps `B`, which wraps the handler, so the request goes A, B, H and returns through B, then A.
+trap: |
+  The wrapping reads inside-out, but runs outside-in.
+hints:
+  - Which middleware is on the outside?

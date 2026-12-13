@@ -1,0 +1,40 @@
+kind: predict
+title: The most specific pattern wins
+prompt: Two patterns match `/users/me`. Which handler runs?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"net/http"
+  	"net/http/httptest"
+  )
+
+  func main() {
+  	mux := http.NewServeMux()
+  	mux.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
+  		fmt.Fprint(w, "user ", r.PathValue("id"))
+  	})
+  	mux.HandleFunc("GET /users/me", func(w http.ResponseWriter, r *http.Request) {
+  		fmt.Fprint(w, "the current user")
+  	})
+  	for _, p := range []string{"/users/me", "/users/7"} {
+  		rec := httptest.NewRecorder()
+  		mux.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
+  		fmt.Println(rec.Body.String())
+  	}
+  }
+choices:
+  - "user me\nuser 7"
+  - "the current user\nuser 7"
+  - "It panics: conflicting patterns"
+  - "the current user\nthe current user"
+answer: |
+  the current user
+  user 7
+explanation: |
+  ServeMux picks the most specific matching pattern, whatever order they were registered in. A literal segment beats a wildcard.
+trap: |
+  In Express, the first matching route registered wins. Order doesn't matter in Go's ServeMux.
+hints:
+  - Which pattern matches fewer paths?
