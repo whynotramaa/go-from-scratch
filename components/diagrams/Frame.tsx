@@ -4,8 +4,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { Icon } from "../Icon";
 import { useEnteredView } from "@/lib/use-in-view";
+import { usePrintMode } from "../print/PrintMode";
+import { forPrint } from "@/lib/format";
 
 export type Step = { label: string; state: string };
+
 
 /**
  * Shared chrome for every figure: caption, a long text description for
@@ -19,6 +22,7 @@ export function Figure({
   children,
   wide = true,
   playMs = 1800,
+  printSteps = true,
 }: {
   caption: string;
   description: string;
@@ -26,7 +30,37 @@ export function Figure({
   children: (step: number, entered: boolean) => React.ReactNode;
   wide?: boolean;
   playMs?: number;
+  printSteps?: boolean;
 }) {
+  const print = usePrintMode();
+  const printRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!print) return;
+    let live = true;
+    // On paper, crop every frame of the figure to the area its drawing actually uses.
+    const crop = () => {
+      const svgs = [...(printRef.current?.querySelectorAll<SVGSVGElement>(".pfig-stage > svg") ?? [])];
+      if (!live || !svgs.length) return;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const svg of svgs) {
+        const b = svg.getBBox();
+        if (!b.width || !b.height) continue;
+        x0 = Math.min(x0, b.x);
+        y0 = Math.min(y0, b.y);
+        x1 = Math.max(x1, b.x + b.width);
+        y1 = Math.max(y1, b.y + b.height);
+      }
+      if (!isFinite(x0)) return;
+      const pad = 10;
+      const box = `${x0 - pad} ${y0 - pad} ${x1 - x0 + pad * 2} ${y1 - y0 + pad * 2}`;
+      for (const svg of svgs) svg.setAttribute("viewBox", box);
+      printRef.current?.setAttribute("data-cropped", "");
+    };
+    document.fonts.ready.then(() => requestAnimationFrame(crop));
+    return () => {
+      live = false;
+    };
+  }, [print]);
   const [ref, entered] = useEnteredView<HTMLElement>("0px 0px -15% 0px");
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -63,6 +97,36 @@ export function Figure({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  if (print) {
+    const strip = printSteps && !!steps && steps.length > 1;
+    return (
+      <figure ref={printRef} className="pfig" aria-describedby={descId}>
+        {strip ? (
+          <ol className="pstrip">
+            {steps!.map((s, i) => (
+              <li key={i} className="pstep">
+                <div className="pstep-head">
+                  <span className="pstep-n">{String(i + 1).padStart(2, "0")}</span>
+                  <p>
+                    {s.label ? <code>{s.label}</code> : null}
+                    <span className="pstep-note">{s.state}</span>
+                  </p>
+                </div>
+                <div className="pfig-stage">{children(i, true)}</div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <div className="pfig-stage">{children(0, true)}</div>
+        )}
+        <figcaption className="pfig-cap">{forPrint(caption)}</figcaption>
+        <p id={descId} className="sr-only">
+          {description}
+        </p>
+      </figure>
+    );
+  }
 
   return (
     <figure

@@ -5,6 +5,7 @@ import { TermLink } from "./TermLink";
 const BRAIN = {
   js: "JS brain",
   py: "Python brain",
+  java: "Java brain",
   both: "JS + Python brain",
 } as const;
 

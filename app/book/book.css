@@ -1,0 +1,1330 @@
+/* ================================================================== */
+/* The printed book. Swiss: one grotesk, a hanging left column, colour  */
+/* carried by the type alone. Scoped to .book.                          */
+/* Paper 7in x 9.1875in. Text block 5.42in: 0.95in hang + 4.47in text.  */
+/* ================================================================== */
+
+html:has(.book),
+html:has(.book) body {
+  background: #fff;
+  color-scheme: light;
+}
+
+.book {
+  --bg: #ffffff;
+  --code: #ffffff;
+  --text: #141414;
+  --soft: #4a4a4a;
+  --faint: #8a8a8a;
+  --hair: 0.5pt solid #1a1a1a;
+  --hair-soft: 0.5pt solid #cfcfcf;
+  --hang: 44mm;
+  --tone: color-mix(in oklab, var(--accent) 64%, #000);
+  --font-hand: var(--font-pecita), "Comic Sans MS", cursive;
+
+  font-family: var(--font-sans);
+  font-size: 8.7pt;
+  line-height: 11.8pt;
+  font-weight: 400;
+  color: var(--text);
+  background: #fff;
+  hyphens: auto;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media screen {
+  .book {
+    max-width: 210mm;
+    margin: 0 auto;
+    padding: 17mm 16mm;
+  }
+}
+
+/* Every element re-reads the nearest accent. */
+.book * {
+  --tone: color-mix(in oklab, var(--accent) 64%, #000);
+}
+
+.book em {
+  font-style: italic;
+}
+.book strong {
+  font-weight: 600;
+}
+
+/* Geist Mono is never set in capitals. */
+.book code,
+.book pre,
+.book .label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+.book svg text[data-caps],
+.book svg text[style*="uppercase"] {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+.book svg text[letter-spacing="1.2"] {
+  text-transform: lowercase;
+  letter-spacing: 0;
+}
+
+/* SVG filters print as huge rasters; the strokes are hand-drawn already. */
+.book svg [filter] {
+  filter: none !important;
+}
+
+.book h1,
+.book h2,
+.book h3,
+.book .pcover-sub,
+.book .ptitle-sub,
+.book .popen-hook,
+.book .ppart-hook,
+.book .pfig-cap,
+.book .ptake {
+  hyphens: manual;
+}
+
+/* Hidden page markers, read back from the PDF to number the contents. */
+.book .pmark {
+  position: absolute;
+  left: 0;
+  font-family: var(--font-mono);
+  font-size: 4pt;
+  line-height: 4pt;
+  letter-spacing: 0;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.book ol,
+.book ul {
+  list-style: none;
+}
+
+/* Shared: small mono labels, always lower case */
+.book .pside-label,
+.book .popen-kicker,
+.book .popen-side,
+.book .pcover-kicker,
+.book .ptitle-kicker,
+.book .ptitle-meta,
+.book .pex-kind,
+.book .psol-label,
+.book .psol-hint-n {
+  font-family: var(--font-mono);
+  font-size: 7.4pt;
+  line-height: 10pt;
+  font-weight: 400;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cover: a type poster                                                */
+/* ------------------------------------------------------------------ */
+
+.book .pcover {
+  page: cover;
+  width: 210mm;
+  height: 297mm;
+  padding: 16mm 16mm 14mm;
+  display: grid;
+  grid-template-columns: 1fr 64mm;
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: 0.25in;
+  break-after: page;
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+@media screen {
+  .book .pcover {
+    margin: -17mm -16mm 17mm;
+    box-shadow: 0 0 0 1px #ddd;
+  }
+}
+.book .pcover-kicker {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  color: var(--soft);
+  padding-bottom: 6pt;
+  border-bottom: var(--hair);
+}
+.book .pcover-title {
+  grid-column: 1 / -1;
+  margin-top: 0.3in;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 118pt;
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+  color: #111;
+}
+.book .pcover-title span {
+  display: block;
+}
+.book .pcover-note {
+  position: absolute;
+  right: 16mm;
+  top: 92mm;
+  width: 66mm;
+  overflow: visible;
+}
+.book .pcover-sub {
+  grid-column: 1 / 2;
+  margin-top: 16pt;
+  font-size: 17pt;
+  line-height: 21pt;
+  font-weight: 400;
+  color: #333;
+  max-width: 110mm;
+}
+.book .pcover-parts {
+  grid-column: 1 / -1;
+  align-self: end;
+  border-top: var(--hair);
+}
+.book .pcover-parts li {
+  display: grid;
+  grid-template-columns: 14mm 1fr 64mm;
+  column-gap: 6mm;
+  align-items: baseline;
+  padding: 6pt 0 7pt;
+  border-bottom: var(--hair-soft);
+}
+.book .pcover-part {
+  font-family: var(--font-mono);
+  font-size: 8pt;
+  color: var(--tone);
+}
+.book .pcover-name {
+  font-size: 24pt;
+  line-height: 26pt;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--tone);
+}
+.book .pcover-chs {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: 7.6pt;
+  line-height: 10pt;
+  color: var(--soft);
+}
+
+/* ------------------------------------------------------------------ */
+/* Front and back matter                                               */
+/* ------------------------------------------------------------------ */
+
+.book .pfront,
+.book .pback,
+.book .ppart {
+  break-before: page;
+  position: relative;
+}
+.book .pfront {
+  page: plain;
+}
+.book .pback {
+  page: back;
+}
+
+.book .pfront-h {
+  font-weight: 600;
+  font-size: 30pt;
+  line-height: 30pt;
+  letter-spacing: -0.04em;
+  margin: 0.45in 0 26pt;
+}
+.book .pfront-h2 {
+  font-weight: 600;
+  font-size: 13pt;
+  letter-spacing: -0.01em;
+  margin: 24pt 0 8pt;
+}
+.book .pabout > p {
+  padding-left: var(--hang);
+}
+.book .pabout > p + p {
+  margin-top: 7pt;
+}
+.book .pabout > p:first-of-type {
+  padding-left: 0;
+  font-size: 12.5pt;
+  line-height: 17pt;
+  letter-spacing: -0.005em;
+}
+
+/* Title page: weight at the bottom */
+.book .ptitle {
+  height: 266mm;
+  display: flex;
+  flex-direction: column;
+}
+.book .ptitle-kicker {
+  color: var(--faint);
+}
+.book .ptitle-name {
+  margin-top: auto;
+  font-weight: 600;
+  font-size: 46pt;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+.book .ptitle-sub {
+  margin-top: 10pt;
+  font-size: 13pt;
+  line-height: 17pt;
+  color: var(--soft);
+  padding-bottom: 14pt;
+  border-bottom: var(--hair);
+}
+.book .ptitle-hand {
+  margin-top: 16pt;
+  font-family: var(--font-hand);
+  font-size: 16pt;
+  line-height: 1.25;
+  color: #b4562e;
+}
+.book .ptitle-meta {
+  margin-top: 0.7in;
+  color: var(--faint);
+}
+
+.book .pconv {
+  margin: 6pt 0 16pt;
+  border-top: var(--hair);
+}
+.book .pconv > div {
+  display: grid;
+  grid-template-columns: 1.5in 1fr;
+  gap: 12pt;
+  padding: 7pt 0;
+  border-bottom: var(--hair-soft);
+  align-items: baseline;
+}
+.book .pconv dd {
+  color: var(--soft);
+}
+.book .pconv .pside-label {
+  color: #b4562e;
+}
+.book .pconv-hand {
+  font-family: var(--font-hand);
+  font-size: 14pt;
+  line-height: 1;
+}
+.book .pconv-take {
+  --accent: #f2a541;
+  color: var(--tone);
+  font-weight: 600;
+}
+.book .pconv .pterm,
+.book .pconv .pstep-n,
+.book .pconv .pcode-ann {
+  --accent: #f2a541;
+}
+
+/* Contents: number, title, folio. No leaders. */
+.book .ptoc-front,
+.book .ptoc-back {
+  border-top: var(--hair);
+}
+.book .ptoc-front li,
+.book .ptoc-back li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 5pt 0;
+  border-bottom: var(--hair-soft);
+  font-weight: 500;
+}
+.book .ptoc-front i,
+.book .ptoc-back i,
+.book .ptoc-row i,
+.book .ptoc-sections i {
+  display: none;
+}
+.book .ptoc-back {
+  margin-top: 22pt;
+}
+.book .pfolio {
+  font-family: var(--font-mono);
+  font-size: 7.8pt;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.book .ptoc-part {
+  margin-top: 20pt;
+  display: grid;
+  grid-template-columns: var(--hang) 1fr;
+}
+.book .ptoc-part-name {
+  font-family: var(--font-mono);
+  font-size: 7.4pt;
+  line-height: 10pt;
+  color: var(--tone);
+  padding-top: 3pt;
+}
+.book .ptoc-swatch {
+  display: none;
+}
+.book .ptoc-part > ol {
+  border-top: var(--hair);
+}
+.book .ptoc-ch {
+  padding: 6pt 0 8pt;
+  border-bottom: var(--hair-soft);
+  break-inside: avoid;
+}
+.book .ptoc-row {
+  display: grid;
+  grid-template-columns: 24pt 1fr auto;
+  align-items: baseline;
+  font-size: 11.5pt;
+  line-height: 14pt;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.book .ptoc-n {
+  font-family: var(--font-mono);
+  font-size: 8pt;
+  font-weight: 400;
+  color: var(--tone);
+}
+.book .ptoc-sections {
+  columns: 2;
+  column-gap: 8mm;
+  margin: 4pt 0 0 24pt;
+  font-size: 8pt;
+  line-height: 11.4pt;
+  color: var(--soft);
+}
+.book .ptoc-sections li {
+  break-inside: avoid;
+  display: grid;
+  grid-template-columns: 24pt 1fr auto;
+  align-items: baseline;
+}
+.book .ptoc-sn {
+  font-family: var(--font-mono);
+  font-size: 6.8pt;
+  color: var(--faint);
+}
+.book .ptoc-sections .pfolio {
+  font-size: 6.8pt;
+  color: var(--faint);
+}
+
+/* ------------------------------------------------------------------ */
+/* Part openers: a giant numeral in the part's colour                  */
+/* ------------------------------------------------------------------ */
+
+.book .ppart {
+  page: cover;
+  width: 210mm;
+  height: 297mm;
+  padding: 16mm 16mm 14mm;
+  display: flex;
+  flex-direction: column;
+  background: var(--accent);
+  color: #111;
+  break-after: page;
+}
+@media screen {
+  .book .ppart {
+    margin: 17mm -16mm;
+  }
+}
+.book .ppart > .popen-kicker {
+  color: rgb(0 0 0 / 0.72);
+  border-bottom: 0.6pt solid #111;
+}
+.book .ppart-band {
+  display: none;
+}
+.book .ppart-kicker {
+  margin-top: 14mm;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 330pt;
+  line-height: 0.76;
+  letter-spacing: -0.07em;
+  color: #111;
+  margin-left: -4mm;
+}
+.book .ppart-name {
+  margin-top: 10mm;
+  font-weight: 600;
+  font-size: 58pt;
+  line-height: 56pt;
+  letter-spacing: -0.05em;
+  color: #111;
+}
+.book .ppart-list {
+  margin-top: auto;
+  border-top: 0.6pt solid #111;
+}
+.book .ppart-list li {
+  display: grid;
+  grid-template-columns: 44mm 1fr;
+  padding: 7pt 0 8pt;
+  border-bottom: 0.4pt solid rgb(0 0 0 / 0.3);
+}
+.book .ppart-n {
+  font-family: var(--font-mono);
+  font-size: 9pt;
+  color: #111;
+  padding-top: 3pt;
+}
+.book .ppart-title {
+  display: block;
+  font-size: 15pt;
+  line-height: 17pt;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.book .ppart-hook {
+  display: block;
+  margin-top: 3pt;
+  font-size: 8.6pt;
+  line-height: 12pt;
+  color: rgb(0 0 0 / 0.75);
+}
+
+/* ------------------------------------------------------------------ */
+/* Chapter opener                                                      */
+/* ------------------------------------------------------------------ */
+
+.book .pchapter {
+  counter-reset: sec fig;
+}
+.book .popen {
+  break-before: page;
+  position: relative;
+  margin-bottom: 30pt;
+}
+.book .popen-kicker {
+  display: flex;
+  justify-content: space-between;
+  color: var(--soft);
+  padding-bottom: 5pt;
+  border-bottom: var(--hair);
+}
+.book .popen-num {
+  display: block;
+  margin-top: 10pt;
+  font-weight: 600;
+  font-size: 120pt;
+  line-height: 0.82;
+  letter-spacing: -0.065em;
+  color: var(--tone);
+  margin-left: -0.04in;
+}
+.book .popen-title {
+  margin-top: 18pt;
+  font-weight: 600;
+  font-size: 40pt;
+  line-height: 40pt;
+  letter-spacing: -0.045em;
+}
+.book .popen-row {
+  display: grid;
+  grid-template-columns: var(--hang) 1fr;
+  margin-top: 18pt;
+  padding-top: 7pt;
+  border-top: var(--hair-soft);
+}
+.book .popen-lower {
+  margin-top: 18pt;
+}
+.book .popen-side {
+  color: var(--faint);
+}
+.book .popen-hook {
+  font-size: 13pt;
+  line-height: 18pt;
+  letter-spacing: -0.005em;
+}
+.book .popen-out li {
+  display: grid;
+  grid-template-columns: 18pt 1fr;
+  font-size: 9pt;
+  line-height: 12.6pt;
+}
+.book .popen-out li + li {
+  margin-top: 3pt;
+}
+.book .popen-out span,
+.book .popen-sections span {
+  font-family: var(--font-mono);
+  font-size: 7pt;
+  color: var(--tone);
+}
+.book .popen-sections {
+  columns: 3;
+  column-gap: 14pt;
+  font-size: 7.8pt;
+  line-height: 10.8pt;
+  color: var(--soft);
+}
+.book .popen-sections li {
+  display: grid;
+  grid-template-columns: 20pt 1fr;
+  break-inside: avoid;
+}
+
+.book .poutcomes li {
+  position: relative;
+  padding-left: 14pt;
+}
+
+/* ------------------------------------------------------------------ */
+/* Running text: hanging left column                                   */
+/* ------------------------------------------------------------------ */
+
+.book .pbody {
+  position: relative;
+}
+.book .pprose {
+  padding-left: var(--hang);
+}
+.book .pprose > * + * {
+  margin-top: 6pt;
+}
+.book .pprose p {
+  orphans: 2;
+  widows: 2;
+}
+
+.book .pprose h2 {
+  position: relative;
+  counter-increment: sec;
+  font-weight: 600;
+  font-size: 16pt;
+  line-height: 18pt;
+  letter-spacing: -0.035em;
+  margin-top: 21pt;
+  break-after: avoid;
+  break-inside: avoid;
+}
+.book .pprose > h2:first-child {
+  margin-top: 0;
+}
+.book .pprose h2::before {
+  content: var(--chn) "." counter(sec);
+  position: absolute;
+  left: calc(-1 * var(--hang));
+  top: 0;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 16pt;
+  line-height: 18pt;
+  letter-spacing: -0.03em;
+  color: var(--tone);
+}
+.book .pprose h2::after {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--hang));
+  right: 0;
+  top: -9pt;
+  border-top: var(--hair);
+}
+.book .pprose h3 {
+  font-weight: 600;
+  font-size: 10.2pt;
+  line-height: 13.6pt;
+  margin-top: 16pt;
+  break-after: avoid;
+}
+.book .pprose h2 + *,
+.book .pprose h3 + * {
+  margin-top: 8pt;
+}
+.book .pprose a {
+  color: inherit;
+}
+
+.book :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--tone);
+  hyphens: none;
+}
+
+.book .pprose > ul > li,
+.book .pprose > ol > li {
+  position: relative;
+}
+.book .pprose > ul > li::before {
+  content: "–";
+  position: absolute;
+  left: -12pt;
+  color: var(--tone);
+}
+.book .pprose > ol {
+  counter-reset: item;
+}
+.book .pprose > ol > li {
+  counter-increment: item;
+}
+.book .pprose > ol > li::before {
+  content: counter(item);
+  position: absolute;
+  left: -14pt;
+  font-family: var(--font-mono);
+  font-size: 7.4pt;
+  color: var(--tone);
+}
+.book .pprose li + li {
+  margin-top: 3pt;
+}
+.book .pprose blockquote {
+  font-size: 11pt;
+  line-height: 15pt;
+  color: var(--soft);
+}
+.book .pprose hr {
+  border: 0;
+  border-top: var(--hair-soft);
+  margin: 16pt 0;
+}
+
+/* Tables span the full block */
+.book .pprose > table {
+  width: calc(100% + var(--hang));
+  margin-left: calc(-1 * var(--hang));
+  border-collapse: collapse;
+  font-size: 8.4pt;
+  line-height: 11.6pt;
+  margin-top: 12pt;
+  margin-bottom: 4pt;
+  break-inside: avoid;
+  hyphens: manual;
+  border-top: var(--hair);
+}
+.book .pprose > table th {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 7.2pt;
+  color: var(--tone);
+  text-align: left;
+  padding: 4pt 10pt 4pt 0;
+  border-bottom: var(--hair);
+  vertical-align: bottom;
+}
+.book .pprose > table td {
+  padding: 4pt 10pt 4pt 0;
+  border-bottom: var(--hair-soft);
+  vertical-align: top;
+}
+
+.book .pterm {
+  font-weight: 600;
+  color: var(--tone);
+}
+.book .pmark-text {
+  color: var(--tone);
+}
+
+.book .ptake {
+  margin-top: 10pt !important;
+  margin-bottom: 4pt;
+  font-size: 11pt;
+  line-height: 14.5pt;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  color: var(--tone);
+  break-inside: avoid;
+}
+
+/* Margin notes live in the hanging column, beside the paragraph they explain. */
+.book .pprose .pside:not(.pcallout) {
+  float: left;
+  clear: left;
+  width: calc(var(--hang) - 7mm);
+  margin: 2pt 0 8pt calc(-1 * var(--hang)) !important;
+  padding: 0;
+  border: 0;
+  font-size: 7.6pt;
+  line-height: 10.8pt;
+  color: var(--soft);
+}
+.book .pprose .pside:not(.pcallout) .pside-label {
+  position: static;
+  width: auto;
+  margin-bottom: 3pt;
+}
+.book .pprose .pside:not(.pcallout) + * {
+  margin-top: 0;
+}
+.book .pprose h2,
+.book .pprose > table,
+.book .pcode,
+.book .pfig {
+  clear: left;
+}
+
+/* Callouts: label hangs in the left column */
+.book .pside {
+  position: relative;
+  margin: 14pt 0 !important;
+  padding: 7pt 0 8pt;
+  border-top: var(--hair-soft);
+  border-bottom: var(--hair-soft);
+  font-size: 8.8pt;
+  line-height: 12.8pt;
+  color: #2b2b2b;
+  break-inside: avoid;
+}
+.book .pside-label {
+  position: absolute;
+  left: calc(-1 * var(--hang));
+  top: 8pt;
+  width: calc(var(--hang) - 10pt);
+  color: var(--tone);
+}
+.book .pside-body > * + * {
+  margin-top: 5pt;
+}
+
+/* ------------------------------------------------------------------ */
+/* Code: full width, hairlines only                                    */
+/* ------------------------------------------------------------------ */
+
+.book .pcode {
+  position: relative;
+  margin: 10pt 0 10pt calc(-1 * var(--hang)) !important;
+}
+.book .pcode-bar {
+  break-after: avoid;
+}
+.book .pexer .pcode,
+.book .psol .pcode,
+.book .pex .pcode {
+  margin-left: 0 !important;
+}
+.book .pcode-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 10pt;
+  padding: 0 0 3pt;
+  border-bottom: var(--hair);
+  font-family: var(--font-mono);
+  font-size: 7pt;
+  line-height: 9pt;
+  color: var(--soft);
+}
+.book .pcode-lang {
+  color: var(--faint);
+}
+.book .pcode .code {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  font-size: 7.3pt;
+}
+.book .pcode .code pre {
+  padding: 4pt 0 4pt;
+  line-height: 9.4pt;
+  overflow: visible;
+  white-space: normal;
+  border-bottom: var(--hair-soft);
+}
+.book .pcode .code pre code {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+}
+.book .pcode .code .line {
+  padding: 0;
+  min-height: 9.4pt;
+  break-inside: avoid;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  padding-left: calc(var(--hang) + 3ch);
+  text-indent: -3ch;
+}
+.book .pex .pcode .code .line,
+.book .psol .pcode .code .line,
+.book .pback .pcode .code .line {
+  padding-left: 3ch;
+}
+.book .pcode .code[data-numbers="true"] .line::before {
+  width: calc(var(--hang) - 12pt);
+  left: 0;
+  font-size: 6.4pt;
+  text-indent: 0;
+  color: #b5b5b5;
+}
+.book .pex .pcode .code[data-numbers="true"] .line::before,
+.book .psol .pcode .code[data-numbers="true"] .line::before {
+  width: 14pt;
+}
+.book .pcode .code .line.highlighted {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.book .pcode .ann-marker,
+.book .pcode-ann {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 7pt;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--tone);
+  text-indent: 0;
+}
+.book .pcode .ann-marker {
+  position: static;
+  margin-left: 8pt;
+  background: none;
+  border: 0;
+  width: auto;
+  height: auto;
+}
+.book .pcode .ann-marker::before {
+  content: "← ";
+}
+.book .pcode-out {
+  display: grid;
+  grid-template-columns: var(--hang) 1fr;
+  padding: 5pt 0 6pt;
+  border-bottom: var(--hair-soft);
+}
+.book .pex .pcode-out,
+.book .psol .pcode-out {
+  grid-template-columns: 40pt 1fr;
+}
+.book .pcode-out-label {
+  font-family: var(--font-mono);
+  font-size: 7pt;
+  color: var(--faint);
+}
+.book .pcode-out pre {
+  font-family: var(--font-mono);
+  font-size: 7.3pt;
+  line-height: 9.8pt;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #2c2c2c;
+}
+.book .pcode-notes {
+  padding: 5pt 0 0 var(--hang);
+  font-size: 8.2pt;
+  line-height: 11.6pt;
+  color: var(--soft);
+}
+.book .pcode-notes li {
+  display: grid;
+  grid-template-columns: 14pt 1fr;
+}
+.book .pcode-notes li + li {
+  margin-top: 2pt;
+}
+
+/* ------------------------------------------------------------------ */
+/* Figures: caption hangs beside, drawing in the text column           */
+/* ------------------------------------------------------------------ */
+
+.book .pfig {
+  display: grid;
+  grid-template-columns: var(--hang) 1fr;
+  margin: 10pt 0 10pt calc(-1 * var(--hang)) !important;
+  counter-increment: fig;
+  break-inside: avoid;
+}
+.book .pfig > .pfig-cap {
+  grid-column: 1;
+  grid-row: 1;
+  padding-right: 7mm;
+}
+.book .pfig > .pfig-stage,
+.book .pfig > .pstrip {
+  grid-column: 2;
+  grid-row: 1;
+}
+.book .pfig-stage {
+  display: flex;
+  justify-content: center;
+  break-inside: avoid;
+}
+.book .pfig-stage svg {
+  max-width: 100% !important;
+  width: 100%;
+  height: auto;
+}
+.book .drawing .pfig-stage {
+  justify-content: flex-start;
+}
+.book .pfig-stage > div {
+  width: 100%;
+}
+.book .pfig-cap {
+  padding-top: 4pt;
+  border-top: var(--hair);
+  font-size: 7.6pt;
+  line-height: 10.8pt;
+  color: var(--soft);
+}
+.book .pfig-cap::before {
+  content: "fig " var(--chn) "." counter(fig);
+  display: block;
+  margin-bottom: 3pt;
+  font-family: var(--font-mono);
+  font-size: 7.2pt;
+  color: var(--tone);
+}
+
+.book .drawing .pfig-stage svg {
+  height: auto;
+}
+
+.book .drawing [data-draw] {
+  stroke-dashoffset: 0 !important;
+}
+.book .drawing [data-fade] {
+  opacity: 1 !important;
+}
+
+/* Stepped figures: one frame per row across the text column; the step's number,
+   line of code and note hang beside it. */
+.book .pfig:has(> .pstrip) {
+  display: block;
+}
+.book .pfig:has(> .pstrip) > .pfig-cap {
+  display: grid;
+  grid-template-columns: var(--hang) 1fr;
+  margin-top: 6pt;
+  padding-right: 0;
+}
+.book .pfig:has(> .pstrip) > .pfig-cap::before {
+  margin: 0;
+}
+.book .pstep {
+  display: grid;
+  grid-template-columns: var(--hang) 1fr;
+  break-inside: avoid;
+  padding-top: 5pt;
+  border-top: var(--hair-soft);
+}
+.book .pstep + .pstep {
+  margin-top: 6pt;
+}
+.book .pstep-head {
+  padding-right: 7mm;
+}
+.book .pstep-head p {
+  margin-top: 3pt;
+}
+.book .pstep-head code {
+  display: block;
+  font-size: 7pt !important;
+  line-height: 9.4pt;
+  color: var(--text) !important;
+}
+.book .pstep-n,
+.book .pflow-n {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 14pt;
+  line-height: 14pt;
+  letter-spacing: -0.03em;
+  color: var(--tone);
+}
+.book .pconv .pstep-n {
+  font-size: 13pt;
+}
+.book .pstep-note {
+  display: block;
+  margin-top: 3pt;
+  font-size: 7.4pt;
+  line-height: 10.4pt;
+  color: var(--soft);
+}
+.book .pstep .pfig-stage svg {
+  max-height: 62mm;
+}
+
+/* Flow */
+.book .pflow {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8pt;
+  border-top: var(--hair);
+  padding-top: 6pt;
+}
+.book .pflow li {
+  display: flex;
+  flex-direction: column;
+  gap: 3pt;
+}
+.book .pflow-name {
+  font-family: var(--font-mono);
+  font-size: 7.8pt;
+  line-height: 10pt;
+}
+.book .pflow-note {
+  font-family: var(--font-hand);
+  font-size: 10pt;
+  line-height: 1.15;
+  color: var(--soft);
+}
+.book .pflow-return {
+  margin-top: 8pt;
+  font-family: var(--font-hand);
+  font-size: 11pt;
+  color: var(--soft);
+}
+.book .pflow-steps {
+  margin-top: 12pt;
+  border-top: var(--hair-soft);
+}
+.book .pflow-steps li {
+  display: grid;
+  grid-template-columns: 22pt 1fr;
+  padding: 4pt 0;
+  border-bottom: var(--hair-soft);
+}
+.book .pflow-steps .pflow-n {
+  font-size: 11pt;
+}
+.book .pflow-steps code {
+  display: block;
+  font-size: 7.6pt !important;
+  color: var(--text) !important;
+}
+.book .pflow-state {
+  display: block;
+  font-size: 8.2pt;
+  line-height: 11.6pt;
+  color: var(--soft);
+}
+
+/* Trace */
+.book .ptrace {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 7.6pt;
+  line-height: 10.6pt;
+  border-top: var(--hair);
+}
+.book .ptrace th {
+  font-weight: 400;
+  text-align: left;
+  color: var(--tone);
+  font-size: 7pt;
+  padding: 4pt 8pt 4pt 0;
+  border-bottom: var(--hair);
+}
+.book .ptrace td {
+  padding: 4pt 8pt 4pt 0;
+  border-bottom: var(--hair-soft);
+  vertical-align: top;
+  white-space: nowrap;
+}
+.book .ptrace td.ptrace-note {
+  font-family: var(--font-sans);
+  font-size: 8pt;
+  white-space: normal;
+  color: var(--soft);
+  width: 46%;
+}
+
+/* ------------------------------------------------------------------ */
+/* Exercises: two-column cards on a grid                               */
+/* ------------------------------------------------------------------ */
+
+.book .pex {
+  margin-top: 22pt;
+  clear: both;
+  position: relative;
+}
+.book .pex-h {
+  font-weight: 600;
+  font-size: 30pt;
+  line-height: 30pt;
+  letter-spacing: -0.045em;
+  display: grid;
+  grid-template-columns: var(--hang) 1fr;
+}
+.book .pex-h::before {
+  content: var(--chn) ".e";
+  color: var(--tone);
+}
+.book .pex-intro {
+  margin: 10pt 0 0 var(--hang);
+  max-width: 120mm;
+  color: var(--soft);
+}
+.book .pex-list {
+  columns: 2;
+  column-gap: 7mm;
+  margin-top: 12pt;
+}
+.book .pex-list {
+  font-size: 8pt;
+  line-height: 11.2pt;
+}
+.book .pex-list .pcode .code {
+  font-size: 6.9pt;
+}
+.book .pex-list .pcode .code pre {
+  line-height: 9pt;
+}
+.book .pex-item,
+.book .psol {
+  margin-bottom: 14pt;
+  padding-top: 6pt;
+  border-top: var(--hair);
+}
+.book .pex-item > * + *,
+.book .psol > * + * {
+  margin-top: 5pt;
+}
+.book .pex-head {
+  display: grid;
+  grid-template-columns: 26pt auto 1fr;
+  align-items: baseline;
+  break-after: avoid;
+}
+.book .pex-n {
+  font-weight: 600;
+  font-size: 13pt;
+  letter-spacing: -0.03em;
+  color: var(--tone);
+}
+.book .pex-kind {
+  color: var(--tone);
+  margin-right: 10pt;
+}
+.book .pex-title {
+  font-weight: 600;
+  font-size: 10.4pt;
+}
+.book .pex-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4pt 14pt;
+}
+.book .pex-choices li {
+  display: grid;
+  grid-template-columns: 14pt 1fr;
+}
+.book .pex-letter {
+  font-family: var(--font-mono);
+  font-size: 7.6pt;
+  color: var(--tone);
+}
+
+/* Solutions */
+.book .pback-intro {
+  padding-left: var(--hang);
+  color: var(--soft);
+}
+.book .psol-ch {
+  margin-top: 26pt;
+}
+.book .psol-chh {
+  display: grid;
+  grid-template-columns: var(--hang) 1fr;
+  font-weight: 600;
+  font-size: 17pt;
+  line-height: 19pt;
+  letter-spacing: -0.035em;
+  break-after: avoid;
+}
+.book .psol-chh span {
+  color: var(--tone);
+}
+.book .psol {
+  font-size: 8.2pt;
+  line-height: 11.6pt;
+}
+.book .psol-hints {
+  color: var(--soft);
+}
+.book .psol-hints li {
+  display: grid;
+  grid-template-columns: 38pt 1fr;
+}
+.book .psol-hints li + li {
+  margin-top: 2pt;
+}
+.book .psol-hint-n,
+.book .psol-label {
+  color: var(--tone);
+}
+.book .psol-answer {
+  display: grid;
+  grid-template-columns: 38pt 1fr;
+  align-items: baseline;
+}
+.book .psol-answer pre {
+  font-family: var(--font-mono);
+  font-size: 7.6pt;
+  line-height: 10.8pt;
+  white-space: pre-wrap;
+}
+.book .psol-pick {
+  grid-template-columns: 38pt 14pt 1fr;
+}
+.book .psol-trap {
+  color: var(--soft);
+}
+
+/* Glossary: three columns of terms */
+.book .pgloss {
+  columns: 3;
+  column-gap: 18pt;
+  border-top: var(--hair);
+}
+.book .pgloss > div {
+  break-inside: avoid;
+  padding: 5pt 0 6pt;
+  border-bottom: var(--hair-soft);
+}
+.book .pgloss dt {
+  font-weight: 600;
+  font-size: 9pt;
+  display: flex;
+  justify-content: space-between;
+  gap: 6pt;
+}
+.book .pgloss-ch {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 6.8pt;
+  color: var(--tone);
+}
+.book .pgloss dd {
+  margin-top: 2pt;
+  font-size: 8.2pt;
+  line-height: 11.4pt;
+  color: var(--soft);
+}
+
+/* Colophon */
+.book .pcolophon {
+  margin-top: 24pt;
+  padding-top: 10pt;
+  border-top: var(--hair);
+  font-size: 8.2pt;
+  line-height: 11.6pt;
+  color: var(--soft);
+  padding-left: var(--hang);
+}
+.book .pcolophon-hand {
+  font-family: var(--font-hand);
+  font-size: 22pt;
+  line-height: 1.2;
+  color: #b4562e;
+  margin-bottom: 12pt;
+}

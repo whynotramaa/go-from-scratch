@@ -1,36 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import { chapterMetas, glossary } from "@/lib/content";
 import { Shell } from "@/components/Shell";
 import { themeScript } from "@/components/ThemeToggle";
+import { season, matter, caveat } from "@/lib/fonts";
 import "./globals.css";
-
-// Licensed fonts, served from /public/fonts. All are variable. Caveat is OFL.
-const season = localFont({
-  src: "../public/fonts/SeasonVF.woff2",
-  variable: "--font-season",
-  weight: "300 900",
-  display: "swap",
-  fallback: ["Georgia", "Times New Roman", "serif"],
-  adjustFontFallback: "Times New Roman",
-});
-const matter = localFont({
-  src: "../public/fonts/Matter-VF.woff2",
-  variable: "--font-matter",
-  weight: "100 1000",
-  display: "swap",
-  fallback: ["ui-sans-serif", "system-ui", "Arial", "sans-serif"],
-  adjustFontFallback: "Arial",
-});
-
-const caveat = localFont({
-  src: "../public/fonts/Caveat-VF.woff2",
-  variable: "--font-caveat",
-  weight: "400 700",
-  display: "swap",
-  fallback: ["Comic Sans MS", "cursive"],
-});
 
 export const metadata: Metadata = {
   title: { default: "Go, Ground Up", template: "%s · Go, Ground Up" },

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { Figure } from "./Frame";
 import { Icon } from "../Icon";
+import { usePrintMode } from "../print/PrintMode";
 
 /**
  * A row of labelled stages joined by arrows. Built in HTML so it reflows to a
@@ -22,6 +23,40 @@ export function Flow({
   description: string;
   returnLabel?: string;
 }) {
+  const print = usePrintMode();
+  if (print) {
+    return (
+      <Figure caption={caption} description={description} printSteps={false}>
+        {() => (
+          <div>
+            <ol className="pflow">
+              {stages.map((s, j) => (
+                <li key={s.name}>
+                  <span className="pflow-n">{j + 1}</span>
+                  <span className="pflow-name">{s.name}</span>
+                  {s.note ? <span className="pflow-note">{s.note}</span> : null}
+                </li>
+              ))}
+            </ol>
+            {returnLabel ? <p className="pflow-return">{returnLabel}</p> : null}
+            {steps?.length ? (
+              <ol className="pflow-steps">
+                {steps.map((s, i) => (
+                  <li key={i}>
+                    <span className="pflow-n">{s.at + 1}</span>
+                    <span>
+                      {s.label ? <code>{s.label}</code> : null}
+                      <span className="pflow-state">{s.state}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </div>
+        )}
+      </Figure>
+    );
+  }
   return (
     <Figure caption={caption} description={description} steps={steps?.map((s) => ({ label: s.label, state: s.state }))}>
       {(i, entered) => {
@@ -97,6 +132,7 @@ export function Flow({
 /* ================================================================== */
 
 export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string }) {
+  const print = usePrintMode();
   const [text, setText] = useState(initial);
   const runes = useMemo(() => {
     const enc = new TextEncoder();
@@ -111,7 +147,7 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
   const byteLen = runes.reduce((s, r) => s + r.bytes.length, 0);
   return (
     <Figure
-      caption="A Go string is a read-only slice of bytes, usually UTF-8. len counts bytes; ranging over a string walks runes. Type below to see the difference."
+      caption={`A Go string is a read-only slice of bytes, usually UTF-8. len counts bytes; ranging over a string walks runes. ${print ? "Each box is one rune, with the bytes Go stores for it." : "Type below to see the difference."}`}
       description="An interactive explorer. You type text, and it shows each character's Unicode code point and the UTF-8 bytes Go stores for it, along with len(s), which counts bytes, and utf8.RuneCountInString(s), which counts runes. ASCII letters take one byte; accented letters take two; Chinese characters take three; most emoji take four."
     >
       {() => (
@@ -119,6 +155,9 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
           <label className="label block text-[10.5px] normal-case" htmlFor="utf8-input">
             s :=
           </label>
+          {print ? (
+            <p className="mt-2 border-b border-dotted border-line-strong pb-2 font-mono text-[22px] text-ink">{`"${text}"`}</p>
+          ) : (
           <input
             id="utf8-input"
             value={text}
@@ -126,6 +165,7 @@ export function UTF8Explorer({ initial = "héllo, 世界" }: { initial?: string 
             spellCheck={false}
             className="mt-2 w-full border-b border-line-strong bg-transparent pb-2 font-mono text-[22px] text-ink outline-none transition-colors focus:border-[var(--accent)]"
           />
+          )}
           <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 font-mono text-[13px]" aria-live="polite">
             <span className="text-ink-2">
               len(s) = <span style={{ color: "var(--accent-text)" }}>{byteLen}</span>
@@ -182,6 +222,35 @@ export function Trace({
   columns: string[];
   rows: { label: string; state: string; cells: string[] }[];
 }) {
+  const print = usePrintMode();
+  if (print) {
+    return (
+      <Figure caption={caption} description={description} printSteps={false}>
+        {() => (
+          <table className="ptrace">
+            <thead>
+              <tr>
+                {columns.map((c) => (
+                  <th key={c}>{c}</th>
+                ))}
+                <th>what happens</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, j) => (
+                <tr key={j}>
+                  {r.cells.map((c, k) => (
+                    <td key={k}>{c}</td>
+                  ))}
+                  <td className="ptrace-note">{r.state}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Figure>
+    );
+  }
   return (
     <Figure caption={caption} description={description} steps={rows.map((r) => ({ label: r.label, state: r.state }))} wide={false}>
       {(i) => (

@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "verify:go": "bun scripts/verify-go.ts"
+    "verify:go": "bun scripts/verify-go.ts",
+    "book": "node scripts/build-book.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -203,6 +203,7 @@ export function Mono({
       textAnchor={anchor}
       fontWeight={weight}
       style={caps ? { textTransform: "uppercase" } : undefined}
+      data-caps={caps ? "" : undefined}
       data-fade=""
     >
       {lines(children).map((l, i) => (

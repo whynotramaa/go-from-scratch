@@ -66,6 +66,14 @@ export function Shell({
     [chapters, glossary, current, openGlossary, openPalette],
   );
 
+  if (pathname?.startsWith("/book")) {
+    return (
+      <BookContext.Provider value={value}>
+        <main id="main">{children}</main>
+      </BookContext.Provider>
+    );
+  }
+
   return (
     <BookContext.Provider value={value}>
       <div style={{ ["--accent" as string]: current?.accent ?? "var(--color-cyan)" }}>

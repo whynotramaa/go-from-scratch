@@ -35,21 +35,32 @@ const LANG_LABEL: Record<string, string> = {
   sql: "SQL",
 };
 
-export async function CodeBlock({
-  code,
-  lang = "text",
-  title,
-  meta = "",
-  output,
-  numbers,
-}: {
+type CodeProps = {
   code: string;
   lang?: string;
   title?: string;
   meta?: string;
   output?: string;
   numbers?: boolean;
-}) {
+};
+
+export async function CodeBlock(props: CodeProps) {
+  const h = await highlightCode(props);
+  return (
+    <CodeFrame
+      html={h.html}
+      copyText={h.copyText}
+      title={props.title}
+      langLabel={h.langLabel}
+      numbers={h.numbers}
+      notes={h.notes}
+      output={h.output}
+    />
+  );
+}
+
+/** Highlighted HTML plus the pieces a frame needs, shared by the site and the printed book. */
+export async function highlightCode({ code, lang = "text", meta = "", output, numbers }: CodeProps) {
   const src = code.replace(/\n$/, "");
   const notes: { line: number; text: string }[] = [];
   const lines = src.split("\n").map((l, i) => {
@@ -89,15 +100,12 @@ export async function CodeBlock({
     ],
   });
 
-  return (
-    <CodeFrame
-      html={html}
-      copyText={cleanCode(withoutAnn)}
-      title={title}
-      langLabel={LANG_LABEL[lang] ?? lang.toUpperCase()}
-      numbers={showNumbers}
-      notes={notes.map((n) => n.text)}
-      output={output?.replace(/\n$/, "")}
-    />
-  );
+  return {
+    html,
+    copyText: cleanCode(withoutAnn),
+    langLabel: LANG_LABEL[lang] ?? lang.toUpperCase(),
+    numbers: showNumbers,
+    notes: notes.map((n) => n.text),
+    output: output?.replace(/\n$/, ""),
+  };
 }
