@@ -14,11 +14,9 @@ outcomes:
   - Turn on profile-guided optimisation
 ---
 
-## The mechanic's rule
+## Measure before you change anything
 
-A good mechanic doesn't start a repair by replacing parts. They listen to the engine, plug in the diagnostic computer, read the numbers, and only then pick up a spanner. Replacing parts at random is expensive, slow, and often makes things worse.
-
-Performance work is the same. Programmers are famously bad at guessing where time goes. The function you're sure is slow often isn't, and the slow part is a line you'd never have looked at. So the whole chapter follows one loop:
+Programmers are bad at guessing where time goes. The function you're sure is slow often isn't, and the slow part is a line you'd never have looked at. So this chapter follows one loop:
 
 ```text
    ┌──────────────┐
@@ -39,11 +37,11 @@ Performance work is the same. Programmers are famously bad at guessing where tim
           └──────────► back to 1, or stop
 ```
 
-And there's a step zero: **decide whether it matters**. A function that runs once at startup can take 50 milliseconds and nobody will ever notice. Make it correct and clear first. Optimise when a measurement, a user, or a bill tells you to.
+Before the loop there's a step zero: **decide whether it matters**. A function that runs once at startup can take 50 milliseconds and nobody will notice. Make code correct and clear first, and optimize when a measurement, a user or a bill tells you to.
 
-## Measure: benchmarks with memory
+## Benchmarks with memory
 
-You met benchmarks in chapter 13. Here's a classic case: joining words with `+=` versus a `strings.Builder`.
+Chapter 13 introduced benchmarks. A classic comparison, joining words with `+=` versus a `strings.Builder`:
 
 ```go title="join.go" build
 package join
@@ -112,26 +110,26 @@ PASS
 ok  	play	2.437s
 ```
 
-The `+=` version is about 25 times slower, and the reason is in the last two columns. Strings can't be changed, so every `+=` allocates a **new** string and copies everything so far into it. With 100 words that's 198 allocations, and the copies get longer each time: the total work grows with the square of the number of words. A `strings.Builder` keeps one growing byte buffer and only turns it into a string at the end, so it allocates a handful of times as the buffer doubles.
+The `+=` version is about 25 times slower, and the last two columns say why. Strings are immutable, so every `+=` allocates a **new** string and copies everything so far into it. For 100 words that's 198 allocations, each copy longer than the last, so total work grows with the square of the word count. A `strings.Builder` keeps one growing byte buffer and makes a string once at the end, so it allocates only a few times as the buffer doubles.
 
-The `ns/op` numbers will be different on your machine. The `B/op` and `allocs/op` won't, and they're usually the best clue. In Go, **allocation is the most common reason code is slower than it should be**. Each allocation costs time to make, and it's also more work for the garbage collector later, a cost that shows up somewhere else entirely.
+Your `ns/op` will differ. `B/op` and `allocs/op` won't, and they're usually the best clue. In Go, **allocation is the most common reason code is slower than it should be**. Each allocation takes time to make and creates GC work later, a cost that shows up somewhere else entirely.
 
 <Margin lang="java">
-Java programmers learned the same lesson with `StringBuilder`. Go's compiler does turn a single expression like `a + b + c` into one allocation, but it can't do that across loop iterations.
+Java programmers learned this with `StringBuilder`. Go's compiler turns a single expression like `a + b + c` into one allocation, but it can't do that across loop iterations.
 </Margin>
 
 <Takeaway>Always run benchmarks with -benchmem. Allocations per operation are stable across machines and are usually the first thing to fix.</Takeaway>
 
-## Profile: ask pprof where the time goes
+## pprof shows where the time goes
 
-A benchmark tells you **how** slow something is. A profile tells you **where**. Go's profiler is <Term id="pprof">pprof</Term>, and the test tool can produce profiles directly:
+A benchmark tells you **how** slow something is. A profile tells you **where**. Go's profiler is <Term id="pprof">pprof</Term>, and the test tool can write profiles directly:
 
 ```text
 $ go test -run='^$' -bench=JoinPlus -cpuprofile cpu.out -memprofile mem.out
 $ go tool pprof -top -nodecount=8 cpu.out
 ```
 
-The CPU profile works by sampling. About 100 times a second, the runtime records what every running goroutine is doing. Functions that show up in many samples are where the time goes. Here's the real output for the benchmark above:
+The CPU profile samples: about 100 times a second the runtime records what each running goroutine is doing, and functions that appear in many samples are where the time goes. The real output for the benchmark above:
 
 ```text
       flat  flat%   sum%        cum   cum%
@@ -150,9 +148,9 @@ Two columns matter:
 - **flat** is time spent in the function itself.
 - **cum** (cumulative) is time in the function plus everything it called.
 
-Notice that **none** of the top lines are our code. `runtime.memmove` is copying bytes, the copy inside every `+=`. Most of the rest, `madvise`, `scanblock`, `spanInlineMarkBits`, is the garbage collector and memory manager cleaning up after all those throwaway strings. This is typical. Allocation-heavy code often doesn't look slow in your own functions. It looks like the runtime is busy.
+**None** of the top lines are our code. `runtime.memmove` is byte copying, the copy inside every `+=`. Most of the rest (`madvise`, `scanblock`, `spanInlineMarkBits`) is the garbage collector and memory manager cleaning up all those discarded strings. That's typical: allocation-heavy code rarely looks slow in your own functions. It looks like the runtime is busy.
 
-The memory profile confirms it, and `-list` shows the exact lines:
+The memory profile confirms it, and `-list` points at the exact lines:
 
 ```text
 $ go tool pprof -sample_index=alloc_space -list=JoinPlus mem.out
@@ -170,19 +168,19 @@ ROUTINE ======================== play.JoinPlus in join.go
          .          .     15:}
 ```
 
-1.69 GB allocated in about a second, half of it on each `+=` line. There's no guessing left.
+1.69 GB allocated in about a second, half on each `+=` line. Nothing left to guess.
 
-pprof has more views than `-top`. Run `go tool pprof -http=:8080 cpu.out` and it opens a browser with a call graph, a **flame graph** (each bar is a function, its width is its share of time, and callers sit below callees), and a source view. The flame graph is usually the fastest way to see the shape of a program's costs.
+pprof has more views than `-top`. `go tool pprof -http=:8080 cpu.out` opens a browser with a call graph, a **flame graph** (each bar is a function, its width is its share of time, and callers sit below callees), and a source view. The flame graph is usually the quickest way to see the shape of a program's costs.
 
 ### Profiling a running server
 
-Benchmarks are for code you can isolate. For a real service, import one package and it serves profiles over HTTP:
+Benchmarks are for code you can isolate. For a live service, importing one package serves profiles over HTTP:
 
 ```go
 import _ "net/http/pprof"
 ```
 
-That registers handlers under `/debug/pprof/` on the default ServeMux. If your server uses its own mux, mount them yourself, and put them on a separate, internal-only port, because profiles reveal a lot about your program. Then:
+That registers handlers under `/debug/pprof/` on the default ServeMux. If your server uses its own mux, mount them yourself, on a separate internal-only port, since profiles reveal a lot about the program. Then:
 
 ```text
 $ go tool pprof http://localhost:6060/debug/pprof/profile?seconds=30
@@ -190,13 +188,13 @@ $ go tool pprof http://localhost:6060/debug/pprof/heap
 $ curl http://localhost:6060/debug/pprof/goroutine?debug=1
 ```
 
-The first records 30 seconds of CPU usage from live traffic. The second shows what's on the heap right now. The third lists every goroutine and where it's waiting, which is the quickest way to find a goroutine leak: if the count keeps growing, the list shows the line they're all stuck on. There are also `block` and `mutex` profiles for time spent waiting on channels and locks, which you turn on with `runtime.SetBlockProfileRate` and `runtime.SetMutexProfileFraction`.
+The first records 30 seconds of CPU from live traffic. The second shows what's on the heap right now. The third lists every goroutine and where it's waiting, which is the fastest way to find a leak: if the count keeps climbing, the list shows the line they're all stuck on. There are also `block` and `mutex` profiles for time spent waiting on channels and locks, enabled with `runtime.SetBlockProfileRate` and `runtime.SetMutexProfileFraction`.
 
 <Takeaway>CPU profiles sample where time goes; heap profiles show where memory was allocated. Read flat and cum, use -list for line-level detail, and expose net/http/pprof on an internal port in services.</Takeaway>
 
-## Compare: is it really faster?
+## Is it really faster?
 
-Benchmark numbers wobble. The machine is doing other things, the CPU changes speed as it heats up, and the garbage collector runs at different moments. A single run that's 5% faster proves nothing. To compare honestly, run each version several times and let a tool do the statistics. That tool is `benchstat`:
+Benchmark numbers wobble. The machine does other work, the CPU changes clock speed as it heats up, and the GC runs at different moments. One run that's 5% faster proves nothing. Run each version several times and let `benchstat` do the statistics:
 
 ```text
 $ go test -run='^$' -bench=Squares -benchmem -count=6 > old.txt
@@ -205,7 +203,7 @@ $ go test -run='^$' -bench=Squares -benchmem -count=6 > new.txt
 $ go run golang.org/x/perf/cmd/benchstat@latest old.txt new.txt
 ```
 
-Here the change was preallocating a slice (more on that below). The real output:
+The change here was preallocating a slice (covered below). The real output:
 
 ```text
           │    old.txt    │              new.txt               │
@@ -221,19 +219,19 @@ Squares-4   349.24Ki ± 0%   80.00Ki ± 0%  -77.09% (p=0.002 n=6)
 Squares-4   19.000 ± 0%   1.000 ± 0%  -94.74% (p=0.002 n=6)
 ```
 
-Each cell is the median of six runs, and `± 16%` is how much the runs varied. The `p=0.002` is the important part. It's the chance you'd see a difference this big if the change did nothing. Below 0.05 is the usual bar for "real". If benchstat prints `~` instead of a percentage, the difference is within the noise, and you shouldn't claim it.
+Each cell is the median of six runs, and `± 16%` is how much the runs varied. `p=0.002` is the number to read: the probability of seeing a difference this large if the change did nothing. Below 0.05 is the usual bar. When benchstat prints `~` instead of a percentage, the difference is inside the noise and you shouldn't claim it.
 
-Notice how noisy the time is (± 16%) next to the memory columns (± 0%). That's another reason to watch allocations: they don't lie.
+The time is noisy (± 16%) and the memory columns aren't (± 0%), which is another reason to watch allocations.
 
 <Takeaway>Run benchmarks with -count of at least 6 and compare with benchstat. If it prints ~, there's no real difference.</Takeaway>
 
-## Change: the usual suspects
+## The usual fixes
 
-Once a profile points at a hot spot, the fix is usually one of a small number of patterns.
+Once a profile points at a hot spot, the fix is usually one of a few patterns.
 
 ### Preallocate
 
-You saw in chapter 4 that `append` grows a slice by allocating a bigger array and copying. If you know the final size, allocate once:
+Chapter 4 showed that `append` grows a slice by allocating a bigger array and copying. If you know the final size, allocate once:
 
 ```go title="squares.go" build
 package squares
@@ -286,15 +284,15 @@ PASS
 ok  	play	2.234s
 ```
 
-Nineteen allocations become one, and the bytes allocated drop from about 350 KB to exactly 80 KB, which is 10,000 ints of 8 bytes. The same goes for maps (`make(map[K]V, n)`, chapter 16) and builders (`b.Grow(n)`).
+Nineteen allocations become one, and bytes allocated drop from about 350 KB to exactly 80 KB, which is 10,000 ints at 8 bytes each. The same applies to maps (`make(map[K]V, n)`, chapter 16) and builders (`b.Grow(n)`).
 
 ### Build strings with a Builder
 
-You saw this above. `strings.Builder` for strings, `bytes.Buffer` when you need to read back from it too. For formatting numbers, `strconv` functions are faster than `fmt.Sprintf`, because `Sprintf` takes `...any`, which means boxing every argument and parsing the format string at run time.
+As above: `strings.Builder` for strings, `bytes.Buffer` when you also need to read from it. For formatting numbers, `strconv` beats `fmt.Sprintf`, because `Sprintf` takes `...any`, which boxes every argument and parses the format string at run time.
 
 ### Reuse with sync.Pool
 
-Some code allocates a temporary object on every call, uses it briefly and throws it away: a buffer for building a response, a scratch struct for parsing. A <Term id="sync-pool">sync.Pool</Term> keeps a stash of these to reuse:
+Some code allocates a temporary object per call, uses it briefly and throws it away: a buffer for building a response, a scratch struct for parsing. A <Term id="sync-pool">sync.Pool</Term> keeps a stash of these for reuse:
 
 ```go title="render.go" build
 package render
@@ -361,63 +359,61 @@ PASS
 ok  	play	2.414s
 ```
 
-`Get` hands back a buffer from the pool, or calls `New` if the pool is empty. `Put` returns it for the next caller. The buffer itself is no longer allocated each time, saving one allocation and most of the bytes. The two that remain are `strconv.Itoa`'s string and the final `buf.String()`, which must copy because the buffer will be reused.
+`Get` returns a pooled buffer, or calls `New` when the pool is empty, and `Put` returns it for the next caller. The buffer no longer gets allocated per call, which saves one allocation and most of the bytes. The two allocations left are `strconv.Itoa`'s string and the final `buf.String()`, which has to copy because the buffer will be reused.
 
 A pool has rules, and breaking them causes real bugs:
 
-- **Always reset** what you get. It still holds whatever the last user left in it.
+- **Always reset** what you get. It still holds whatever the previous user left.
 - **Never use an object after Put.** Another goroutine may already have it.
-- **Don't keep a pointer into it.** If you'd returned `buf.Bytes()` instead of `buf.String()`, the caller would hold a slice of a buffer that's about to be reused and overwritten.
-- **The pool may be emptied at any time.** The garbage collector clears pools, so it's a cache, never a place to store something you need back.
-- **Watch for huge objects.** If one request grows a buffer to 50 MB and puts it back, the pool keeps that 50 MB around. The standard library's own pools drop buffers above a size limit instead of returning them.
+- **Don't keep a pointer into it.** Returning `buf.Bytes()` instead of `buf.String()` would hand the caller a slice of a buffer that's about to be overwritten.
+- **The pool can be emptied at any time.** The GC clears pools, so treat one as a cache, never as storage.
+- **Watch for huge objects.** If one request grows a buffer to 50 MB and puts it back, the pool keeps that 50 MB around. The standard library's own pools discard buffers over a size limit instead.
 
-The honest summary: here the pool saved about 20 ns per call. That's worth it on a path that runs millions of times a second, like encoding inside a busy server. It's not worth the extra rules for ordinary code. Measure first.
+In this example the pool saved about 20 ns per call. That's worth it on a path running millions of times a second, like encoding in a busy server, and not worth the extra rules in ordinary code. Measure first.
 
 <Takeaway>Preallocate when you know sizes, use strings.Builder and strconv over += and Sprintf, and use sync.Pool only for hot, short-lived temporaries, resetting on Get and never touching them after Put.</Takeaway>
 
 ### Less obvious costs
 
-A few more things that show up in profiles:
+A few more that show up in profiles:
 
-- **Converting to interfaces.** Passing values as `any`, including to `fmt` and `log` functions, usually allocates (chapter 16). In a hot loop, a typed function or a generic one avoids that.
-- **Escaping to the heap.** A pointer that outlives its function makes its value escape (chapter 5). `go build -gcflags=-m` tells you why each one escaped. Returning a value instead of a pointer, or letting the caller pass in a buffer, often keeps it on the stack.
-- **Conversions between string and []byte.** Each one copies. Many standard functions, like those in `bytes` and `strings`, come in pairs so you can stay in one type.
-- **Locks under contention.** The mutex profile shows time spent waiting. Splitting one lock into several, or giving each goroutine its own data and merging at the end, often helps more than any micro-optimisation.
-- **Missing buffering.** Writing to a file or socket a few bytes at a time means a system call per write. Wrapping it in a `bufio.Writer` is often a tenfold win (chapter 12).
+- **Converting to interfaces.** Passing values as `any`, including to `fmt` and `log` functions, usually allocates (chapter 16). In a hot loop, a typed or generic function avoids it.
+- **Escaping to the heap.** A pointer that outlives its function makes the value escape (chapter 5). `go build -gcflags=-m` explains each escape. Returning a value instead of a pointer, or letting the caller pass in a buffer, often keeps it on the stack.
+- **string and []byte conversions.** Each one copies. Many standard functions in `bytes` and `strings` come in pairs so you can stay in one type.
+- **Contended locks.** The mutex profile shows time spent waiting. Splitting one lock into several, or giving each goroutine its own data and merging at the end, often beats any micro-optimization.
+- **Missing buffering.** Writing to a file or socket a few bytes at a time costs a system call per write. Wrapping it in a `bufio.Writer` is often a tenfold improvement (chapter 12).
 
 ## The execution tracer
 
-A CPU profile tells you which functions burn time. It can't tell you why a request took 300 ms when the CPU was mostly **idle**. For that, there's the execution tracer, which records every scheduling event: when each goroutine started, blocked, woke up, which thread ran it, and when the GC paused things.
+A CPU profile shows which functions burn time. It can't explain why a request took 300 ms while the CPU was mostly **idle**. The execution tracer can. It records every scheduling event: when each goroutine started, blocked and woke, which thread ran it, and when the GC paused things.
 
 ```text
 $ go test -run=TestCheckout -trace trace.out
 $ go tool trace trace.out
 ```
 
-`go tool trace` opens a browser with a timeline of every P, like the scheduler diagram from chapter 16 drawn from real data. It's the right tool for questions like "why are my 8 cores only half busy?", "how long do goroutines wait in the run queue?" or "what is this request blocked on?". Look for gaps in the timeline and long stretches where goroutines are runnable but not running.
+`go tool trace` opens a browser timeline of every P, like the scheduler diagram from chapter 16 but drawn from real data. Use it for questions like "why are my 8 cores only half busy?", "how long do goroutines sit in the run queue?" or "what is this request blocked on?". Look for gaps in the timeline and long stretches where goroutines are runnable but not running.
 
-Tracing every event adds overhead, so you don't leave it on in production. Since Go 1.25, `runtime/trace` has a **flight recorder** for that case: it keeps the last few seconds of trace in memory, cheaply, and you write it out only when something interesting happens, like a request that took too long. It's like a plane's black box.
+Recording every event has overhead, so you don't leave tracing on in production. Since Go 1.25, `runtime/trace` has a **flight recorder** for that: it cheaply keeps the last few seconds of trace in memory, and you write it out only when something interesting happens, like a request that ran too long.
 
 <Takeaway>Use pprof for "what is using the CPU or memory", and the execution tracer for "why is this slow when nothing looks busy".</Takeaway>
 
-## Profile-guided optimisation
+## Profile-guided optimization
 
-Here's a free speed-up most people don't know about. The compiler can use a CPU profile from your **real** production traffic to decide which functions to inline and how to lay out code. This is profile-guided optimisation, or PGO:
+Few people know the compiler can use a CPU profile from your **real** production traffic to decide what to inline and how to lay out code. This is profile-guided optimization, or PGO:
 
 1. Collect a CPU profile from production, as above.
 2. Save it as `default.pgo` in your main package's directory.
 3. Build normally. Since Go 1.21, `go build` picks it up automatically.
 
-The Go team reports typical improvements of 2 to 14% in CPU usage, with no code changes. Refresh the profile now and then as the code changes. An old profile doesn't make things worse, it just helps less.
+The Go team reports typical CPU improvements of 2 to 14% with no code changes. Refresh the profile occasionally as the code evolves. A stale profile doesn't make things worse, it just helps less.
 
-## What not to do
+## Mistakes that waste time
 
-A short list of mistakes that waste more time than they save:
-
-- **Optimising without a profile.** You'll speed up the wrong thing.
-- **Micro-benchmarks that don't match reality.** Benchmarking with ten items when production has ten million, or with a warm cache when production's is cold.
-- **Letting the compiler delete your benchmark.** If the result isn't used, the compiler may optimise the call away. `b.Loop()` protects against this, which is one more reason to use it instead of the old `for i := 0; i < b.N; i++` loop.
+- **Optimizing without a profile.** You'll speed up the wrong thing.
+- **Micro-benchmarks that don't match reality.** Ten items when production has ten million, or a warm cache when production's is cold.
+- **Letting the compiler delete the benchmark.** If the result is unused, the compiler may remove the call. `b.Loop()` guards against this, one more reason to prefer it over the old `for i := 0; i < b.N; i++` loop.
 - **Trading clarity for nanoseconds** in code that runs once a minute.
-- **Forgetting the big wins.** A better algorithm, a database index, a cache, or doing less work beats any amount of shaving allocations. Profiling sometimes tells you the slow part isn't in Go at all.
+- **Missing the big wins.** A better algorithm, a database index, a cache, or simply doing less work beats any amount of allocation shaving. Sometimes the profile tells you the slow part isn't in Go at all.
 
-The best Go performance work leaves the code looking almost the same, just with one `make` given a size, or one `+=` replaced by a builder, in exactly the place a profile pointed to.
+Good Go performance work usually leaves the code looking nearly the same: one `make` given a size, or one `+=` replaced by a builder, in exactly the place a profile pointed to.
