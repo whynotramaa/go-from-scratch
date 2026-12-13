@@ -1,0 +1,36 @@
+kind: predict
+title: The selected version
+prompt: This program mimics minimal version selection for one library. What does it pick?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"slices"
+  )
+
+  func main() {
+  	type v struct{ major, minor, patch int }
+  	asked := []v{{1, 2, 0}, {1, 4, 0}, {1, 3, 1}}
+  	available := []v{{1, 2, 0}, {1, 3, 1}, {1, 4, 0}, {1, 9, 0}}
+  	best := slices.MaxFunc(asked, func(a, b v) int {
+  		if a.minor != b.minor {
+  			return a.minor - b.minor
+  		}
+  		return a.patch - b.patch
+  	})
+  	fmt.Printf("v%d.%d.%d of %d available\n", best.major, best.minor, best.patch, len(available))
+  }
+choices:
+  - "v1.9.0 of 4 available"
+  - "v1.4.0 of 4 available"
+  - "v1.2.0 of 4 available"
+  - "v1.3.1 of 4 available"
+answer: |
+  v1.4.0 of 4 available
+explanation: |
+  Minimal version selection takes the highest version anyone asked for, not the newest one that exists. v1.9.0 is available but nobody requires it.
+trap: |
+  npm-style resolution would pick the newest compatible version, v1.9.0.
+hints:
+  - Which list does the program take the maximum of?

@@ -1,0 +1,36 @@
+kind: predict
+title: Reading a module path
+prompt: "A module path ends in a major version suffix. What does this tiny parser print?"
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"path"
+  	"strings"
+  )
+
+  func main() {
+  	for _, p := range []string{"github.com/jackc/pgx/v5", "golang.org/x/sync"} {
+  		last := path.Base(p)
+  		major := "v0 or v1"
+  		if strings.HasPrefix(last, "v") && len(last) > 1 {
+  			major = last
+  		}
+  		fmt.Println(major)
+  	}
+  }
+choices:
+  - "v5\nv0 or v1"
+  - "v5\nsync"
+  - "pgx\nsync"
+  - "v5\nv1"
+answer: |
+  v5
+  v0 or v1
+explanation: |
+  `path.Base` gives the last element. For v2 and up, that element is the major version. Modules at v0 or v1 have no suffix at all.
+trap: |
+  "sync" starts with "s", so it's not mistaken for a version.
+hints:
+  - What's the last element of each path?

@@ -1,0 +1,14 @@
+kind: recall
+title: Testing without a mail server
+from: 13
+prompt: How does idiomatic Go test code that sends email, without sending real email?
+choices:
+  - Monkey-patch the send function at run time
+  - Depend on a small Mailer interface and pass a hand-written fake
+  - Use reflection to replace the method
+  - Skip testing that code
+answer: 1
+explanation: |
+  Go can't patch functions at run time, and doesn't need to. A small interface and a ten-line fake are enough.
+hints:
+  - Chapter 7's favourite tool.

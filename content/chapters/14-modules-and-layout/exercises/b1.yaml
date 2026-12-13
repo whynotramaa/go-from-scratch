@@ -1,0 +1,60 @@
+kind: build
+title: Compare two versions
+prompt: "Write `Compare(a, b string) int` for versions like `v1.10.2`. Return -1 if a is lower, 1 if it's higher, and 0 if equal. Compare major, then minor, then patch, as numbers."
+starter: |
+  package kata
+
+  // Compare orders two vMAJOR.MINOR.PATCH versions.
+  func Compare(a, b string) int {
+  	return 0
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestCompare(t *testing.T) {
+  	cases := []struct {
+  		a, b string
+  		want int
+  	}{
+  		{"v1.2.3", "v1.2.3", 0},
+  		{"v1.9.0", "v1.10.0", -1},
+  		{"v2.0.0", "v1.99.99", 1},
+  		{"v0.0.1", "v0.0.2", -1},
+  		{"v10.0.0", "v9.9.9", 1},
+  	}
+  	for _, c := range cases {
+  		if got := Compare(c.a, c.b); got != c.want {
+  			t.Errorf("Compare(%s, %s) = %d, want %d", c.a, c.b, got, c.want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"cmp"
+  	"strconv"
+  	"strings"
+  )
+
+  // Compare orders two vMAJOR.MINOR.PATCH versions.
+  func Compare(a, b string) int {
+  	pa := strings.Split(strings.TrimPrefix(a, "v"), ".")
+  	pb := strings.Split(strings.TrimPrefix(b, "v"), ".")
+  	for i := range 3 {
+  		x, _ := strconv.Atoi(pa[i])
+  		y, _ := strconv.Atoi(pb[i])
+  		if c := cmp.Compare(x, y); c != 0 {
+  			return c
+  		}
+  	}
+  	return 0
+  }
+explanation: |
+  Split on dots, convert each part to a number, and compare part by part. `cmp.Compare` returns -1, 0 or 1 for any ordered type. In real code, use `golang.org/x/mod/semver`, which also handles pre-release tags.
+hints:
+  - Strip the v and split on dots.
+  - Compare numbers, not strings.
+  - "`cmp.Compare(x, y)` returns -1, 0 or 1."

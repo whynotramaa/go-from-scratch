@@ -1,0 +1,24 @@
+kind: predict
+title: Comparing versions as strings
+prompt: Which version is "smaller" when compared as plain strings?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	fmt.Println("v1.10.0" < "v1.9.0", "v2.0.0" > "v10.0.0")
+  }
+choices:
+  - "false false"
+  - "true true"
+  - "true false"
+  - "false true"
+answer: |
+  true true
+explanation: |
+  Strings compare byte by byte. At the first difference, "1" sorts before "9", so "v1.10.0" counts as smaller, and "v2" counts as bigger than "v10". Versions must be compared number by number.
+trap: |
+  This exact bug has shipped in real update checkers. Never compare versions as strings.
+hints:
+  - Where do the two strings first differ?

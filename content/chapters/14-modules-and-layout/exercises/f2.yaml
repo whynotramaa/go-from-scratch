@@ -1,0 +1,77 @@
+kind: fix
+title: Is it a breaking upgrade?
+prompt: "`Breaking(from, to)` should report true when an upgrade between two versions like `v1.4.2` changes the major version, or when the old version is below v1 and the minor version changes (v0 promises nothing). It compares the wrong parts. Fix it."
+starter: |
+  package kata
+
+  import (
+  	"strconv"
+  	"strings"
+  )
+
+  func parts(v string) (int, int, int) {
+  	p := strings.Split(strings.TrimPrefix(v, "v"), ".")
+  	a, _ := strconv.Atoi(p[0])
+  	b, _ := strconv.Atoi(p[1])
+  	c, _ := strconv.Atoi(p[2])
+  	return a, b, c
+  }
+
+  // Breaking reports whether upgrading from one version to another may break callers.
+  func Breaking(from, to string) bool {
+  	_, fMinor, _ := parts(from)
+  	_, tMinor, _ := parts(to)
+  	return fMinor != tMinor
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestBreaking(t *testing.T) {
+  	cases := []struct {
+  		from, to string
+  		want     bool
+  	}{
+  		{"v1.4.2", "v1.4.3", false},
+  		{"v1.4.2", "v1.9.0", false},
+  		{"v1.9.0", "v2.0.0", true},
+  		{"v0.3.1", "v0.4.0", true},
+  		{"v0.3.1", "v0.3.9", false},
+  	}
+  	for _, c := range cases {
+  		if got := Breaking(c.from, c.to); got != c.want {
+  			t.Errorf("Breaking(%s, %s) = %v, want %v", c.from, c.to, got, c.want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"strconv"
+  	"strings"
+  )
+
+  func parts(v string) (int, int, int) {
+  	p := strings.Split(strings.TrimPrefix(v, "v"), ".")
+  	a, _ := strconv.Atoi(p[0])
+  	b, _ := strconv.Atoi(p[1])
+  	c, _ := strconv.Atoi(p[2])
+  	return a, b, c
+  }
+
+  // Breaking reports whether upgrading from one version to another may break callers.
+  func Breaking(from, to string) bool {
+  	fMajor, fMinor, _ := parts(from)
+  	tMajor, tMinor, _ := parts(to)
+  	if fMajor != tMajor {
+  		return true
+  	}
+  	return fMajor == 0 && fMinor != tMinor
+  }
+explanation: |
+  In semantic versioning, only a major bump signals breaking changes. Below v1, anything may change, so a minor bump counts too.
+hints:
+  - Which part of a version signals breaking changes?
+  - v0 is a special case.

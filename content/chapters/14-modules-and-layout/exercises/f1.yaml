@@ -1,0 +1,50 @@
+kind: fix
+title: Import paths for major versions
+prompt: "`ImportPath(module, major)` should return the import path for a given major version. Versions 0 and 1 have no suffix, and 2 and up add `/vN`. Fix it."
+starter: |
+  package kata
+
+  import "fmt"
+
+  // ImportPath returns the import path of module at the given major version.
+  func ImportPath(module string, major int) string {
+  	return fmt.Sprintf("%s/v%d", module, major)
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestImportPath(t *testing.T) {
+  	cases := []struct {
+  		mod   string
+  		major int
+  		want  string
+  	}{
+  		{"github.com/ana/log", 0, "github.com/ana/log"},
+  		{"github.com/ana/log", 1, "github.com/ana/log"},
+  		{"github.com/ana/log", 2, "github.com/ana/log/v2"},
+  		{"github.com/jackc/pgx", 5, "github.com/jackc/pgx/v5"},
+  	}
+  	for _, c := range cases {
+  		if got := ImportPath(c.mod, c.major); got != c.want {
+  			t.Errorf("ImportPath(%q, %d) = %q, want %q", c.mod, c.major, got, c.want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import "fmt"
+
+  // ImportPath returns the import path of module at the given major version.
+  func ImportPath(module string, major int) string {
+  	if major < 2 {
+  		return module
+  	}
+  	return fmt.Sprintf("%s/v%d", module, major)
+  }
+explanation: |
+  Semantic import versioning only adds a suffix from v2 onwards. v0 and v1 share the plain path.
+hints:
+  - Which majors have no suffix?

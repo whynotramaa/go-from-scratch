@@ -1,0 +1,14 @@
+kind: recall
+title: Errorf or Fatalf?
+from: 13
+prompt: A test's set-up step fails to open a file it needs. Which should it call?
+choices:
+  - t.Errorf, so the rest of the test still runs
+  - t.Fatalf, because the test can't continue
+  - panic
+  - t.Skip
+answer: 1
+explanation: |
+  When continuing makes no sense, stop the test with Fatalf. Use Errorf for checks where later checks are still useful.
+hints:
+  - Can anything after this step work?
