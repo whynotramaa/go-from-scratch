@@ -1,0 +1,27 @@
+kind: predict
+title: Equal or not?
+prompt: Two `any` values that both hold one. Are they equal?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	var a any = 1
+  	var b any = 1.0
+  	var c any = 1
+  	fmt.Println(a == b, a == c)
+  }
+choices:
+  - "true true"
+  - "false true"
+  - "false false"
+  - "It doesn't compile"
+answer: |
+  false true
+explanation: |
+  Interface values are equal only when both their types and their values match. `a` holds an `int`, `b` holds a `float64`, so they differ even though both are "one".
+trap: |
+  JavaScript has one number type, so `1 === 1.0`. In Go, the type half of the interface takes part in the comparison.
+hints:
+  - What type does the untyped constant `1.0` become when stored in `any`?

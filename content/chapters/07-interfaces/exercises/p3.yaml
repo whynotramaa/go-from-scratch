@@ -1,0 +1,27 @@
+kind: predict
+title: The comma-ok assertion
+prompt: The assertion asks for the wrong type. What happens?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	var v any = []int{1, 2}
+  	s, ok := v.(string)
+  	n, ok2 := v.([]int)
+  	fmt.Printf("%q %v %v %v\n", s, ok, n, ok2)
+  }
+choices:
+  - "\"\" false [1 2] true"
+  - "It panics: interface conversion"
+  - "\"[1 2]\" true [1 2] true"
+  - "nil false [1 2] true"
+answer: |
+  "" false [1 2] true
+explanation: |
+  With two results, a failed assertion doesn't panic. It gives the zero value of the asked-for type, here an empty string, and `false`.
+trap: |
+  The one-result form `s := v.(string)` would panic. The comma-ok form never does.
+hints:
+  - Which form of assertion is this?

@@ -1,0 +1,49 @@
+kind: fix
+title: Adding up mixed numbers
+prompt: "`Total` should add up every `int` and `float64` in the list and ignore anything else. It panics. Fix it with a type switch."
+starter: |
+  package kata
+
+  // Total sums the ints and float64s in items, skipping other types.
+  func Total(items []any) float64 {
+  	sum := 0.0
+  	for _, it := range items {
+  		sum += float64(it.(int))
+  	}
+  	return sum
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestTotal(t *testing.T) {
+  	got := Total([]any{1, 2.5, "x", nil, 3, true})
+  	if got != 6.5 {
+  		t.Errorf("Total = %v, want 6.5", got)
+  	}
+  	if Total(nil) != 0 {
+  		t.Errorf("Total(nil) should be 0")
+  	}
+  }
+solution: |
+  package kata
+
+  // Total sums the ints and float64s in items, skipping other types.
+  func Total(items []any) float64 {
+  	sum := 0.0
+  	for _, it := range items {
+  		switch v := it.(type) {
+  		case int:
+  			sum += float64(v)
+  		case float64:
+  			sum += v
+  		}
+  	}
+  	return sum
+  }
+explanation: |
+  The one-result assertion `it.(int)` panics on the first non-int. A type switch handles each type safely, and anything without a case is skipped.
+hints:
+  - Which form of type assertion panics?
+  - "`switch v := it.(type)` gives `v` the right type in each case."

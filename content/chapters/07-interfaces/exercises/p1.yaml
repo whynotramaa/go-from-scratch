@@ -1,0 +1,34 @@
+kind: predict
+title: Is it nil?
+prompt: The function returns a nil pointer as an error. What does the caller see?
+code: |
+  package main
+
+  import "fmt"
+
+  type ErrBusy struct{}
+
+  func (*ErrBusy) Error() string { return "busy" }
+
+  func check() error {
+  	var e *ErrBusy
+  	return e
+  }
+
+  func main() {
+  	err := check()
+  	fmt.Println(err == nil, err != nil)
+  }
+choices:
+  - "true false"
+  - "false true"
+  - "true true"
+  - "It panics: nil pointer dereference"
+answer: |
+  false true
+explanation: |
+  Returning `e` builds an interface whose type half is `*ErrBusy` and whose value half is nil. An interface is only nil when both halves are empty, so `err` isn't nil.
+trap: |
+  Thinking "a nil pointer is nil" is right for the pointer, but wrong for an interface holding one.
+hints:
+  - "`error` is an interface. What are its two halves here?"

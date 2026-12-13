@@ -1,0 +1,80 @@
+kind: build
+title: A Reader of your own
+prompt: "Write `Repeat(b byte, n int) io.Reader` that returns a Reader producing exactly n copies of b and then `io.EOF`. It must work with any buffer size, including a 1-byte buffer. Define your own type with a `Read` method."
+starter: |
+  package kata
+
+  import "io"
+
+  // Repeat returns a Reader that yields n copies of b.
+  func Repeat(b byte, n int) io.Reader {
+  	return nil
+  }
+tests: |
+  package kata
+
+  import (
+  	"bytes"
+  	"io"
+  	"testing"
+  )
+
+  func TestRepeat(t *testing.T) {
+  	got, err := io.ReadAll(Repeat('z', 5))
+  	if err != nil || string(got) != "zzzzz" {
+  		t.Fatalf("ReadAll = %q, %v, want zzzzz, nil", got, err)
+  	}
+
+  	r := Repeat('a', 3)
+  	buf := make([]byte, 1)
+  	var out bytes.Buffer
+  	for {
+  		n, err := r.Read(buf)
+  		out.Write(buf[:n])
+  		if err == io.EOF {
+  			break
+  		}
+  		if err != nil {
+  			t.Fatal(err)
+  		}
+  	}
+  	if out.String() != "aaa" {
+  		t.Errorf("1-byte reads gave %q, want aaa", out.String())
+  	}
+
+  	if got, _ := io.ReadAll(Repeat('x', 0)); len(got) != 0 {
+  		t.Errorf("Repeat(x, 0) gave %q, want nothing", got)
+  	}
+  }
+solution: |
+  package kata
+
+  import "io"
+
+  type repeater struct {
+  	b    byte
+  	left int
+  }
+
+  func (r *repeater) Read(p []byte) (int, error) {
+  	if r.left == 0 {
+  		return 0, io.EOF
+  	}
+  	n := min(len(p), r.left)
+  	for i := range n {
+  		p[i] = r.b
+  	}
+  	r.left -= n
+  	return n, nil
+  }
+
+  // Repeat returns a Reader that yields n copies of b.
+  func Repeat(b byte, n int) io.Reader {
+  	return &repeater{b: b, left: n}
+  }
+explanation: |
+  The Reader keeps track of how many bytes are left, so it needs a pointer receiver to update that count. It fills at most `len(p)` bytes per call and returns `io.EOF` once nothing is left. `min` is a built-in since Go 1.21.
+hints:
+  - Your type needs to remember how many bytes are left between calls.
+  - Since Read changes that count, which kind of receiver do you need?
+  - Fill at most `len(p)` bytes, and return `io.EOF` when there's nothing left.

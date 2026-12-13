@@ -1,0 +1,56 @@
+kind: fix
+title: The error that wasn't
+prompt: "`Validate` should return nil for a valid age. Callers see a non-nil error even for 30. Fix it."
+starter: |
+  package kata
+
+  import "fmt"
+
+  // AgeError reports an age out of range.
+  type AgeError struct{ Age int }
+
+  func (e *AgeError) Error() string { return fmt.Sprintf("bad age %d", e.Age) }
+
+  // Validate checks that age is between 0 and 150.
+  func Validate(age int) error {
+  	var err *AgeError
+  	if age < 0 || age > 150 {
+  		err = &AgeError{Age: age}
+  	}
+  	return err
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestValidate(t *testing.T) {
+  	if err := Validate(30); err != nil {
+  		t.Errorf("Validate(30) = %v, want nil", err)
+  	}
+  	if err := Validate(-1); err == nil || err.Error() != "bad age -1" {
+  		t.Errorf("Validate(-1) = %v, want bad age -1", err)
+  	}
+  }
+solution: |
+  package kata
+
+  import "fmt"
+
+  // AgeError reports an age out of range.
+  type AgeError struct{ Age int }
+
+  func (e *AgeError) Error() string { return fmt.Sprintf("bad age %d", e.Age) }
+
+  // Validate checks that age is between 0 and 150.
+  func Validate(age int) error {
+  	if age < 0 || age > 150 {
+  		return &AgeError{Age: age}
+  	}
+  	return nil
+  }
+explanation: |
+  Returning a nil `*AgeError` as an `error` gives an interface with a type but no value, which isn't nil. Return `nil` itself on success.
+hints:
+  - The caller compares an interface with nil.
+  - What does the type half of the returned interface hold?

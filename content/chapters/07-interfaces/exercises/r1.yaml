@@ -1,0 +1,14 @@
+kind: recall
+title: Pointer receivers and interfaces
+from: 6
+prompt: "`Save` has a pointer receiver on `*Doc`. Which of these can be stored in an interface that requires `Save()`?"
+choices:
+  - Doc only
+  - "*Doc only"
+  - Both Doc and *Doc
+  - Neither, interfaces can't hold pointers
+answer: 1
+explanation: |
+  Pointer-receiver methods are only in the method set of `*Doc`, and interfaces check method sets.
+hints:
+  - Which method set includes pointer-receiver methods?

@@ -1,0 +1,32 @@
+kind: predict
+title: Who does fmt call?
+prompt: "`Level` has a `String` method. What does `Println` print?"
+code: |
+  package main
+
+  import "fmt"
+
+  type Level int
+
+  func (l Level) String() string {
+  	return [...]string{"low", "mid", "high"}[l]
+  }
+
+  func main() {
+  	var l Level = 2
+  	fmt.Println(l, int(l))
+  }
+choices:
+  - "2 2"
+  - "high 2"
+  - "high high"
+  - "Level(2) 2"
+answer: |
+  high 2
+explanation: |
+  `Level` satisfies `fmt.Stringer`, so `fmt` calls `String`. Converting to a plain `int` drops the method, so the second value prints as a number.
+trap: |
+  You never declared that `Level` implements anything. The method alone is enough.
+hints:
+  - "`fmt` checks whether a value has a `String() string` method."
+  - Does `int` have that method?

@@ -1,0 +1,14 @@
+kind: recall
+title: What a closure captures
+from: 6
+prompt: A closure uses a variable from the function around it. What does it hold on to?
+choices:
+  - A copy of the value at the time the closure was made
+  - The variable itself, so later changes are seen
+  - Nothing, closures can't use outer variables in Go
+  - A pointer that becomes invalid when the function returns
+answer: 1
+explanation: |
+  A closure captures the variable. Go keeps that variable alive, moving it to the heap if needed.
+hints:
+  - Remember the counter that went 1, 2, 3.
