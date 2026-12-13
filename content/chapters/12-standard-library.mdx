@@ -2,7 +2,7 @@
 number: 12
 title: The Standard Library
 short: Standard library
-hook: "Go ships with a standard library big enough to build real services without a single third-party package: text, numbers, files, time, JSON, logging and more. This chapter is a guided walk through the tool shed, showing the tools you'll pick up every week."
+hook: "Go's standard library is big enough to build real services without one third-party package: text, numbers, files, time, JSON, logging and more. This chapter covers the packages you'll use every week and the details in them that trip people up."
 accent: "#D4A373"
 readTime: 36
 outcomes:
@@ -14,17 +14,15 @@ outcomes:
   - Bundle files into your binary with embed
 ---
 
-## A tool shed at golden hour
+## What's in the box
 
-Imagine an old tool shed in the late afternoon. Every tool hangs on the wall in its outline, labelled, sharp and well worn. There isn't a tool for every job in the world, but there's one for nearly every job you'll actually do, and they all fit together.
+JavaScript sends you to npm for almost everything: dates, HTTP clients, test runners. Python calls itself "batteries included", and Go is in the same camp, with a library written by the people who designed the language, in one consistent style.
 
-That's Go's standard library. In JavaScript, you reach for npm for almost everything: dates, HTTP clients, test runners. Python is famously "batteries included", and Go is the same, with a library designed by the same people who designed the language, all in the same style.
-
-This chapter doesn't try to list everything. It walks through the packages you'll use every week, with the details that trip people up. When you want more, the docs at `pkg.go.dev` are excellent, and every function has an example.
+This chapter doesn't list everything. It goes through the packages you'll reach for weekly and points out the parts people get wrong. For the rest, the docs on `pkg.go.dev` are good, and most functions have a runnable example.
 
 ## Text: strings, bytes and strings.Builder
 
-The `strings` package has the text tools you'd expect, as plain functions rather than methods, since a Go string has no methods of its own.
+The `strings` package has the text tools you'd expect, as plain functions, since Go strings have no methods.
 
 ```go title="main.go" run
 package main
@@ -65,23 +63,23 @@ GO ababab a+b+c
 0;1;2;3; 8
 ```
 
-A few of these deserve a word:
+A few deserve comment:
 
-- **`strings.Cut`** splits a string around the first separator and tells you whether it found it. It replaces a lot of clumsy `Index`-then-slice code, and it's the tidiest way to parse `key=value` text.
-- **`strings.Fields`** splits on any run of whitespace, including tabs and newlines, and drops empty pieces. `Split(s, " ")` would give you empty strings between double spaces.
-- **`strings.Builder`** is how you build a long string piece by piece. Strings in Go can't be changed, so `s += "x"` in a loop makes a whole new string each time, copying everything so far. A Builder grows one buffer instead. And because it's an `io.Writer` (chapter 7), `fmt.Fprintf` can write straight into it.
+- **`strings.Cut`** splits around the first separator and reports whether it found one. It replaces a lot of clumsy `Index`-then-slice code and is the neatest way to parse `key=value` text.
+- **`strings.Fields`** splits on any run of whitespace, tabs and newlines included, and drops empty pieces. `Split(s, " ")` would give you empty strings wherever there's a double space.
+- **`strings.Builder`** builds a long string piece by piece. Go strings are immutable, so `s += "x"` in a loop allocates a new string each time and copies everything so far. A Builder grows one buffer instead, and because it's an `io.Writer` (chapter 7), `fmt.Fprintf` can write straight into it.
 
-The `bytes` package mirrors `strings` almost function for function, but works on `[]byte`. You'll use it when data arrives as bytes from a file or the network, so you don't have to convert back and forth. `bytes.Buffer` is a Builder that's also a Reader.
+The `bytes` package mirrors `strings` nearly function for function, on `[]byte`. Use it when data arrives as bytes from a file or socket, so you don't convert back and forth. `bytes.Buffer` is a Builder that's also a Reader.
 
 <Margin lang="js">
-`strings.Split(s, ",")` is `s.split(",")`, and `strings.Join(xs, ",")` is `xs.join(",")`. The functions take the string first, because Go has no methods on built-in types.
+`strings.Split(s, ",")` is `s.split(",")` and `strings.Join(xs, ",")` is `xs.join(",")`. The string goes first because built-in types have no methods in Go.
 </Margin>
 
 <Takeaway>strings has the text helpers. Use strings.Cut to split once, Fields for whitespace, and a Builder to build strings in a loop.</Takeaway>
 
 ## Numbers and text: strconv
 
-Converting between text and numbers is the job of `strconv`. Go never does it implicitly (chapter 2), so you'll use this package constantly when reading input, query strings and environment variables.
+Converting between text and numbers is `strconv`'s job. Go never does it implicitly (chapter 2), so you'll use this package constantly for input, query strings and environment variables.
 
 ```go title="main.go" run
 package main
@@ -116,17 +114,17 @@ strconv.Atoi: parsing "12a": invalid syntax
 127 strconv.ParseInt: parsing "300": value out of range
 ```
 
-`Atoi` ("ASCII to integer") and `Itoa` are the everyday pair. The `Parse...` functions take more control: `ParseInt(s, base, bitSize)` reads a number in any base and checks it fits in the size you ask for. Look at the last line: `300` doesn't fit in 8 bits, so you get an error, and the largest value that does fit.
+`Atoi` ("ASCII to integer") and `Itoa` are the everyday pair. The `Parse...` functions give more control: `ParseInt(s, base, bitSize)` reads a number in any base and checks it fits the size you name. On the last line `300` doesn't fit in 8 bits, so you get an error along with the largest value that does fit.
 
-Every parse returns an error. In real code, check it, because text from outside your program is exactly the kind of thing that's wrong sometimes.
+Every parse returns an error. Check it, because text from outside your program is exactly what turns out to be wrong.
 
-A common mistake from JavaScript habits: `string(65)` is **not** `"65"`. It converts the number to the character with that code, `"A"`. Go's vet tool warns about it. To turn a number into its digits, use `strconv.Itoa` or `fmt.Sprint`.
+A JavaScript habit that misfires: `string(65)` is **not** `"65"`. It converts the number to the character with that code point, `"A"`, and `go vet` warns about it. To get digits, use `strconv.Itoa` or `fmt.Sprint`.
 
 <Takeaway>Use strconv to turn text into numbers and back. Check every parse error. string(65) is "A", not "65".</Takeaway>
 
 ## Formatting with fmt
 
-You've used `fmt.Println` since chapter 1. Its sibling `fmt.Printf` takes a **format string** with verbs, and there are a handful worth knowing by heart:
+You've used `fmt.Println` since chapter 1. `fmt.Printf` takes a **format string** with verbs, and a handful are worth memorizing:
 
 ```go title="main.go" run
 package main
@@ -176,15 +174,15 @@ answer is 42
 | `%t` | true or false |
 | `%5d`, `%-5d`, `%05d` | width 5, left-aligned, zero-padded |
 
-When a verb doesn't match its value, as with `%p` and `nil` above, `fmt` doesn't crash. It prints a `%!` marker showing what went wrong, like you saw in chapter 1. `go vet` catches most of these before you run.
+When a verb doesn't match its value, like `%p` with `nil` above, `fmt` doesn't crash. It prints a `%!` marker describing the mismatch, as in chapter 1, and `go vet` catches most of these before you run.
 
-The functions come in families. **`Print`** writes to standard output, **`Sprint`** returns a string, and **`Fprint`** writes to any `io.Writer`, like a file, a network connection or a Builder. Each has `ln` and `f` versions: `Println`, `Sprintf`, `Fprintf`, and so on.
+The functions come in families. **`Print`** writes to standard output, **`Sprint`** returns a string, **`Fprint`** writes to any `io.Writer` (a file, a connection, a Builder). Each has `ln` and `f` variants: `Println`, `Sprintf`, `Fprintf` and so on.
 
 <Takeaway>Learn %v, %+v, %q, %d and %.2f by heart. Print to stdout, Sprint to a string, Fprint to any io.Writer.</Takeaway>
 
-## Reading input: bufio
+## Reading input with bufio
 
-To read text one line at a time, from standard input, a file or a network connection, use a `bufio.Scanner`. It wraps any `io.Reader` and reads it in chunks behind the scenes, so it's fast even on huge input.
+To read text a line at a time, from stdin, a file or a connection, use `bufio.Scanner`. It wraps any `io.Reader` and reads in chunks underneath, so it's fast on large input.
 
 ```go title="main.go" run
 package main
@@ -231,21 +229,21 @@ words: 4
 buffered output
 ```
 
-The shape is always the same: `for sc.Scan() { ... sc.Text() ... }`, then check `sc.Err()` after the loop. `Scan` returns false both at the end of the input and on an error, so the check after the loop is how you tell the two apart. Notice that `Text()` gives you the line without its newline, and the last line counts even though it has no newline at the end.
+The shape never changes: `for sc.Scan() { ... sc.Text() ... }`, then check `sc.Err()` after the loop. `Scan` returns false both at end of input and on error, and the check afterwards tells you which. `Text()` returns the line without its newline, and a final line with no trailing newline still counts.
 
-By default, the Scanner splits into lines. `Split(bufio.ScanWords)` splits into words instead, and there's `ScanRunes` for characters.
+The default split is by line. `Split(bufio.ScanWords)` splits into words, and `ScanRunes` into characters.
 
-`bufio.Writer` is the other direction: it collects small writes into a buffer and sends them in bigger chunks. That's much faster when you write lots of small pieces, but you **must call `Flush`** at the end, or the last chunk never gets written. Forgetting `Flush` is a classic "why is my output cut off?" bug.
+`bufio.Writer` goes the other way: it collects small writes into a buffer and sends larger chunks. That's much faster for many small writes, but you **must call `Flush`** at the end or the last chunk never gets written. A forgotten `Flush` is the classic cause of truncated output.
 
-One limit to know about: a Scanner refuses lines longer than 64 KB by default, and `sc.Err()` reports `token too long`. If you might read very long lines, give it a bigger buffer with `sc.Buffer`.
+One limit: by default a Scanner rejects lines longer than 64 KB, and `sc.Err()` reports `token too long`. If very long lines are possible, give it a bigger buffer with `sc.Buffer`.
 
-To read from the keyboard or a pipe, use `bufio.NewScanner(os.Stdin)`. That's how you write the Go equivalent of a small Unix tool.
+`bufio.NewScanner(os.Stdin)` reads from the keyboard or a pipe, which is how you write a small Unix-style tool in Go.
 
 <Takeaway>Read lines with for sc.Scan() and check sc.Err() after. Always Flush a bufio.Writer.</Takeaway>
 
-## Files and the environment: os
+## Files and the environment with os
 
-The `os` package talks to the operating system: files, directories, environment variables, command-line arguments and the process itself.
+`os` talks to the operating system: files, directories, environment variables, command-line arguments and the process itself.
 
 ```go title="main.go" run
 package main
@@ -305,23 +303,23 @@ notes.txt 16 false
 port 8080
 ```
 
-For small files, `os.ReadFile` and `os.WriteFile` read or write the whole thing in one call. For anything big, or when you need to append or read bit by bit, open a file with `os.Open` (read-only) or `os.OpenFile` (with flags), and treat it as an `io.Reader` or `io.Writer`, which works with everything from chapter 7. And always close what you open, usually with `defer f.Close()`.
+For small files, `os.ReadFile` and `os.WriteFile` handle the whole thing in one call. For large files, or to append or read incrementally, open with `os.Open` (read-only) or `os.OpenFile` (with flags) and treat the file as an `io.Reader` or `io.Writer`, which plugs into everything from chapter 7. Close whatever you open, usually with `defer f.Close()`.
 
-The `0o644` is a Unix permission: the owner can read and write, everyone else can read. Go writes octal numbers with a `0o` prefix.
+`0o644` is a Unix permission: owner reads and writes, everyone else reads. Go writes octal literals with a `0o` prefix.
 
-Build file paths with **`filepath.Join`**, not by gluing strings with `"/"`. It uses the right separator on every operating system, which matters the moment someone runs your tool on Windows.
+Build paths with **`filepath.Join`**, not by concatenating with `"/"`. It uses the correct separator on every OS, which matters the first time someone runs your tool on Windows.
 
-`os.Getenv` returns an empty string when a variable isn't set. If an empty value is meaningful, `os.LookupEnv` returns a second `ok` result, the same comma-ok idea as maps. And `os.Args` holds the command-line arguments, with the program's own name at index 0. For real command-line flags, the `flag` package parses `-port=8080` style options for you.
+`os.Getenv` returns an empty string when a variable is unset. If empty is a meaningful value, `os.LookupEnv` adds an `ok` result, the same comma-ok idea as maps. `os.Args` holds the command-line arguments, with the program name at index 0. For real flags, the `flag` package parses `-port=8080` style options.
 
 <Margin lang="py">
-`os.ReadFile(path)` is `open(path, "rb").read()`, and `filepath.Join` is `os.path.join`. There's no `with` block, so you close files with `defer f.Close()` instead.
+`os.ReadFile(path)` is `open(path, "rb").read()`, and `filepath.Join` is `os.path.join`. There's no `with` block, so files are closed with `defer f.Close()`.
 </Margin>
 
 <Takeaway>os.ReadFile and os.WriteFile for small files. Open, defer Close, and stream for big ones. Join paths with filepath.Join.</Takeaway>
 
 ## Time and dates
 
-The `time` package has two main types. A **`time.Time`** is a moment, and a **`time.Duration`** is a length of time, stored as an `int64` count of nanoseconds.
+`time` has two main types. A **`time.Time`** is a moment. A **`time.Duration`** is a length of time, stored as an `int64` count of nanoseconds.
 
 ```go title="main.go" run
 package main
@@ -361,31 +359,31 @@ true
 Apr 14, 2026
 ```
 
-The first line shows the strangest thing about Go's `time` package. To format a date, you don't write codes like `%Y-%m-%d`. You write **an example of the layout**, using one specific reference moment:
+The first line shows the oddest part of the `time` package. You don't format dates with codes like `%Y-%m-%d`. You write **an example of the layout** using one fixed reference moment:
 
 ```text
 Mon Jan 2 15:04:05 MST 2006
      1 2  3  4  5      6      ← month 1, day 2, hour 3 (15), minute 4, second 5, year 6
 ```
 
-So `"2006-01-02"` means "year, dash, month, dash, day", and `"15:04"` means 24-hour hour and minute. It looks odd for a week, and then you remember it as 1, 2, 3, 4, 5, 6. `time.RFC3339` and `time.Kitchen` are ready-made layouts.
+So `"2006-01-02"` means year, dash, month, dash, day, and `"15:04"` is the 24-hour hour and minute. It looks strange for a week, until you notice it's 1, 2, 3, 4, 5, 6 in American date order. `time.RFC3339` and `time.Kitchen` are ready-made layouts.
 
-Durations are just numbers with units. `90 * time.Minute` works because `90` is an untyped constant (chapter 2). `later.Sub(t)` gives a Duration, and Durations print in a readable form like `1h30m0s`.
+Durations are numbers with units. `90 * time.Minute` compiles because `90` is an untyped constant (chapter 2). `later.Sub(t)` returns a Duration, and Durations print readably, like `1h30m0s`.
 
 Two warnings:
 
-- **Time zones.** `time.Now()` uses the machine's local zone. For anything stored or sent over the network, convert to UTC with `.UTC()`, and compare times with `t.Equal(u)` rather than `==`, which also compares zone details.
-- **Measuring elapsed time.** Use `time.Since(start)` with a start from `time.Now()`. Go keeps a monotonic clock inside `time.Time` values, so the measurement is correct even if the system clock jumps.
+- **Time zones.** `time.Now()` uses the machine's local zone. Convert anything you store or send over the network to UTC with `.UTC()`, and compare times with `t.Equal(u)` rather than `==`, which also compares zone details.
+- **Measuring elapsed time.** Use `time.Since(start)` with `start` from `time.Now()`. A `time.Time` carries a monotonic clock reading, so the measurement stays correct even if the wall clock jumps.
 
 <Margin lang="js">
-`time.Time` is like a JavaScript `Date` that can't be changed: methods like `Add` return a new Time. And unlike `Date`, months start at 1, not 0. `time.March` really is 3.
+`time.Time` is like a JavaScript `Date` that can't be mutated: methods like `Add` return a new Time. Months also start at 1, not 0, so `time.March` really is 3.
 </Margin>
 
 <Takeaway>Format dates by example with the reference time, 2006-01-02 15:04:05. Durations are typed numbers like 90 * time.Minute.</Takeaway>
 
 ## JSON and struct tags
 
-`encoding/json` turns Go values into JSON and back. It works on structs, and you control the JSON field names with <Term id="struct-tag">struct tags</Term>: little strings in backticks after each field.
+`encoding/json` turns Go values into JSON and back. It works on structs, and you control the JSON field names with <Term id="struct-tag">struct tags</Term>, short strings in backticks after each field.
 
 ```go title="main.go" run
 package main
@@ -439,24 +437,24 @@ float64 bool
 json: cannot unmarshal string into Go struct field User.id of type int
 ```
 
-Here's what each tag did:
+What each tag did:
 
-- `json:"id"` sets the name in the JSON. Without a tag, the JSON name would be the Go field name, `ID`.
-- `json:"email,omitempty"` leaves the field out when it's empty. Ana has no email, so there's no `email` key. (There's also `omitzero`, added in Go 1.24, which leaves out zero values including empty structs and zero times.)
-- `json:"-"` means never include this field. Use it for passwords and other secrets.
-- `internal` starts with a lower-case letter, so it isn't exported, and the JSON package can't see it at all. **Only exported fields are encoded or decoded.** This is the number one "why is my JSON empty?" bug.
+- `json:"id"` sets the JSON name. Without a tag it would be the Go field name, `ID`.
+- `json:"email,omitempty"` omits the field when it's empty. Ana has no email, so there's no `email` key. (Go 1.24 added `omitzero`, which also omits zero values like empty structs and zero times.)
+- `json:"-"` excludes the field entirely. Use it for passwords and other secrets.
+- `internal` starts lower-case, so it isn't exported and the JSON package can't see it. **Only exported fields are encoded or decoded.** This is the most common reason for "my JSON is empty".
 
-When decoding, keys in the JSON that don't match any field (like `"extra"`) are quietly ignored, and fields missing from the JSON keep their zero values. Type mismatches give a clear error, as the last line shows.
+When decoding, JSON keys that match no field (like `"extra"`) are silently ignored, and fields absent from the JSON keep their zero values. Type mismatches produce a clear error, as the last line shows.
 
-Two more things to notice. A nil slice encodes as `null`, not `[]`. If your API's users expect an empty array, start the slice as `[]string{}`. And when you decode into `any` or `map[string]any`, every JSON number becomes a `float64`, because JSON doesn't distinguish integers from decimals. Decoding into a struct with typed fields avoids that guesswork, so prefer structs.
+Two more gotchas. A nil slice encodes as `null`, not `[]`, so if your API's clients expect an empty array, initialize it as `[]string{}`. And decoding into `any` or `map[string]any` turns every JSON number into a `float64`, because JSON doesn't distinguish integers from decimals. Decoding into a struct with typed fields avoids that, so prefer structs.
 
-For streams, like an HTTP request body, use `json.NewDecoder(r).Decode(&v)` and `json.NewEncoder(w).Encode(v)`, which read from and write to any Reader or Writer without loading everything into memory first.
+For streams such as an HTTP body, use `json.NewDecoder(r).Decode(&v)` and `json.NewEncoder(w).Encode(v)`, which work on any Reader or Writer without loading everything into memory.
 
 <Takeaway>Struct tags name JSON fields. Only exported fields are encoded. Use omitempty or omitzero to skip empty ones, and "-" for secrets.</Takeaway>
 
-## Structured logging: log/slog
+## Structured logging with log/slog
 
-The old `log` package prints plain lines. For services, you want **structured** logs: key-value pairs that a log system can search and filter. That's `log/slog`, added in Go 1.21.
+The old `log` package prints plain lines. Services want **structured** logs, key-value pairs a log system can search and filter. That's `log/slog`, added in Go 1.21.
 
 ```go title="main.go" run
 package main
@@ -497,17 +495,17 @@ level=ERROR msg="payment failed" request_id=r-17 err="card declined" amount_cent
 {"level":"WARN","msg":"disk almost full","free_gb":3.5,"disk":{"path":"/data"}}
 ```
 
-Each log call takes a message and then alternating keys and values. The **handler** decides the format: `TextHandler` writes `key=value` pairs that are easy to read, and `JSONHandler` writes one JSON object per line, ready for a log system.
+Each call takes a message, then alternating keys and values. The **handler** picks the format: `TextHandler` writes readable `key=value` pairs, and `JSONHandler` writes one JSON object per line for a log pipeline.
 
-`With` returns a logger that adds the same fields to every line. Make one per request with the request ID, pass it down, and every line from that request can be found together.
+`With` returns a logger that adds the same fields to every line. Make one per request carrying the request ID, pass it down, and every line from that request can be found together.
 
-Normally each line also starts with a `time=` field. We removed it here with `ReplaceAttr`, only so this book can show you exact output. In real code, keep the time.
+Each line normally starts with a `time=` field. We stripped it with `ReplaceAttr` only so this book can show exact output. Keep the time in real code.
 
 <Takeaway>Use log/slog for key-value logs. Pick a Text or JSON handler, and use With to attach fields like a request ID to every line.</Takeaway>
 
 ## Bundling files with embed
 
-Last, a small package with a big effect. `embed` puts files **inside your binary** at build time. Your HTML templates, SQL migrations, default config or a whole folder of static web assets travel with the program, so the single-file deployment from chapter 1 stays a single file.
+`embed` is a small package with a large effect: it puts files **inside your binary** at build time. HTML templates, SQL migrations, default config or a folder of static web assets travel with the program, so chapter 1's single-file deployment stays a single file.
 
 ```go title="main.go"
 package main
@@ -530,6 +528,6 @@ func main() {
 }
 ```
 
-The `//go:embed` comment must sit directly above a package-level variable, with no blank line between. Embed one file into a `string` or `[]byte`, or a whole directory into an `embed.FS`, which works with `http.FileServerFS` to serve a website straight from the binary (chapter 15). The paths are relative to the Go file's folder, and Go checks at build time that they exist.
+The `//go:embed` comment has to sit directly above a package-level variable with no blank line in between. Embed one file into a `string` or `[]byte`, or a whole directory into an `embed.FS`, which `http.FileServerFS` can serve as a website straight from the binary (chapter 15). Paths are relative to the Go file's folder, and Go checks at build time that they exist.
 
 <Takeaway>//go:embed puts files inside the binary, so templates, migrations and assets deploy with it.</Takeaway>
