@@ -1,0 +1,14 @@
+kind: recall
+title: Results in order
+from: 11
+prompt: Workers in a pool finish in a random order. How do you put results back in input order?
+choices:
+  - Sort the results channel
+  - Send each result with its job index and store it at that index
+  - Use an unbuffered channel, which keeps order
+  - Use only one worker
+answer: 1
+explanation: |
+  Carry the index with each job and result. One worker would also keep order, but loses the point of a pool.
+hints:
+  - Each result needs to know where it belongs.

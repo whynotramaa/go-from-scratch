@@ -1,0 +1,19 @@
+kind: predict
+title: Which tests run?
+prompt: "A package has TestAdd, TestAddMany and TestSub. Which run with `go test -run Add`?"
+verify: false
+code: |
+  go test -run Add
+choices:
+  - "Only TestAdd"
+  - "TestAdd and TestAddMany"
+  - "All three"
+  - "None, the name must match exactly"
+answer: |
+  TestAdd and TestAddMany
+explanation: |
+  `-run` takes a regular expression and runs every test whose name contains a match. Use `-run '^TestAdd$'` for exactly one.
+trap: |
+  It's a pattern, not an exact name.
+hints:
+  - "-run takes a regular expression."

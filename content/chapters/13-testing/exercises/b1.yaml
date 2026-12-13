@@ -1,0 +1,82 @@
+kind: build
+title: A fake for a cache
+prompt: "`Lookup(c Cache, key string, load func(string) (string, error)) (string, error)` returns the cached value when `c.Get` finds it, and otherwise calls `load`, stores the result with `c.Set`, and returns it. If `load` fails, return its error and store nothing. The tests use their own fake Cache. Write `Lookup`."
+starter: |
+  package kata
+
+  // Cache stores strings by key.
+  type Cache interface {
+  	Get(key string) (string, bool)
+  	Set(key, value string)
+  }
+
+  // Lookup returns the cached value for key, loading and caching it if missing.
+  func Lookup(c Cache, key string, load func(string) (string, error)) (string, error) {
+  	return "", nil
+  }
+tests: |
+  package kata
+
+  import (
+  	"errors"
+  	"testing"
+  )
+
+  type mapCache map[string]string
+
+  func (m mapCache) Get(k string) (string, bool) { v, ok := m[k]; return v, ok }
+  func (m mapCache) Set(k, v string)             { m[k] = v }
+
+  func TestLookup(t *testing.T) {
+  	c := mapCache{"a": "cached"}
+  	loads := 0
+  	load := func(k string) (string, error) {
+  		loads++
+  		if k == "bad" {
+  			return "", errors.New("no such key")
+  		}
+  		return "loaded " + k, nil
+  	}
+  	if v, err := Lookup(c, "a", load); v != "cached" || err != nil || loads != 0 {
+  		t.Errorf("hit: %q %v loads=%d", v, err, loads)
+  	}
+  	if v, err := Lookup(c, "b", load); v != "loaded b" || err != nil || c["b"] != "loaded b" {
+  		t.Errorf("miss: %q %v cache=%v", v, err, c)
+  	}
+  	Lookup(c, "b", load)
+  	if loads != 1 {
+  		t.Errorf("second lookup of b should hit the cache, loads=%d", loads)
+  	}
+  	if _, err := Lookup(c, "bad", load); err == nil {
+  		t.Errorf("want the load error")
+  	}
+  	if _, ok := c["bad"]; ok {
+  		t.Errorf("failed loads must not be cached")
+  	}
+  }
+solution: |
+  package kata
+
+  // Cache stores strings by key.
+  type Cache interface {
+  	Get(key string) (string, bool)
+  	Set(key, value string)
+  }
+
+  // Lookup returns the cached value for key, loading and caching it if missing.
+  func Lookup(c Cache, key string, load func(string) (string, error)) (string, error) {
+  	if v, ok := c.Get(key); ok {
+  		return v, nil
+  	}
+  	v, err := load(key)
+  	if err != nil {
+  		return "", err
+  	}
+  	c.Set(key, v)
+  	return v, nil
+  }
+explanation: |
+  Because `Lookup` depends on a two-method interface, the test can hand it a map dressed up as a cache, with no Redis and no mocking library. The same function works with a real cache in production.
+hints:
+  - Check the cache first.
+  - Only call Set after a successful load.

@@ -1,0 +1,485 @@
+---
+number: 13
+title: Testing
+short: Testing
+hook: Go's testing tools are built in. No test framework to choose, no assertion library, no config file. You write ordinary Go functions in files ending in _test.go, and go test finds them, runs them, benchmarks them and even fuzzes them.
+accent: "#A3B18A"
+readTime: 32
+outcomes:
+  - Write table-driven tests with subtests, and read go test output
+  - Use t.Error, t.Fatal, t.Helper, t.Cleanup and t.TempDir well
+  - Benchmark code with b.Loop and read the numbers
+  - Write a fuzz test that hunts for inputs you didn't think of
+  - Test HTTP handlers with httptest, and replace dependencies with small interfaces instead of mocking frameworks
+  - Measure coverage and know what it does and doesn't tell you
+---
+
+## A dojo and a training dummy
+
+In a martial arts dojo, students practise against a wooden dummy. It doesn't fight back cleverly, but it's always there, it never gets tired, and it hits back exactly the same way every time. Practise against it every day and you find your mistakes long before a real fight.
+
+Tests are your training dummy. They're small programs that call your code with known inputs and check the outputs, every time you change anything. In Go, they're so cheap to write and run that most Go developers run them dozens of times an hour.
+
+If you come from JavaScript, you've used Jest or Vitest, with `describe`, `it` and `expect(x).toBe(y)`. From Python, pytest with its `assert` magic. Go has none of that. A Go test is a plain function, and you check results with ordinary `if` statements. That sounds like a step backwards. It turns out to be one of the reasons Go tests stay readable for years: there's nothing to learn except Go.
+
+## Your first test
+
+Tests live next to the code they test, in files whose names end in `_test.go`. `go build` ignores those files, and `go test` compiles them in.
+
+Here's a small function to test. It turns a title into a URL slug:
+
+```go title="slug.go"
+package slug
+
+import (
+	"strings"
+	"unicode"
+)
+
+// Slugify turns a title into a lower-case, dash-separated URL slug.
+func Slugify(title string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(title) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(r)
+			dash = false
+		case b.Len() > 0 && !dash:
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	return strings.TrimSuffix(b.String(), "-")
+}
+```
+
+And here's its test, in `slug_test.go`:
+
+```go title="slug_test.go" test
+package slug
+
+import "testing"
+
+func TestSlugify(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"simple", "Hello World", "hello-world"},
+		{"punctuation", "Go, Ground Up!", "go-ground-up"},
+		{"extra spaces", "  many   spaces  ", "many-spaces"},
+		{"accents", "Crème Brûlée", "crème-brûlée"},
+		{"empty", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Slugify(tt.in); got != tt.want {
+				t.Errorf("Slugify(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+```
+
+```output
+=== RUN   TestSlugify
+=== RUN   TestSlugify/simple
+=== RUN   TestSlugify/punctuation
+=== RUN   TestSlugify/extra_spaces
+=== RUN   TestSlugify/accents
+=== RUN   TestSlugify/empty
+--- PASS: TestSlugify (0.00s)
+    --- PASS: TestSlugify/simple (0.00s)
+    --- PASS: TestSlugify/punctuation (0.00s)
+    --- PASS: TestSlugify/extra_spaces (0.00s)
+    --- PASS: TestSlugify/accents (0.00s)
+    --- PASS: TestSlugify/empty (0.00s)
+PASS
+ok  	play	0.003s
+```
+
+That's the output of `go test -v`. Without `-v`, a passing package prints just one `ok` line.
+
+The rules `go test` follows are simple:
+
+- A test is a function named `TestXxx` that takes a `*testing.T`.
+- The test file is in the same package as the code, so it can see unexported names too.
+- A test passes unless it calls one of the failure methods on `t`.
+
+<Takeaway>Tests are TestXxx(t *testing.T) functions in _test.go files. go test finds and runs them.</Takeaway>
+
+## Table-driven tests and subtests
+
+The shape of that test is so common in Go that it has a name: a <Term id="table-driven-test">table-driven test</Term>. Instead of writing five test functions, you write one table of cases, each a small struct with the input and the expected output, and one loop that checks them all.
+
+Why is this so popular?
+
+- **Adding a case is one line.** When a bug report comes in, you add the failing input to the table, watch it fail, then fix the code.
+- **The cases are easy to scan.** A reviewer can read the table and spot a missing edge case without reading any logic.
+- **The checking code is written once**, so it's written carefully.
+
+`t.Run(name, func)` makes each row a **subtest**. Subtests show up separately in the output (spaces become underscores), they can fail independently, and you can run just one of them:
+
+```bash
+go test -run 'TestSlugify/accents' -v
+```
+
+The `-run` flag takes a regular expression matched against test names, which is the everyday way to focus on the test you're working on.
+
+### Reading a failure
+
+When a check fails, `t.Errorf` records a message and marks the test as failed, but the test carries on, so you see every failing case at once. Here's what that looks like with a deliberately wrong expectation:
+
+```go title="abs.go"
+package abs
+
+// Abs returns the absolute value of n.
+func Abs(n int) int {
+	if n < 0 {
+		return n
+	}
+	return n
+}
+```
+
+```go title="abs_test.go" test fails args=-run=TestAbs
+package abs
+
+import "testing"
+
+func TestAbs(t *testing.T) {
+	for _, n := range []int{3, -3, 0} {
+		want := n
+		if n < 0 {
+			want = -n
+		}
+		if got := Abs(n); got != want {
+			t.Errorf("Abs(%d) = %d, want %d", n, got, want)
+		}
+	}
+}
+```
+
+```output
+--- FAIL: TestAbs (0.00s)
+    abs_test.go:12: Abs(-3) = -3, want 3
+FAIL
+FAIL	play	0.002s
+FAIL
+```
+
+The failure names the file and line, and the message says exactly what went wrong. That's why the Go convention is to write messages as `Func(input) = got, want expected`: a failure should be understandable without opening the test file.
+
+<Margin lang="js">
+`t.Errorf("got %v, want %v", got, want)` replaces `expect(got).toBe(want)`. It's more typing, but the message is yours, so it can say exactly what matters for this case.
+</Margin>
+
+<Takeaway>Put cases in a table, loop with t.Run, and write failure messages as Func(input) = got, want expected.</Takeaway>
+
+## The tools on testing.T
+
+A handful of methods on `t` cover nearly everything you'll need:
+
+| Method | What it does |
+| --- | --- |
+| `t.Errorf(...)` | Report a failure and keep going. Use it by default. |
+| `t.Fatalf(...)` | Report a failure and stop this test now. Use it when continuing makes no sense, like after a setup step failed. |
+| `t.Helper()` | Mark a function as a helper, so failures point at the caller's line, not the helper's. |
+| `t.Cleanup(f)` | Run `f` when the test finishes, like a `defer` that works from helpers. |
+| `t.TempDir()` | A fresh temporary directory, deleted automatically after the test. |
+| `t.Context()` | A context that's cancelled just before the test ends (Go 1.24+). |
+| `t.Parallel()` | Let this test run at the same time as other parallel tests. |
+| `t.Skip(...)` | Skip a test, for example one that needs a database that isn't available. |
+
+`t.Helper` deserves an example, because it makes helpers pleasant:
+
+```go
+func assertEqual(t *testing.T, got, want string) {
+	t.Helper()
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+```
+
+Without `t.Helper()`, every failure would point at the `t.Errorf` line inside `assertEqual`, which tells you nothing. With it, the failure points at the line in your test that called the helper.
+
+Notice there's no assertion library. Go's view is that a few small helpers you write yourself are better than a big library that every reader has to learn. You'll still see `testify` in many codebases, and it's fine, but you never need it.
+
+<Takeaway>Errorf by default, Fatalf when the test can't continue. Mark helpers with t.Helper, and use t.TempDir and t.Cleanup for set-up.</Takeaway>
+
+## Benchmarks
+
+A benchmark measures how fast something runs. It's a function named `BenchmarkXxx` taking a `*testing.B`, and since Go 1.24 its body is a `for b.Loop()` loop around the code being measured:
+
+```go title="slug_bench_test.go" test with=slug.go args=-run=^$,-bench=.,-benchmem
+package slug
+
+import "testing"
+
+func BenchmarkSlugify(b *testing.B) {
+	for b.Loop() {
+		Slugify("Go, Ground Up: An Interactive Book")
+	}
+}
+```
+
+```output
+goos: linux
+goarch: amd64
+pkg: play
+cpu: Intel(R) Xeon(R) Processor @ 2.10GHz
+BenchmarkSlugify-4   	 3385572	       370.9 ns/op	     104 B/op	       4 allocs/op
+PASS
+ok  	play	1.261s
+```
+
+`-run=^$` skips the ordinary tests (no name matches an empty string), `-bench=.` runs every benchmark, and `-benchmem` adds the memory columns. Reading the benchmark line from left to right:
+
+- `BenchmarkSlugify-4`: the name, with the number of CPUs it ran with.
+- `3385572`: how many times the loop body ran. Go keeps increasing this until the measurement takes about a second.
+- `ns/op`: nanoseconds per call. Your number will differ, because it depends on the machine.
+- `B/op` and `allocs/op`: bytes allocated and heap allocations per call. These don't depend on the machine, and they're often the first thing worth improving.
+
+`b.Loop()` handles the details that used to trip people up: it runs set-up code before the loop only once, keeps the timer accurate, and stops the compiler from optimising away a call whose result you ignore.
+
+One benchmark run is a noisy measurement. Chapter 17 shows how to compare two versions properly with `benchstat`, and how to find where the time goes with `pprof`.
+
+<Takeaway>Benchmarks are BenchmarkXxx(b *testing.B) with a for b.Loop() body. Run them with -bench=. -benchmem.</Takeaway>
+
+## Fuzzing
+
+Table-driven tests check the cases you thought of. <Term id="fuzzing">Fuzzing</Term> looks for the ones you didn't. A fuzz test gives Go some example inputs, called the **seed corpus**, and a property that should always hold. Go then mutates the inputs, thousands of times a second, looking for one that breaks the property.
+
+```go title="slug_fuzz_test.go" test with=slug.go args=-run=FuzzSlugify,-v
+package slug
+
+import (
+	"strings"
+	"testing"
+)
+
+func FuzzSlugify(f *testing.F) {
+	f.Add("Hello World")
+	f.Add("  --  ")
+	f.Fuzz(func(t *testing.T, in string) {
+		s := Slugify(in)
+		if strings.HasPrefix(s, "-") || strings.HasSuffix(s, "-") || strings.Contains(s, "--") {
+			t.Errorf("Slugify(%q) = %q has a stray dash", in, s)
+		}
+		if again := Slugify(s); again != s {
+			t.Errorf("Slugify is not stable: %q -> %q -> %q", in, s, again)
+		}
+	})
+}
+```
+
+```output
+=== RUN   FuzzSlugify
+=== RUN   FuzzSlugify/seed#0
+=== RUN   FuzzSlugify/seed#1
+--- PASS: FuzzSlugify (0.00s)
+    --- PASS: FuzzSlugify/seed#0 (0.00s)
+    --- PASS: FuzzSlugify/seed#1 (0.00s)
+PASS
+ok  	play	0.003s
+```
+
+Notice what the fuzz function checks. It can't know the "right" slug for a random string, so it checks **properties** that should hold for every input: the result never starts or ends with a dash, never has two dashes in a row, and slugifying a slug gives the same slug back.
+
+With plain `go test`, a fuzz test only runs its seed inputs, as you see above, so it's a fast, normal test. To actually go hunting, run:
+
+```bash
+go test -fuzz=FuzzSlugify -fuzztime=30s
+```
+
+If the fuzzer finds an input that fails, it saves it to a file under `testdata/fuzz/FuzzSlugify/`. From then on, that input is part of the seed corpus and is checked on every plain `go test`, so the bug can never quietly come back. Commit those files.
+
+Fuzzing is at its best for parsers, decoders and anything that takes text from outside: exactly the code where strange input turns into crashes and security bugs.
+
+<Margin lang="py">
+Go's fuzzing is built into the toolchain, much like Python's Hypothesis library, but searching byte by byte with coverage guidance rather than generating values from strategies.
+</Margin>
+
+<Takeaway>A fuzz test checks a property on inputs Go invents. Plain go test runs the seeds; go test -fuzz goes hunting.</Takeaway>
+
+## Testing HTTP handlers with httptest
+
+The `net/http/httptest` package lets you test HTTP code without a network. `httptest.NewRecorder()` is a fake response writer that records what your handler wrote, and `httptest.NewRequest` builds a request:
+
+```go title="hello.go"
+package hello
+
+import (
+	"fmt"
+	"net/http"
+)
+
+// Hello greets the name in the query string.
+func Hello(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+	if name == "" {
+		http.Error(w, "missing name", http.StatusBadRequest)
+		return
+	}
+	fmt.Fprintf(w, "hello, %s", name)
+}
+```
+
+```go title="hello_test.go" test
+package hello
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestHello(t *testing.T) {
+	tests := []struct {
+		url      string
+		wantCode int
+		wantBody string
+	}{
+		{"/hello?name=ana", http.StatusOK, "hello, ana"},
+		{"/hello", http.StatusBadRequest, "missing name\n"},
+	}
+	for _, tt := range tests {
+		req := httptest.NewRequest(http.MethodGet, tt.url, nil)
+		rec := httptest.NewRecorder()
+		Hello(rec, req)
+		if rec.Code != tt.wantCode || rec.Body.String() != tt.wantBody {
+			t.Errorf("GET %s = %d %q, want %d %q", tt.url, rec.Code, rec.Body.String(), tt.wantCode, tt.wantBody)
+		}
+	}
+}
+```
+
+```output
+=== RUN   TestHello
+--- PASS: TestHello (0.00s)
+PASS
+ok  	play	0.005s
+```
+
+The handler is just a function, so the test just calls it. No server is started, and the test runs in microseconds. When you do need a real server, say to test an HTTP **client**, `httptest.NewServer(handler)` starts one on a random local port and gives you its URL.
+
+<Takeaway>httptest.NewRecorder and NewRequest let you call a handler directly and inspect what it wrote. No network needed.</Takeaway>
+
+## Fakes through interfaces, not mocking frameworks
+
+Sooner or later, the code you want to test talks to something slow or unpredictable: a database, an email service, the clock. In JavaScript you might reach for `jest.mock`, and in Python `unittest.mock.patch`. Go has no way to patch functions at run time, and it doesn't need one.
+
+Instead, you use what chapter 7 taught: **depend on a small interface**, and pass a fake in tests.
+
+```go title="signup.go"
+package signup
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+type Mailer interface {
+	Send(to, subject string) error
+}
+
+type Service struct {
+	Mail Mailer
+}
+
+func (s *Service) Register(email string) error {
+	if !strings.Contains(email, "@") {
+		return errors.New("invalid email")
+	}
+	if err := s.Mail.Send(email, "Welcome!"); err != nil {
+		return fmt.Errorf("register %s: %w", email, err)
+	}
+	return nil
+}
+```
+
+```go title="signup_test.go" test
+package signup
+
+import (
+	"errors"
+	"testing"
+)
+
+type fakeMailer struct {
+	sent []string
+	err  error
+}
+
+func (f *fakeMailer) Send(to, subject string) error {
+	f.sent = append(f.sent, to+": "+subject)
+	return f.err
+}
+
+func TestRegister(t *testing.T) {
+	m := &fakeMailer{}
+	s := &Service{Mail: m}
+	if err := s.Register("ana@go.dev"); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	if len(m.sent) != 1 || m.sent[0] != "ana@go.dev: Welcome!" {
+		t.Errorf("sent = %q", m.sent)
+	}
+
+	down := errors.New("smtp down")
+	s = &Service{Mail: &fakeMailer{err: down}}
+	if err := s.Register("bo@go.dev"); !errors.Is(err, down) {
+		t.Errorf("Register error = %v, want it to wrap %v", err, down)
+	}
+}
+```
+
+```output
+=== RUN   TestRegister
+--- PASS: TestRegister (0.00s)
+PASS
+ok  	play	0.003s
+```
+
+The fake is ten lines of plain Go. It records what was sent, and it can be told to fail, which lets you test the error path too: hard to do with a real mail server. And because `Service` only depends on a one-method `Mailer`, the real implementation can be SMTP, an HTTP API or anything else, and this test never changes.
+
+The same trick works for time: instead of calling `time.Now()` directly in code you want to test, accept a `func() time.Time` or a tiny `Clock` interface, and pass a fixed time in tests.
+
+<Takeaway>Depend on small interfaces, and pass hand-written fakes in tests. No mocking framework needed.</Takeaway>
+
+## Coverage, and other useful flags
+
+`go test -cover` reports what share of your statements the tests ran:
+
+```bash
+$ go test -cover ./...
+ok  	example.com/shop/cart	0.004s	coverage: 87.5% of statements
+```
+
+To see **which** lines were missed, write a profile and open it as a web page with every line coloured:
+
+```bash
+go test -coverprofile=cover.out ./...
+go tool cover -html=cover.out
+```
+
+Coverage tells you what your tests **didn't** run, which is useful. It doesn't tell you whether the lines they did run were checked properly. A test that calls everything and checks nothing has 100% coverage. Use it to find gaps, not as a score to chase.
+
+A few more flags you'll use every week:
+
+| Command | What it's for |
+| --- | --- |
+| `go test ./...` | Test every package in the module. |
+| `go test -race ./...` | Same, with the race detector from chapter 10. Run this in CI. |
+| `go test -run TestName -v` | Run matching tests, with each test's output. |
+| `go test -count=1` | Skip the test cache and really run again. |
+| `go test -short` | Let slow tests skip themselves with `if testing.Short() { t.Skip() }`. |
+| `go test -shuffle=on` | Run tests in a random order, to catch tests that depend on each other. |
+
+Go caches test results: if neither the code nor the tests changed, `go test` prints `(cached)` instead of rerunning. That's what makes running the whole suite after every change practical.
+
+<Takeaway>Use -cover to find untested code, -race in CI, and -run to focus. Coverage finds gaps; it doesn't prove quality.</Takeaway>

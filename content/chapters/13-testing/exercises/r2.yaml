@@ -1,0 +1,14 @@
+kind: recall
+title: JSON names
+from: 12
+prompt: "How do you make a Go field `UserID` appear as `user_id` in JSON?"
+choices:
+  - Rename the field to user_id
+  - "Add the struct tag json:\"user_id\""
+  - Call json.Rename
+  - JSON converts names to snake_case automatically
+answer: 1
+explanation: |
+  Struct tags set the JSON name. Renaming the field to lower case would unexport it, and then JSON couldn't see it at all.
+hints:
+  - Backticks after the field.

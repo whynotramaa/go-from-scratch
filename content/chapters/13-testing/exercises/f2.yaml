@@ -1,0 +1,50 @@
+kind: fix
+title: Untestable time
+prompt: "`Greeting` says good morning before noon and good afternoon after. It calls `time.Now()` inside, so the test can't control it. Change `Greeting` to take the current time as a parameter so the test passes."
+starter: |
+  package kata
+
+  import "time"
+
+  // Greeting picks a greeting for the current time.
+  func Greeting() string {
+  	if time.Now().Hour() < 12 {
+  		return "good morning"
+  	}
+  	return "good afternoon"
+  }
+tests: |
+  package kata
+
+  import (
+  	"testing"
+  	"time"
+  )
+
+  func TestGreeting(t *testing.T) {
+  	morning := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
+  	afternoon := time.Date(2026, 1, 1, 15, 0, 0, 0, time.UTC)
+  	if got := Greeting(morning); got != "good morning" {
+  		t.Errorf("9am: %q", got)
+  	}
+  	if got := Greeting(afternoon); got != "good afternoon" {
+  		t.Errorf("3pm: %q", got)
+  	}
+  }
+solution: |
+  package kata
+
+  import "time"
+
+  // Greeting picks a greeting for the time now.
+  func Greeting(now time.Time) string {
+  	if now.Hour() < 12 {
+  		return "good morning"
+  	}
+  	return "good afternoon"
+  }
+explanation: |
+  Code that reads the clock directly can't be tested reliably. Passing the time in lets callers use `time.Now()` and tests use any time they like. For bigger code, a small `Clock` interface does the same job.
+hints:
+  - The test passes a `time.Time`.
+  - Move the call to `time.Now()` out to the caller.

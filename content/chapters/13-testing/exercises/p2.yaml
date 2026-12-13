@@ -1,0 +1,25 @@
+kind: predict
+title: Subtest names
+prompt: "What name does `go test -v` show for this subtest?"
+verify: false
+code: |
+  package calc
+
+  import "testing"
+
+  func TestParse(t *testing.T) {
+  	t.Run("empty input", func(t *testing.T) {})
+  }
+choices:
+  - "TestParse/empty input"
+  - "TestParse/empty_input"
+  - "empty input"
+  - "TestParse.empty-input"
+answer: |
+  TestParse/empty_input
+explanation: |
+  Subtests are named parent/child, and spaces become underscores so the name works with `-run`.
+trap: |
+  When you use `-run`, match the underscore form, or use a regular expression that covers both.
+hints:
+  - Spaces are awkward on a command line.

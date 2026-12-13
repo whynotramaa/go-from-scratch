@@ -70,6 +70,7 @@ for (const file of chapters) {
   let m: RegExpExecArray | null;
   let n = 0;
   let prev: { name: string; src: string } | null = null;
+  const seen: Record<string, string> = {};
   while ((m = fence.exec(content))) {
     const [, lang, meta, body, output] = m;
     if (lang !== "go") continue;
@@ -82,18 +83,21 @@ for (const file of chapters) {
     if (flags.includes("test")) {
       checks++;
       const files: Record<string, string> = { [title]: src };
-      if (prev) files[prev.name] = prev.src;
+      const withName = flags.find((f) => f.startsWith("with="))?.slice(5);
+      if (withName && seen[withName]) files[withName] = seen[withName];
+      else if (prev) files[prev.name] = prev.src;
       const dir = workspace(files);
       const extra = flags.find((f) => f.startsWith("args="))?.slice(5).split(",") ?? ["-v"];
       const r = sh("go", ["test", "-count=1", "-timeout=60s", ...extra, "."], dir);
       if (r.code !== 0 && !flags.includes("fails")) fail(where, `go test exit ${r.code}\n${r.out}`);
       else if (output !== undefined) {
-        const t = (s: string) => norm(s).replace(/\d+(\.\d+)?(ns|µs|ms|s)\b/g, "T").replace(/^(Benchmark[^\s-]+)(-\d+)?\s+\d+/gm, "$1 N").replace(/\d+(\.\d+)? ns\/op/g, "T ns/op").replace(/[ \t]+/g, " ");
+        const t = (s: string) => norm(s).replace(/^cpu: .*$/m, "cpu: X").replace(/\d+(\.\d+)?(ns|µs|ms|s)\b/g, "T").replace(/^(Benchmark[^\s-]+)(-\d+)?\s+\d+/gm, "$1 N").replace(/\d+(\.\d+)? ns\/op/g, "T ns/op").replace(/[ \t]+/g, " ");
         if (t(r.out) !== t(output)) fail(where, `test output mismatch\n--- want\n${output}--- got\n${r.out}`);
       }
       rmSync(dir, { recursive: true, force: true });
     }
-    prev = { name: title, src };
+    seen[title] = src;
+    if (!title.endsWith("_test.go")) prev = { name: title, src };
     if (flags.includes("run")) {
       checks++;
       const dir = workspace({ "main.go": src });

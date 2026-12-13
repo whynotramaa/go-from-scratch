@@ -1,0 +1,58 @@
+kind: fix
+title: A helper that blames itself
+prompt: "This is a fix to the code under test, not the test. `Initials` should return the upper-case first letter of each word: `Initials(\"ada lovelace\")` is `\"AL\"`. The tests fail. Fix `Initials`."
+starter: |
+  package kata
+
+  import "strings"
+
+  // Initials returns the upper-case first letter of each word.
+  func Initials(name string) string {
+  	var b strings.Builder
+  	for _, w := range strings.Split(name, " ") {
+  		b.WriteString(strings.ToUpper(w[:1]))
+  	}
+  	return b.String()
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestInitials(t *testing.T) {
+  	tests := []struct{ in, want string }{
+  		{"ada lovelace", "AL"},
+  		{"  grace   hopper ", "GH"},
+  		{"émile", "É"},
+  		{"", ""},
+  	}
+  	for _, tt := range tests {
+  		t.Run(tt.in, func(t *testing.T) {
+  			if got := Initials(tt.in); got != tt.want {
+  				t.Errorf("Initials(%q) = %q, want %q", tt.in, got, tt.want)
+  			}
+  		})
+  	}
+  }
+solution: |
+  package kata
+
+  import "strings"
+
+  // Initials returns the upper-case first letter of each word.
+  func Initials(name string) string {
+  	var b strings.Builder
+  	for _, w := range strings.Fields(name) {
+  		for _, r := range w {
+  			b.WriteString(strings.ToUpper(string(r)))
+  			break
+  		}
+  	}
+  	return b.String()
+  }
+explanation: |
+  The table found three bugs at once. `Split` on a single space gives empty words, so `w[:1]` panics. `w[:1]` takes a byte, which cuts `é` in half. `Fields` and taking the first rune fix both.
+hints:
+  - Run the table in your head. Which row fails first, and why?
+  - What does `Split` return for double spaces?
+  - "`w[:1]` is one byte. How do you get the first character?"
