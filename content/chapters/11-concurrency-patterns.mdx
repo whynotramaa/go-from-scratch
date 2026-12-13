@@ -25,6 +25,8 @@ Every idea in this chapter is somewhere in that factory:
 - stopping the whole line when one table fails is an **error group**;
 - and only letting three people into the paint room at once is a **semaphore**.
 
+<LanternFactory />
+
 These aren't special features of Go. They're patterns built from goroutines, channels, `select` and `context`, the tools from chapter 10. Each one fits in a screen of code.
 
 ## Pipelines
@@ -92,6 +94,8 @@ Each stage follows the same three rules, and they're worth memorising:
 1. **The stage owns its output channel**: it makes it, sends on it, and closes it with `defer close(out)`.
 2. **It stops when its input closes**, because `for n := range in` ends.
 3. **Every send also watches `ctx.Done()`.** If the consumer stops early (say it found what it was looking for), it cancels the context, and every stage's blocked send gives up instead of leaking a goroutine.
+
+<PipelineClose />
 
 Here's a value travelling down a three-stage line:
 
@@ -189,6 +193,8 @@ Four parts, each with one job:
 3. **A closer goroutine** waits for all the workers, then closes `results`. This is the same trick that fixed the deadlock exercise in chapter 10: the waiting happens in its own goroutine, so `main` can receive at the same time.
 4. **`main` collects** from `results`. All three workers send into it: that's the fan-in.
 
+<WorkerPool />
+
 Workers finish in an unpredictable order, so each result carries the job's `id`, and `main` puts it in the right slot. **Always assume results arrive out of order**, and plan how you'll match them back up.
 
 Why a fixed pool rather than one goroutine per job? Goroutines are cheap, so for small jobs, one per job is often fine. A pool is about protecting **something else**: a database that accepts 10 connections, an API with a rate limit, or the memory each job needs. The pool size is the limit.
@@ -255,6 +261,8 @@ error: fetch /broken: status 500
 
 That's why every result is empty: the broken page failed straight away, and the slow ones were cancelled before they finished. Change `/broken` to `/contact`, and you'd get three `ok` results and a `nil` error.
 
+<ErrgroupCancel />
+
 `errgroup` can also limit how many tasks run at once. Call `g.SetLimit(4)` before starting tasks, and `g.Go` will wait for a free slot. That's a worker pool with error handling in two lines.
 
 <Margin lang="js">
@@ -309,6 +317,8 @@ most at once: 3
 
 Each goroutine must put a ticket into `sem` before it starts real work, and takes it back out when it's done. The buffer only holds three tickets, so a fourth goroutine's send blocks until someone finishes. Ten goroutines start, but at most three are ever doing the work.
 
+<SemaphoreTickets />
+
 The `running` and `peak` counters are only there to prove the limit holds. `CompareAndSwap` updates `peak` only if no other goroutine changed it in between, which is how you safely keep a running maximum with atomics.
 
 `struct{}` is the empty struct, which takes no memory. It's the Go way to say "the value doesn't matter, only the fact that something was sent".
@@ -356,6 +366,8 @@ Each request waits for the next tick, so the loop can never go faster than one r
 
 A ticker gives a perfectly even rate, which is often too strict: real limits usually allow short bursts. For that, use the **token bucket** in `golang.org/x/time/rate`. Its `Limiter` lets you say "10 per second, with bursts of up to 5", and `limiter.Wait(ctx)` blocks until you're allowed to go, or the context is cancelled. The Go runner that powers this book's playground uses a small token bucket of its own to limit runs per visitor.
 
+<TickerVsBucket />
+
 ### Timeouts everywhere
 
 The last pattern is the simplest and the most important: **every operation that waits on something outside your program needs a deadline.** Network calls, database queries, calls to other services. Without one, a single slow dependency can pile up goroutines until your service falls over.
@@ -366,6 +378,8 @@ You've seen the two tools already:
 - `select` with `time.After` for your own channel waits.
 
 A good habit is to set the timeout at the edge where you know the budget (an HTTP handler knows the client will wait at most 5 seconds) and pass the context down, so every inner call shares the same deadline.
+
+<DeadlineBudget />
 
 <Takeaway>A ticker or a token bucket controls the rate. A context deadline on every outside call keeps one slow dependency from sinking you.</Takeaway>
 

@@ -26,6 +26,8 @@ If you come from JavaScript, you've used Jest or Vitest, with `describe`, `it` a
 
 Tests live next to the code they test, in files whose names end in `_test.go`. `go build` ignores those files, and `go test` compiles them in.
 
+<TestFiles />
+
 Here's a small function to test. It turns a title into a URL slug:
 
 ```go title="slug.go"
@@ -120,6 +122,8 @@ Why is this so popular?
 - **The cases are easy to scan.** A reviewer can read the table and spot a missing edge case without reading any logic.
 - **The checking code is written once**, so it's written carefully.
 
+<TableDriven />
+
 `t.Run(name, func)` makes each row a **subtest**. Subtests show up separately in the output (spaces become underscores), they can fail independently, and you can run just one of them:
 
 ```bash
@@ -193,6 +197,8 @@ A handful of methods on `t` cover nearly everything you'll need:
 | `t.Parallel()` | Let this test run at the same time as other parallel tests. |
 | `t.Skip(...)` | Skip a test, for example one that needs a database that isn't available. |
 
+<ErrorfVsFatalf />
+
 `t.Helper` deserves an example, because it makes helpers pleasant:
 
 ```go
@@ -205,6 +211,8 @@ func assertEqual(t *testing.T, got, want string) {
 ```
 
 Without `t.Helper()`, every failure would point at the `t.Errorf` line inside `assertEqual`, which tells you nothing. With it, the failure points at the line in your test that called the helper.
+
+<HelperPointer />
 
 Notice there's no assertion library. Go's view is that a few small helpers you write yourself are better than a big library that every reader has to learn. You'll still see `testify` in many codebases, and it's fine, but you never need it.
 
@@ -242,6 +250,8 @@ ok  	play	1.261s
 - `3385572`: how many times the loop body ran. Go keeps increasing this until the measurement takes about a second.
 - `ns/op`: nanoseconds per call. Your number will differ, because it depends on the machine.
 - `B/op` and `allocs/op`: bytes allocated and heap allocations per call. These don't depend on the machine, and they're often the first thing worth improving.
+
+<BenchLine />
 
 `b.Loop()` handles the details that used to trip people up: it runs set-up code before the loop only once, keeps the timer accurate, and stops the compiler from optimising away a call whose result you ignore.
 
@@ -296,6 +306,8 @@ go test -fuzz=FuzzSlugify -fuzztime=30s
 ```
 
 If the fuzzer finds an input that fails, it saves it to a file under `testdata/fuzz/FuzzSlugify/`. From then on, that input is part of the seed corpus and is checked on every plain `go test`, so the bug can never quietly come back. Commit those files.
+
+<FuzzLoop />
 
 Fuzzing is at its best for parsers, decoders and anything that takes text from outside: exactly the code where strange input turns into crashes and security bugs.
 
@@ -365,6 +377,8 @@ ok  	play	0.005s
 ```
 
 The handler is just a function, so the test just calls it. No server is started, and the test runs in microseconds. When you do need a real server, say to test an HTTP **client**, `httptest.NewServer(handler)` starts one on a random local port and gives you its URL.
+
+<HttptestCall />
 
 <Takeaway>httptest.NewRecorder and NewRequest let you call a handler directly and inspect what it wrote. No network needed.</Takeaway>
 
@@ -446,6 +460,8 @@ ok  	play	0.003s
 ```
 
 The fake is ten lines of plain Go. It records what was sent, and it can be told to fail, which lets you test the error path too: hard to do with a real mail server. And because `Service` only depends on a one-method `Mailer`, the real implementation can be SMTP, an HTTP API or anything else, and this test never changes.
+
+<FakeMailer />
 
 The same trick works for time: instead of calling `time.Now()` directly in code you want to test, accept a `func() time.Time` or a tiny `Clock` interface, and pass a fixed time in tests.
 

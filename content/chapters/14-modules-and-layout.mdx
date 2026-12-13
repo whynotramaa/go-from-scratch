@@ -19,6 +19,8 @@ Picture a busy harbour. Thousands of shipping containers are stacked on the dock
 
 In Go, a <Term id="module">module</Term> is a container. It holds one or more packages, and its label is the `go.mod` file: the module's name (its import path), which Go version it needs, and which other modules it depends on, each at an exact version. A second file, `go.sum`, is the checksum list that proves nobody swapped the contents.
 
+<ShippingLabel />
+
 You met modules briefly in chapter 1, with `go mod init`. This chapter is about what happens once your project has dependencies, and once other people depend on you.
 
 If you know npm, a module is a package, `go.mod` is `package.json`, and `go.sum` plays the role of the integrity hashes in `package-lock.json`. If you know Python, it's `pyproject.toml` plus a lock file. The big difference is that Go has no separate package registry to publish to. A module's name **is** where its code lives, usually a Git repository.
@@ -59,6 +61,8 @@ golang.org/x/sync v0.25.0/go.mod h1:...
 
 When Go downloads a module, it checks the contents against `go.sum`, and against a public checksum database run by the Go team, so a compromised server can't hand you different code for the same version. **Commit both files.**
 
+<SumCheck />
+
 You rarely edit either by hand. The commands do it:
 
 | Command | What it does |
@@ -85,6 +89,8 @@ Go modules use <Term id="semver">semantic versioning</Term>: `vMAJOR.MINOR.PATCH
 - **MAJOR** goes up when you break existing code: `v1.5.0` → `v2.0.0`.
 - **`v0.x.y`** means "not stable yet": anything may change.
 
+<SemverSteps />
+
 Go adds one rule that surprises everyone, called **semantic import versioning**: from v2 onwards, **the major version is part of the import path**.
 
 ```go
@@ -97,6 +103,8 @@ import (
 `pgx/v5` isn't a folder you made up. The module's `go.mod` really says `module github.com/jackc/pgx/v5`. To Go, `pgx/v4` and `pgx/v5` are **different modules** with different import paths.
 
 Why go to that trouble? Because it makes a whole class of npm and pip problems impossible. If your code uses `v4` of a library, and one of your dependencies uses `v5`, both can be in the same program at once, with no conflict, because they're different paths. And an upgrade across a breaking change is always a change you make on purpose, in your own imports, never something that happens to you when you update.
+
+<TwoMajors />
 
 The cost falls on library authors: releasing v2 means changing the module path and every internal import. That cost is deliberate. It pushes authors to avoid breaking changes, which is why so much of the Go ecosystem has sat at v1 for years without breaking anyone.
 
@@ -152,12 +160,16 @@ shop/
 
 **`internal/`** is special, and the compiler enforces it. A package under `internal/` can only be imported by code **inside the folder that contains `internal/`**. So `shop/internal/cart` can be imported by `shop/cmd/shop-api`, but not by anyone else's module. It's how you say "this is mine, don't depend on it", and it means you can change those packages freely without breaking anyone. Put almost everything there until you deliberately want to share it. That's an <Term id="internal-package">internal package</Term>.
 
+<InternalFence />
+
 A few habits for the packages themselves:
 
 - **Name packages for what they provide**, short and lower-case: `cart`, `store`, `slug`. Avoid `utils`, `common`, `helpers` and `models`, which become junk drawers.
 - **Organise by feature, not by kind.** A `cart` package with its types, logic and tests together beats separate `models`, `services` and `controllers` packages that all import each other.
 - **Don't stutter.** Inside package `cart`, name the type `Cart` and the constructor `New`, so callers write `cart.New()` rather than `cart.NewCart()`.
 - **No import cycles.** Go refuses to compile if package A imports B and B imports A. When you hit one, it usually means a piece belongs in a third, smaller package, or one side should depend on an interface instead.
+
+<ImportCycle />
 
 You'll sometimes see a `pkg/` folder for packages meant to be shared publicly. It's a convention, not a rule, and many good projects skip it.
 
@@ -185,6 +197,8 @@ use (
 ```
 
 Now, inside that folder, any import of `shoplib` uses your local copy, and changes are picked up immediately. Nobody else is affected, because **`go.work` usually isn't committed**: it describes your machine, not the project.
+
+<WorkspaceLink />
 
 The older way to do this was a `replace` line in `go.mod`, like `replace example.com/shoplib => ../shoplib`. That still works, and is still useful for pinning a fork, but it's easy to commit by accident and break everyone else's build. Prefer `go.work` for local development.
 

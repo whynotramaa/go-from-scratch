@@ -62,6 +62,8 @@ admin bool   tag="" exported=false value=false
 
 Two words to keep apart. The type's **name** is `User`, the one you gave it. Its **kind** is `struct`, the category of type it belongs to. Reflection code mostly switches on kind, because there are only a couple of dozen kinds but endless named types.
 
+<TypeAndValue />
+
 The struct tags from chapter 12 finally make sense here. A tag is just a string attached to a field. It does nothing on its own. `json:"name"` only matters because `encoding/json` reads it with `f.Tag.Get("json")`, exactly like we read `env` above. You could write your own config loader that fills fields from environment variables named in `env` tags. Many libraries do.
 
 ### Setting values
@@ -118,6 +120,8 @@ no field "Host"
 
 `v.Elem()` follows the pointer to the struct it points to. `FieldByName` returns an invalid `Value` if there's no such field, so we check `IsValid`. And we compare types before calling `Set`, because `Set` with the wrong type doesn't return an error. It **panics**. That's the nature of reflection: every mistake the compiler would normally catch becomes a run-time check that you have to write yourself, or a panic if you forget. Setting an unexported field panics too, which is how reflection keeps a package's private fields private.
 
+<SetThroughPointer />
+
 ### When not to use it
 
 Reflection is slow compared with normal code, often 10 to 100 times, because every operation goes through checks and indirection. It also makes code hard to read, and it turns type errors into run-time panics.
@@ -168,6 +172,8 @@ jello
 ```
 
 Look at what happened. We changed the slice, and the **string** changed. That breaks a promise the whole language relies on: strings are immutable. Code that stored `s` as a map key, or assumed two equal strings stay equal, is now silently wrong. This conversion is only safe if you guarantee nobody ever modifies the bytes again. That's the shape of every `unsafe` use: it works, and the safety is now entirely your job.
+
+<UnsafeString />
 
 The rules for `unsafe.Pointer` are written down in the package documentation as a short list of allowed patterns. The ones to remember:
 
@@ -221,6 +227,8 @@ HELLO FROM GO 13
 ```
 
 The comment must sit **immediately** above `import "C"`, with no blank line, or Go ignores it. `C.CString` copies a Go string into memory allocated by C's `malloc`, because C expects a NUL-terminated array and Go strings aren't. That memory is invisible to Go's garbage collector, so **you** must free it, here with a `defer`. `C.GoString` copies the result back into a normal Go string. Every crossing between the two worlds involves conversions like these, and rules about which pointers may be passed where: C may not keep a pointer to Go memory after the call returns, for instance, because the garbage collector doesn't know C is holding it.
+
+<CgoBoundary />
 
 cgo works, and some essential software depends on it. But it has costs that surprise people:
 
@@ -375,19 +383,7 @@ func main() {
 
 The magic is in the translation. The compiler turns the loop body into the `yield` function. Each call to `yield(i)` runs the body once with `n` set to `i`. When the body finishes normally, `yield` returns true and the iterator carries on. When the body hits `break` (or `return`, or a `goto` out of the loop), `yield` returns **false**, and the iterator must stop. Here's the flow:
 
-```text
- Countdown's loop            your loop body
- ────────────────            ──────────────
- yield(5) ───────────────►   print 5
-          ◄─────── true ──
- yield(4) ───────────────►   print 4
-          ◄─────── true ──
- yield(3) ───────────────►   print 3
-          ◄─────── true ──
- yield(2) ───────────────►   n == 2: break
-          ◄────── false ──
- return
-```
+<YieldPingPong />
 
 That `if !yield(i) { return }` check isn't optional. If an iterator keeps calling `yield` after it returned false, the program panics with a clear message, because the loop it belongs to has already ended.
 
@@ -482,6 +478,8 @@ func main() {
 first two: 2 3
 ```
 
+<TreeWalk />
+
 `walk` returns false as soon as any `yield` does, and the `&&` chain stops the recursion right there, so a `break` in the caller's loop unwinds the whole walk. The values come out in sorted order because it's an in-order walk: left subtree, then the node, then the right subtree.
 
 The second half shows the other style. A range loop is a **push** iterator: the iterator drives, calling your code. Sometimes you want to **pull** values one at a time, when you choose, for example to merge two trees by comparing their next values. `iter.Pull` converts one into the other. It returns a `next` function that gives the next value and whether there was one, and a `stop` function you must call when you're done, so the iterator can clean up. It's implemented with a lightweight coroutine inside the runtime, so it's cheap, but a plain range loop is cheaper still. Use `Pull` only when you need it.
@@ -494,15 +492,6 @@ By convention, a type's method that iterates over everything is called `All`, an
 
 A rough guide, from most to least everyday:
 
-```text
- Need                                    Reach for
- ──────────────────────────────────────  ──────────────────────────────
- A custom loop over your own type        iterators (iter.Seq)
- Different code per OS or a slow test    build constraints, -tags
- Repetitive boilerplate                  go generate
- Arbitrary types in a library            reflect, after generics fail
- An existing C library                   cgo, after pure Go fails
- Zero-copy in a measured hot path        unsafe, with a lot of tests
-```
+<ToolLadder />
 
 The further down the list, the more you're trading the language's guarantees for power. That's sometimes the right trade. It should always be a deliberate one.

@@ -20,6 +20,8 @@ Picture a city at night from a high window. Every lit window is a server. Delive
 
 That's a web service: requests arriving, passing through checks, reaching the right handler, and getting a response, plus a clean way to stop. This chapter builds one piece by piece, using only the standard library.
 
+<RequestLifecycle />
+
 If you come from Node, you're used to Express or Fastify. From Python, Flask, FastAPI or Django. In Go, many teams use **no framework at all**. `net/http` is fast, battle-tested and serves a large share of the internet's traffic. Frameworks like chi, echo and gin exist, and they're fine, but since Go 1.22 the standard router covers what most services need.
 
 ## Handlers and the router
@@ -96,6 +98,8 @@ What the patterns mean:
 - A path that exists with the **wrong method** gets `405 Method Not Allowed` automatically, and an unknown path gets `404`.
 
 When two patterns could match, the **more specific** one wins, so `GET /users/me` beats `GET /users/{id}` for `/users/me`, whatever order you registered them in.
+
+<MuxRoutes />
 
 <Margin lang="js">
 `mux.HandleFunc("GET /users/{id}", h)` is Express's `app.get("/users/:id", h)`, and `r.PathValue("id")` is `req.params.id`. There's no `res.json()`, but you'll write a three-line helper for that in a moment.
@@ -216,6 +220,8 @@ status 500
 
 Notice the order matters. `recoverer` sits outside `requireKey`, so even a panic inside the auth code is caught. `logging` is outermost, so it sees every request, including the rejected ones. When you add a middleware, ask where in the onion it needs to sit.
 
+<MiddlewareOnion />
+
 `net/http`'s own server also recovers panics in handlers, so one bad request never kills the process. Your own recoverer is still useful, because it lets you return a clean 500 and log the details your way.
 
 <Takeaway>Middleware is func(http.Handler) http.Handler. Wrap the router in layers; the outermost layer runs first and finishes last.</Takeaway>
@@ -329,6 +335,8 @@ The parts worth copying into your own services:
 - **Methods on a `Store`** make handlers that share state. `mux.HandleFunc("POST /todos", s.create)` passes a method value (chapter 6), so each handler has its store.
 - **The mutex** protects the map, because the server runs each request in its own goroutine. Leave it out, and `go test -race` will tell you about it.
 
+<WriteOrder />
+
 <Takeaway>Set headers, then WriteHeader, then the body. Limit request bodies, validate input, and answer with honest status codes.</Takeaway>
 
 ## Databases with database/sql
@@ -390,9 +398,13 @@ The things that matter most:
 
 **`*sql.DB` is a pool, not a connection.** Open it **once** when the program starts and share it everywhere. Each query borrows a connection from the pool and gives it back. Opening a new `sql.DB` per request is one of the most common performance bugs in Go services.
 
+<DbPool />
+
 **Configure the pool.** `SetMaxOpenConns` caps how many connections you'll hold, which protects the database from being swamped. `SetConnMaxLifetime` recycles old connections, which plays well with load balancers and failovers. And `sql.Open` doesn't actually connect, so `PingContext` checks the database is reachable at start-up, when a failure is easy to understand.
 
 **Always use placeholders** (`$1` for Postgres, `?` for MySQL and SQLite) and pass values separately. Never build SQL by gluing strings together with user input: that's how SQL injection happens.
+
+<Placeholders />
 
 **Pass the context.** `QueryRowContext` and friends cancel the query when the request's context is cancelled, so a client hanging up doesn't leave a slow query running.
 
@@ -535,6 +547,8 @@ The flow is:
 1. **Start the server in a goroutine**, so `main` can wait for a signal. `ListenAndServe` always returns an error; `http.ErrServerClosed` is the normal one after `Shutdown`, so it isn't treated as a failure.
 2. **Wait for the signal.** `signal.NotifyContext` gives a context that's cancelled when the process receives `SIGINT` or `SIGTERM`.
 3. **Shut down with a deadline.** `srv.Shutdown` closes the listener so no new connections arrive, waits for active requests to finish, then returns. The 20-second context caps how long you'll wait, so a stuck request can't hold up the deploy forever.
+
+<ShutdownTimeline />
 
 Notice the four **timeouts** on `http.Server`. The defaults are zero, meaning "no limit", which lets a slow or malicious client hold a connection open forever. `ReadHeaderTimeout` in particular protects against the "slowloris" attack, where a client sends headers one byte at a time. Always set them in production. Security linters such as `gosec` flag a server without them.
 

@@ -29,6 +29,8 @@ This is the most quoted Go proverb, and it's about where interfaces belong.
 
 **Return structs.** When a function creates something, return the concrete type, like `*Store` or `*Client`. The caller gets every method, not just the ones some interface chose to include. If a caller wants an interface, they can make one, and Go's implicit interfaces mean the concrete type will satisfy it without any changes.
 
+<AcceptReturn />
+
 That leads to a related habit: **define interfaces where they're used, not where they're implemented.** In Java you'd write `interface UserStore` next to `class PostgresUserStore`. In Go, the package that **needs** a store declares the small interface it needs:
 
 ```go
@@ -44,6 +46,8 @@ func Charge(ctx context.Context, users userFinder, id int64, cents int) error {
 ```
 
 The real store, in another package, has twenty methods and doesn't know `userFinder` exists. Billing depends only on the one method it uses, and a test can pass a tiny fake. Interfaces discovered from the consumer's side stay small, and small interfaces are the useful ones. In the standard library, `io.Reader`, `io.Writer`, `fmt.Stringer` and `error` each have **one** method.
+
+<ConsumerSide />
 
 <Takeaway>Take the smallest interface you need, return concrete types, and declare interfaces in the package that uses them.</Takeaway>
 
@@ -136,6 +140,8 @@ func main() {
 
 `base` has room for one more element. The first `append` writes `1` into that spare slot, and `a` shares the array. The second `append` writes `2` into **the same slot**, so now both `a` and `b` see `2`. Nothing was copied, because nothing needed to grow.
 
+<TwoAppends />
+
 Avoid it by never appending to a slice you don't own and then keeping both results. When you need an independent copy, use `slices.Clone`, or the full slice expression `base[:len(base):len(base)]`, which limits capacity so the next append must copy (chapter 4).
 
 ### 2. A map of structs can't be changed in place
@@ -157,6 +163,8 @@ func main() {
 ```
 
 `m["a"]` gives you a **copy** of the struct, not a reference to the one in the map, and the map may move its values when it grows (chapter 16). Changing a field of a temporary copy would be pointless, so the compiler refuses. Either read, change and write back (`c := m["a"]; c.n++; m["a"] = c`), or store pointers: `map[string]*counter`.
+
+<MapCopy />
 
 ### 3. The shadowed error
 
@@ -203,6 +211,8 @@ func must(s string, err error) string {
 ```
 
 `find(7)` returned `"ana"`, but `lookup` returned an empty string. The `:=` inside the `if` block didn't assign to the named results. It declared **new** variables, `name` and `err`, that exist only inside that block and shadow the outer ones. The outer `name` was never touched. (The `_ = name` line is there because Go refuses to compile an unused variable, which is often the clue that saves you.)
+
+<ShadowedErr />
 
 Avoid it by using `=` when you mean to assign to an existing variable, keeping functions short, and avoiding named results in long functions. Linters with a shadow check will flag this.
 
@@ -300,6 +310,8 @@ deferred 0
 
 A `defer` runs when the **function** returns, not when the loop iteration or block ends. Arguments are evaluated immediately, which is why each line has its own `i`, and the calls run last-in, first-out. The real trap is opening files in a loop with `defer f.Close()`: none of them close until the whole function ends, and with enough files you run out. Move the loop body into its own function so each `defer` runs per iteration.
 
+<DeferStack />
+
 ### 8. Copying a lock
 
 ```go run
@@ -358,17 +370,7 @@ Some gotchas got whole sections earlier in the book, so here's just the reminder
 
 The most experienced Go programmers aren't the ones who never make these mistakes. They're the ones whose tools catch them before review. A sensible default for every project:
 
-```text
- Tool                  Catches
- ────────────────────  ────────────────────────────────────────────────
- gofmt                 formatting arguments, forever
- go vet                copied locks, bad Printf verbs, unreachable code,
-                       struct tags, misuse of unsafe.Pointer, and more
- go test -race         data races, in whatever your tests exercise
- staticcheck           shadowing, deprecated APIs, dead code, hundreds
-                       of subtle bugs (or golangci-lint, which bundles it)
- govulncheck           known vulnerabilities in code you actually call
-```
+<ToolNet />
 
 Run them in CI and in your editor (gopls runs many of these as you type). They cost nothing and catch a large share of the traps in this chapter.
 

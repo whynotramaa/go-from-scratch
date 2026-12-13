@@ -20,24 +20,7 @@ A good mechanic doesn't start a repair by replacing parts. They listen to the en
 
 Performance work is the same. Programmers are famously bad at guessing where time goes. The function you're sure is slow often isn't, and the slow part is a line you'd never have looked at. So the whole chapter follows one loop:
 
-```text
-   ┌──────────────┐
-   │  1. measure  │  benchmark the thing you care about
-   └──────┬───────┘
-          ▼
-   ┌──────────────┐
-   │  2. profile  │  find where the time or memory actually goes
-   └──────┬───────┘
-          ▼
-   ┌──────────────┐
-   │  3. change   │  one thing, the biggest thing
-   └──────┬───────┘
-          ▼
-   ┌──────────────┐
-   │  4. compare  │  is the difference real, or noise?
-   └──────┬───────┘
-          └──────────► back to 1, or stop
-```
+<MeasureLoop />
 
 And there's a step zero: **decide whether it matters**. A function that runs once at startup can take 50 milliseconds and nobody will ever notice. Make it correct and clear first. Optimise when a measurement, a user, or a bill tells you to.
 
@@ -114,6 +97,8 @@ ok  	play	2.437s
 
 The `+=` version is about 25 times slower, and the reason is in the last two columns. Strings can't be changed, so every `+=` allocates a **new** string and copies everything so far into it. With 100 words that's 198 allocations, and the copies get longer each time: the total work grows with the square of the number of words. A `strings.Builder` keeps one growing byte buffer and only turns it into a string at the end, so it allocates a handful of times as the buffer doubles.
 
+<AllocBars />
+
 The `ns/op` numbers will be different on your machine. The `B/op` and `allocs/op` won't, and they're usually the best clue. In Go, **allocation is the most common reason code is slower than it should be**. Each allocation costs time to make, and it's also more work for the garbage collector later, a cost that shows up somewhere else entirely.
 
 <Margin lang="java">
@@ -149,6 +134,8 @@ Two columns matter:
 
 - **flat** is time spent in the function itself.
 - **cum** (cumulative) is time in the function plus everything it called.
+
+<FlatVsCum />
 
 Notice that **none** of the top lines are our code. `runtime.memmove` is copying bytes, the copy inside every `+=`. Most of the rest, `madvise`, `scanblock`, `spanInlineMarkBits`, is the garbage collector and memory manager cleaning up after all those throwaway strings. This is typical. Allocation-heavy code often doesn't look slow in your own functions. It looks like the runtime is busy.
 
@@ -223,6 +210,8 @@ Squares-4   19.000 ± 0%   1.000 ± 0%  -94.74% (p=0.002 n=6)
 
 Each cell is the median of six runs, and `± 16%` is how much the runs varied. The `p=0.002` is the important part. It's the chance you'd see a difference this big if the change did nothing. Below 0.05 is the usual bar for "real". If benchstat prints `~` instead of a percentage, the difference is within the noise, and you shouldn't claim it.
 
+<NoiseVsSignal />
+
 Notice how noisy the time is (± 16%) next to the memory columns (± 0%). That's another reason to watch allocations: they don't lie.
 
 <Takeaway>Run benchmarks with -count of at least 6 and compare with benchstat. If it prints ~, there's no real difference.</Takeaway>
@@ -287,6 +276,8 @@ ok  	play	2.234s
 ```
 
 Nineteen allocations become one, and the bytes allocated drop from about 350 KB to exactly 80 KB, which is 10,000 ints of 8 bytes. The same goes for maps (`make(map[K]V, n)`, chapter 16) and builders (`b.Grow(n)`).
+
+<AppendGrowth />
 
 ### Build strings with a Builder
 
@@ -370,6 +361,8 @@ A pool has rules, and breaking them causes real bugs:
 - **Don't keep a pointer into it.** If you'd returned `buf.Bytes()` instead of `buf.String()`, the caller would hold a slice of a buffer that's about to be reused and overwritten.
 - **The pool may be emptied at any time.** The garbage collector clears pools, so it's a cache, never a place to store something you need back.
 - **Watch for huge objects.** If one request grows a buffer to 50 MB and puts it back, the pool keeps that 50 MB around. The standard library's own pools drop buffers above a size limit instead of returning them.
+
+<PoolCycle />
 
 The honest summary: here the pool saved about 20 ns per call. That's worth it on a path that runs millions of times a second, like encoding inside a busy server. It's not worth the extra rules for ordinary code. Measure first.
 
