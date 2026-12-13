@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { ChapterMeta } from "@/lib/content";
 import { pad } from "@/lib/format";
 import { passedIn, useProgress } from "@/lib/progress";
+import { Icon } from "./Icon";
 
 export type ContentsPart = { id: string; name: string; color: string; chapters: number[] };
 
@@ -49,5 +50,23 @@ export function Contents({ chapters, parts }: { chapters: ChapterMeta[]; parts: 
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Start, or pick up at the first chapter not yet read. */
+export function ContinueLink({ chapters }: { chapters: ChapterMeta[] }) {
+  const progress = useProgress();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const started = mounted && Object.keys(progress.read).length > 0;
+  const next = chapters.find((c) => !progress.read[c.slug]) ?? chapters[0];
+  return (
+    <Link
+      href={`/chapters/${next.slug}`}
+      className="group inline-flex h-12 items-center gap-3 rounded-full bg-button pl-6 pr-5 text-[15px] font-medium text-on-button transition-[opacity,transform] duration-200 hover:opacity-90 active:scale-[0.98]"
+    >
+      {started ? `Continue with chapter ${pad(next.number)}: ${next.short}` : "Start reading"}
+      <Icon name="arrowRight" size={16} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+    </Link>
   );
 }

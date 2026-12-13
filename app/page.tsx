@@ -1,5 +1,5 @@
 import { chapterMetas, PARTS } from "@/lib/content";
-import { Contents, type ContentsPart } from "@/components/HomeRoute";
+import { Contents, ContinueLink, type ContentsPart } from "@/components/HomeRoute";
 
 export default function Home() {
   const chapters = chapterMetas();
@@ -16,6 +16,9 @@ export default function Home() {
         Contents
       </h1>
       <div className="mx-auto max-w-[920px]">
+        <div className="mb-12">
+          <ContinueLink chapters={chapters} />
+        </div>
         <Contents chapters={chapters} parts={parts} />
       </div>
     </section>
