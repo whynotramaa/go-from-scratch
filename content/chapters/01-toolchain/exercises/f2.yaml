@@ -1,0 +1,49 @@
+kind: fix
+title: The build that won't build
+prompt: This file fails to compile for a reason Python and JavaScript would only warn you about. Fix it without changing what `Sum` returns.
+starter: |
+  package kata
+
+  import (
+  	"fmt"
+  	"strconv"
+  )
+
+  // Sum adds up a slice of ints.
+  func Sum(xs []int) int {
+  	total := 0
+  	unused := 0
+  	for _, x := range xs {
+  		total += x
+  	}
+  	return total
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestSum(t *testing.T) {
+  	if got := Sum([]int{1, 2, 3, 4}); got != 10 {
+  		t.Fatalf("Sum = %d, want 10", got)
+  	}
+  	if got := Sum(nil); got != 0 {
+  		t.Fatalf("Sum(nil) = %d, want 0", got)
+  	}
+  }
+solution: |
+  package kata
+
+  // Sum adds up a slice of ints.
+  func Sum(xs []int) int {
+  	total := 0
+  	for _, x := range xs {
+  		total += x
+  	}
+  	return total
+  }
+explanation: |
+  Unused imports and unused local variables are compile errors in Go. Delete both imports and the `unused` variable. Notice `Sum(nil)` works: ranging over a nil slice just does nothing.
+hints:
+  - Read the compiler errors carefully. There's more than one.
+  - Imports you don't use are errors. So are local variables you declare and never read.

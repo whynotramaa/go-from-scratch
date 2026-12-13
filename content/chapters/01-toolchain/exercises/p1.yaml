@@ -1,0 +1,23 @@
+kind: predict
+title: What does go run print?
+prompt: This program has two packages' worth of habits in it. Predict the exact output.
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"strings"
+  )
+
+  func main() {
+  	fmt.Println(strings.ToUpper("go"), len("gopher"))
+  }
+answer: |
+  GO 6
+explanation: |
+  `fmt.Println` puts a single space between its arguments and a newline at the end. `len` on a string counts bytes, and "gopher" is six ASCII bytes.
+trap: |
+  If you expected `GO6` or `GO, 6`, that's the JavaScript `console.log` or Python f-string habit. Println always separates operands with one space.
+hints:
+  - Println adds something between arguments. What?
+  - "`len(\"gopher\")` counts bytes. Every letter here is one byte."

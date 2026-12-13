@@ -1,0 +1,27 @@
+kind: predict
+verify: false
+title: Where am I running?
+prompt: You run `GOOS=windows GOARCH=arm64 go build -o app.exe .` on a Linux laptop, then run `app.exe` on a Windows ARM machine. What does it print?
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"runtime"
+  )
+
+  func main() {
+  	fmt.Println(runtime.GOOS, runtime.GOARCH)
+  }
+choices:
+  - linux amd64
+  - windows arm64
+  - It won't run without Go installed on Windows
+  - windows amd64
+answer: windows arm64
+explanation: |
+  `runtime.GOOS` and `runtime.GOARCH` are constants fixed at compile time for the target you built for. The binary is self-contained, so Windows doesn't need Go installed.
+trap: |
+  If you picked "won't run without Go installed", that's the Node and Python habit of needing an interpreter on the target. A Go binary carries its runtime inside.
+hints:
+  - These values are decided when the binary is built, not when it runs.

@@ -1,0 +1,44 @@
+kind: fix
+title: Make Greeting visible
+prompt: The test calls `Greeting`, but the package only has a function the test can't use, and it formats the name wrong. Fix the package so the test passes.
+starter: |
+  package kata
+
+  import "strings"
+
+  // greeting should be usable from other packages and return
+  // "hello, <name in lowercase>".
+  func greeting(name string) string {
+  	return "Hello, " + strings.ToUpper(name)
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestGreeting(t *testing.T) {
+  	cases := map[string]string{
+  		"GOPHER": "hello, gopher",
+  		"Ana":    "hello, ana",
+  	}
+  	for in, want := range cases {
+  		if got := Greeting(in); got != want {
+  			t.Errorf("Greeting(%q) = %q, want %q", in, got, want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import "strings"
+
+  // Greeting returns "hello, " followed by name in lowercase.
+  func Greeting(name string) string {
+  	return "hello, " + strings.ToLower(name)
+  }
+explanation: |
+  Two fixes. Capitalising the name exports it, and the greeting needs a lowercase "hello" plus `strings.ToLower`. Doc comments on exported names conventionally start with the name itself.
+hints:
+  - The compiler error says `undefined: Greeting`. What makes a name visible outside its package?
+  - Compare the expected string with what the function builds, letter by letter.
+  - "`strings.ToLower` exists right next to `strings.ToUpper`."

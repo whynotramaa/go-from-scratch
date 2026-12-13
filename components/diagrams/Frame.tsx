@@ -1,0 +1,182 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
+import { Icon } from "../Icon";
+import { useEnteredView } from "@/lib/use-in-view";
+
+export type Step = { label: string; state: string };
+
+/**
+ * Shared chrome for every figure: caption, a long text description for
+ * screen readers, and (for interactive figures) step / play / reset / scrub
+ * controls plus a live text readout of the current program state.
+ */
+export function Figure({
+  caption,
+  description,
+  steps,
+  children,
+  wide = true,
+  playMs = 1800,
+}: {
+  caption: string;
+  description: string;
+  steps?: Step[];
+  children: (step: number, entered: boolean) => React.ReactNode;
+  wide?: boolean;
+  playMs?: number;
+}) {
+  const [ref, entered] = useEnteredView<HTMLElement>("0px 0px -15% 0px");
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const reduced = useReducedMotion();
+  const descId = useId();
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const count = steps?.length ?? 1;
+
+  useEffect(() => {
+    if (!playing) return;
+    timer.current = setInterval(() => {
+      setStep((s) => {
+        if (s >= count - 1) {
+          setPlaying(false);
+          return s;
+        }
+        return s + 1;
+      });
+    }, playMs);
+    return () => {
+      if (timer.current) clearInterval(timer.current);
+    };
+  }, [playing, count, playMs]);
+
+  const interactive = !!steps && steps.length > 1;
+
+  return (
+    <figure
+      ref={ref}
+      className={`my-16 ${wide ? "breakout" : ""}`}
+      aria-describedby={descId}
+    >
+      <div className="relative overflow-hidden rounded-[14px] border border-line bg-[#121212]">
+        <div className="px-4 py-8 sm:px-10 sm:py-12">{children(step, entered || !!reduced)}</div>
+        {interactive ? (
+          <div className="flex flex-col gap-4 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:gap-6 sm:px-6">
+            <div className="flex items-center gap-1">
+              <CtrlButton label="Previous step" onClick={() => { setPlaying(false); setStep((s) => Math.max(0, s - 1)); }} disabled={step === 0}>
+                <Icon name="stepBack" size={15} />
+              </CtrlButton>
+              <CtrlButton
+                label={playing ? "Pause" : "Play all steps"}
+                onClick={() => {
+                  if (!playing && step >= count - 1) setStep(0);
+                  setPlaying((p) => !p);
+                }}
+                primary
+              >
+                <Icon name={playing ? "pause" : "play"} size={15} />
+              </CtrlButton>
+              <CtrlButton label="Next step" onClick={() => { setPlaying(false); setStep((s) => Math.min(count - 1, s + 1)); }} disabled={step === count - 1}>
+                <Icon name="stepForward" size={15} />
+              </CtrlButton>
+              <CtrlButton label="Reset" onClick={() => { setPlaying(false); setStep(0); }} disabled={step === 0}>
+                <Icon name="reset" size={15} />
+              </CtrlButton>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={count - 1}
+              value={step}
+              onChange={(e) => { setPlaying(false); setStep(Number(e.target.value)); }}
+              aria-label="Scrub through steps"
+              aria-valuetext={steps![step].label}
+              className="scrub w-full sm:max-w-[200px]"
+            />
+            <p className="min-w-0 flex-1 font-mono text-[12.5px] leading-[1.55] text-ink-2" aria-live="polite">
+              <span style={{ color: "var(--accent)" }}>
+                {step + 1}/{count}
+              </span>{" "}
+              <span className="text-ink">{steps![step].label}</span>
+              <span className="block text-ink-3">{steps![step].state}</span>
+            </p>
+          </div>
+        ) : null}
+      </div>
+      <figcaption className="mx-auto mt-5 flex max-w-[var(--measure)] gap-4 text-[14.5px] leading-[1.6] text-ink-3">
+        <span className="label mt-[3px] flex-none text-[10.5px]" style={{ color: "var(--accent)" }}>
+          Fig
+        </span>
+        <span>{caption}</span>
+      </figcaption>
+      <p id={descId} className="sr-only">
+        {description}
+      </p>
+    </figure>
+  );
+}
+
+function CtrlButton({
+  children,
+  label,
+  onClick,
+  disabled,
+  primary,
+}: {
+  children: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  primary?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`grid h-9 w-9 place-items-center rounded-full transition-[background-color,color,opacity] duration-150 disabled:opacity-30 ${
+        primary ? "bg-white/[0.07] text-ink hover:bg-white/[0.12]" : "text-ink-2 hover:bg-white/5 hover:text-ink"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ---------- shared SVG bits ---------- */
+
+export const INK = "#EDEDED";
+export const INK2 = "#A0A0A0";
+export const INK3 = "#6B6B6B";
+export const LINE = "rgba(255,255,255,0.14)";
+export const SURFACE = "#1A1A1A";
+export const ACCENT = "var(--accent)";
+export const MONO = "var(--font-mono)";
+
+export function ArrowDefs({ id = "arrow" }: { id?: string }) {
+  return (
+    <defs>
+      <marker id={id} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke={INK2} strokeWidth="1.4" />
+      </marker>
+      <marker id={`${id}-accent`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke="var(--accent)" strokeWidth="1.6" />
+      </marker>
+    </defs>
+  );
+}
+
+/** A displacement filter that makes clean strokes look drawn by hand. */
+export function SketchDefs() {
+  return (
+    <defs>
+      <filter id="sketchy" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" />
+      </filter>
+    </defs>
+  );
+}

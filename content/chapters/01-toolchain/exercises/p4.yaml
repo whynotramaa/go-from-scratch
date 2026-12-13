@@ -1,0 +1,20 @@
+kind: predict
+title: The format verb mismatch
+prompt: This compiles. What does it print?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	fmt.Printf("%d items\n", "three")
+  }
+answer: |
+  %!d(string=three) items
+explanation: |
+  Go doesn't crash on a mismatched verb. It prints a marker showing the verb, the actual type and the value. `go vet` would have warned you before you ran it.
+trap: |
+  Python would raise a `TypeError` here and JavaScript has no verbs at all. Go keeps running and leaves you a very visible clue in the output instead.
+hints:
+  - The program doesn't panic.
+  - The output names the verb that was used and the type it actually got.

@@ -1,0 +1,14 @@
+kind: recall
+title: Shipping it
+from: 1
+prompt: You built your service with `go build` on a Linux amd64 CI runner. What does the Linux amd64 production server need installed to run it?
+choices:
+  - The Go toolchain matching your go.mod
+  - The module cache from CI
+  - Nothing beyond the operating system
+  - A Go runtime package from the distro
+answer: 2
+explanation: |
+  The binary is statically linked and includes the Go runtime. As long as the OS and CPU match what you built for, you copy one file and run it.
+hints:
+  - What does "statically linked" mean?

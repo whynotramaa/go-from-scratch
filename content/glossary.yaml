@@ -1,0 +1,237 @@
+# Every Go term the book links on first use. Keyed by id.
+module:
+  term: "module"
+  chapter: 1
+  definition: "A tree of packages versioned and released together, defined by a go.mod file at its root. The module path in go.mod is the import prefix for every package inside."
+package:
+  term: "package"
+  chapter: 1
+  definition: "One directory of .go files that all declare the same package name. The unit of compilation and of visibility; names starting with a capital letter are exported from it."
+exported:
+  term: "exported name"
+  chapter: 1
+  definition: "An identifier that starts with an upper-case letter, which makes it visible to other packages. Lower-case names are private to their package."
+gofmt:
+  term: "gofmt"
+  chapter: 1
+  definition: "The formatter that defines Go's single code style. It has no configuration options."
+zero-value:
+  term: "zero value"
+  chapter: 2
+  definition: "The value a variable holds when declared without an initializer. 0 for numbers, false for bool, \"\" for strings, nil for pointers, slices, maps, channels, functions and interfaces."
+untyped-constant:
+  term: "untyped constant"
+  chapter: 2
+  definition: "A constant like 3 or \"hi\" that has no fixed type yet. It takes on whatever type its context needs, with arbitrary precision until then."
+iota:
+  term: "iota"
+  chapter: 2
+  definition: "A counter inside a const block that starts at 0 and increases by one on each line. Used to build enumerations."
+rune:
+  term: "rune"
+  chapter: 2
+  definition: "An alias for int32 that holds one Unicode code point. Ranging over a string yields runes."
+byte:
+  term: "byte"
+  chapter: 2
+  definition: "An alias for uint8. Strings are sequences of bytes, and len(s) counts bytes, not characters."
+defer:
+  term: "defer"
+  chapter: 3
+  definition: "Schedules a function call to run when the surrounding function returns. Deferred calls run in last-in, first-out order, and their arguments are evaluated immediately."
+range:
+  term: "range"
+  chapter: 3
+  definition: "The for-loop form that walks slices, arrays, strings, maps, channels, integers and iterator functions. Since Go 1.22 each iteration has its own loop variables."
+slice:
+  term: "slice"
+  chapter: 4
+  definition: "A view into an array, made of a pointer, a length and a capacity. Slicing shares memory; append may or may not."
+slice-header:
+  term: "slice header"
+  chapter: 4
+  definition: "The three-word value (pointer, length, capacity) that a slice variable actually holds. Passing a slice copies the header, not the elements."
+map:
+  term: "map"
+  chapter: 4
+  definition: "A built-in hash table. Iteration order is deliberately randomised, the zero value is a nil map you can read but not write, and maps are not safe for concurrent writes."
+struct-embedding:
+  term: "embedding"
+  chapter: 4
+  definition: "Placing a type inside a struct without a field name. Its fields and methods are promoted to the outer type. It's composition, not inheritance."
+pointer:
+  term: "pointer"
+  chapter: 5
+  definition: "A value holding the address of another value. &x takes an address, *p follows one. Go has no pointer arithmetic outside package unsafe."
+escape-analysis:
+  term: "escape analysis"
+  chapter: 5
+  definition: "The compiler pass that decides whether a value can live on the stack or must be allocated on the heap because it outlives its function."
+closure:
+  term: "closure"
+  chapter: 6
+  definition: "A function value that captures variables from the scope where it was created and keeps them alive."
+method-set:
+  term: "method set"
+  chapter: 6
+  definition: "The methods callable on a type. A value of type T has the methods with value receivers; *T has both value and pointer receiver methods. This decides which interfaces a type satisfies."
+receiver:
+  term: "receiver"
+  chapter: 6
+  definition: "The value a method is called on, declared before the method name. A pointer receiver can modify the original; a value receiver gets a copy."
+interface:
+  term: "interface"
+  chapter: 7
+  definition: "A type defined by a set of methods. Any type with those methods satisfies it automatically; there is no implements keyword."
+interface-value:
+  term: "interface value"
+  chapter: 7
+  definition: "A pair of a dynamic type and a dynamic value. It is nil only when both are nil."
+type-assertion:
+  term: "type assertion"
+  chapter: 7
+  definition: "x.(T) extracts the concrete value from an interface. The two-result form v, ok := x.(T) reports failure instead of panicking."
+error:
+  term: "error"
+  chapter: 8
+  definition: "The built-in interface with one method, Error() string. Functions return errors as ordinary values, usually as their last result."
+wrapping:
+  term: "error wrapping"
+  chapter: 8
+  definition: "Adding context to an error with fmt.Errorf(\"...: %w\", err) while keeping the original reachable for errors.Is and errors.As."
+sentinel-error:
+  term: "sentinel error"
+  chapter: 8
+  definition: "A package-level error value such as io.EOF that callers compare against with errors.Is."
+panic:
+  term: "panic"
+  chapter: 8
+  definition: "A run-time failure that unwinds the stack, running deferred calls, until recovered or until the program crashes. Reserved for bugs, not for expected errors."
+type-parameter:
+  term: "type parameter"
+  chapter: 9
+  definition: "A placeholder for a type in a generic function or type, written in square brackets, such as [T any]."
+constraint:
+  term: "constraint"
+  chapter: 9
+  definition: "An interface used to limit which types a type parameter accepts. It can list methods and, for constraints only, sets of types like ~int | ~float64."
+tilde:
+  term: "~ (underlying type)"
+  chapter: 9
+  definition: "In a constraint, ~int means any type whose underlying type is int, including named types like type Celsius int."
+goroutine:
+  term: "goroutine"
+  chapter: 10
+  definition: "A function running concurrently, started with the go keyword. Goroutines start with a few kilobytes of stack and are scheduled by the Go runtime, not the OS."
+channel:
+  term: "channel"
+  chapter: 10
+  definition: "A typed conduit for passing values between goroutines. Sends and receives block until the other side is ready, or until there is buffer space."
+select:
+  term: "select"
+  chapter: 10
+  definition: "A statement that waits on several channel operations and runs whichever is ready first. With a default case it never blocks."
+mutex:
+  term: "mutex"
+  chapter: 10
+  definition: "sync.Mutex, a lock that lets one goroutine at a time into a critical section. Its zero value is an unlocked mutex."
+waitgroup:
+  term: "WaitGroup"
+  chapter: 10
+  definition: "sync.WaitGroup counts outstanding goroutines so one goroutine can wait for the rest to finish. wg.Go starts and tracks a goroutine in one call."
+context:
+  term: "context"
+  chapter: 10
+  definition: "context.Context carries cancellation, deadlines and request-scoped values across API boundaries and goroutines."
+data-race:
+  term: "data race"
+  chapter: 10
+  definition: "Two goroutines accessing the same memory at the same time, at least one writing, without synchronisation. The race detector (-race) finds them at run time."
+gmp:
+  term: "G, M, P"
+  chapter: 10
+  definition: "The scheduler's three actors. G is a goroutine, M is an OS thread, and P is a processor slot that an M needs to run Go code. GOMAXPROCS sets the number of Ps."
+worker-pool:
+  term: "worker pool"
+  chapter: 11
+  definition: "A fixed number of goroutines reading jobs from a shared channel, which bounds concurrency."
+errgroup:
+  term: "errgroup"
+  chapter: 11
+  definition: "golang.org/x/sync/errgroup runs a group of goroutines, waits for them, returns the first error, and can cancel the rest through a shared context."
+io-reader:
+  term: "io.Reader"
+  chapter: 12
+  definition: "The one-method interface Read(p []byte) (n int, err error) that files, network connections, buffers and compressors all implement."
+struct-tag:
+  term: "struct tag"
+  chapter: 12
+  definition: "A string literal after a struct field, like `json:\"name,omitempty\"`, read by packages such as encoding/json through reflection."
+table-driven-test:
+  term: "table-driven test"
+  chapter: 13
+  definition: "A test that loops over a slice of input and expected-output cases, usually running each as a subtest with t.Run."
+fuzzing:
+  term: "fuzzing"
+  chapter: 13
+  definition: "go test -fuzz generates random inputs from a seed corpus to find inputs that crash or violate your checks."
+semver:
+  term: "semantic versioning"
+  chapter: 14
+  definition: "vMAJOR.MINOR.PATCH. Go modules require it, and a major version of 2 or more must appear in the import path, like /v2."
+mvs:
+  term: "minimal version selection"
+  chapter: 14
+  definition: "Go's dependency algorithm. For each module it picks the highest of the minimum versions anyone requires, giving reproducible builds without a solver."
+internal-package:
+  term: "internal package"
+  chapter: 14
+  definition: "A package under a directory named internal can only be imported by code rooted at internal's parent."
+middleware:
+  term: "middleware"
+  chapter: 15
+  definition: "A function that takes an http.Handler and returns a new one that wraps it, adding behaviour such as logging or authentication."
+graceful-shutdown:
+  term: "graceful shutdown"
+  chapter: 15
+  definition: "Stopping a server by refusing new connections and letting in-flight requests finish, via http.Server.Shutdown."
+gc:
+  term: "garbage collector"
+  chapter: 16
+  definition: "Go's concurrent, non-moving, tri-colour mark-and-sweep collector. It runs alongside your program, tuned by GOGC and GOMEMLIMIT."
+write-barrier:
+  term: "write barrier"
+  chapter: 16
+  definition: "A small piece of code the compiler inserts around pointer writes during marking so the concurrent collector never misses a live object."
+swiss-table:
+  term: "Swiss table"
+  chapter: 16
+  definition: "The map implementation since Go 1.24. Slots are grouped in eights with a control word of one-byte hash fingerprints, so lookups compare eight slots at once."
+pprof:
+  term: "pprof"
+  chapter: 17
+  definition: "Go's profiler and its visualiser. Profiles CPU, heap, allocations, goroutines, blocking and mutex contention."
+sync-pool:
+  term: "sync.Pool"
+  chapter: 17
+  definition: "A cache of reusable temporary objects that reduces allocation pressure. The GC may empty it at any time."
+reflect:
+  term: "reflect"
+  chapter: 18
+  definition: "The package for inspecting and manipulating types and values at run time. Powerful, slow, and best kept inside libraries."
+unsafe:
+  term: "unsafe"
+  chapter: 18
+  definition: "The package that steps around the type system, allowing pointer conversions and arithmetic. Code using it gives up Go's memory-safety guarantees."
+cgo:
+  term: "cgo"
+  chapter: 18
+  definition: "The mechanism for calling C from Go and back. It costs build simplicity, cross-compilation and per-call overhead."
+build-tag:
+  term: "build constraint"
+  chapter: 18
+  definition: "A //go:build line at the top of a file that includes or excludes it based on OS, architecture or custom tags."
+iterator:
+  term: "range-over-func iterator"
+  chapter: 18
+  definition: "Since Go 1.23, a function of type func(yield func(V) bool) can be used directly in a for range loop. The iter package names these iter.Seq and iter.Seq2."

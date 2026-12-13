@@ -1,0 +1,14 @@
+kind: recall
+title: What makes a package a program?
+from: 1
+prompt: Which pair turns a package into something `go build` produces an executable from?
+choices:
+  - A file named main.go and a go.mod
+  - "`package main` and a `func main()`"
+  - An exported Main function
+  - A shebang line at the top of the file
+answer: 1
+explanation: |
+  The file name doesn't matter at all. What matters is `package main` and a `func main()` with no parameters and no results.
+hints:
+  - Go doesn't care what the file is called.

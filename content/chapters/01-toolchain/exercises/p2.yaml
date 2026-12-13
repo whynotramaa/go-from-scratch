@@ -1,0 +1,32 @@
+kind: predict
+verify: false
+title: Exported or not?
+prompt: Which call in `main` will stop this program from compiling? Assume `shop` is a package in the same module with the functions shown.
+code: |
+  // package shop
+  func Total(prices []int) int { return sum(prices) }
+  func sum(xs []int) int {
+  	n := 0
+  	for _, x := range xs {
+  		n += x
+  	}
+  	return n
+  }
+
+  // package main
+  func main() {
+  	fmt.Println(shop.Total([]int{1, 2}))
+  	fmt.Println(shop.sum([]int{1, 2}))
+  }
+choices:
+  - shop.Total(...)
+  - shop.sum(...)
+  - Both compile fine
+  - Neither, main has no imports
+answer: shop.sum(...)
+explanation: |
+  Lowercase names are private to their package. `Total` starts with a capital letter, so it's exported. `sum` is lowercase, so `main` can't see it and the compiler reports `undefined: shop.sum`.
+trap: |
+  There's no `export` keyword in Go and nothing like Python's "private by convention". The first letter of the name is the rule, and the compiler enforces it.
+hints:
+  - Look at the first letter of each function name.

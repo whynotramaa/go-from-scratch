@@ -1,0 +1,49 @@
+kind: build
+title: A tiny version string
+prompt: Write `Version(name string, major, minor, patch int) string` that returns strings like `hello v1.4.2`. If `name` is empty, use `app`. Use the standard library's `fmt` package.
+starter: |
+  package kata
+
+  // Version formats a program name and semantic version.
+  func Version(name string, major, minor, patch int) string {
+  	return ""
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestVersion(t *testing.T) {
+  	tests := []struct {
+  		name                string
+  		major, minor, patch int
+  		want                string
+  	}{
+  		{"hello", 1, 4, 2, "hello v1.4.2"},
+  		{"", 0, 1, 0, "app v0.1.0"},
+  		{"go", 1, 27, 5, "go v1.27.5"},
+  	}
+  	for _, tt := range tests {
+  		if got := Version(tt.name, tt.major, tt.minor, tt.patch); got != tt.want {
+  			t.Errorf("Version(%q, %d, %d, %d) = %q, want %q", tt.name, tt.major, tt.minor, tt.patch, got, tt.want)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import "fmt"
+
+  // Version formats a program name and semantic version.
+  func Version(name string, major, minor, patch int) string {
+  	if name == "" {
+  		name = "app"
+  	}
+  	return fmt.Sprintf("%s v%d.%d.%d", name, major, minor, patch)
+  }
+explanation: |
+  `fmt.Sprintf` works like `Printf` but returns the string instead of printing it. Parameters are ordinary variables, so reassigning `name` is fine. Notice `major, minor, patch int`: consecutive parameters of the same type can share it.
+hints:
+  - "`fmt.Sprintf` returns a formatted string."
+  - "`%s` formats a string, `%d` an integer."
+  - Handle the empty name before formatting.
