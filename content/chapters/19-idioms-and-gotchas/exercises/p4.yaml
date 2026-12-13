@@ -1,0 +1,36 @@
+kind: predict
+title: Silent fields
+prompt: The JSON has every key. What does the struct end up with?
+code: |
+  package main
+
+  import (
+  	"encoding/json"
+  	"fmt"
+  )
+
+  type User struct {
+  	Name  string `json:"name"`
+  	email string `json:"email"`
+  	Age   int
+  }
+
+  func main() {
+  	var u User
+  	err := json.Unmarshal([]byte(`{"name":"Ana","email":"a@b.c","age":31}`), &u)
+  	fmt.Printf("%q %q %d %v\n", u.Name, u.email, u.Age, err)
+  }
+choices:
+  - "\"Ana\" \"a@b.c\" 31 <nil>"
+  - "\"Ana\" \"\" 31 <nil>"
+  - "\"Ana\" \"\" 0 <nil>"
+  - "An error about the unexported field"
+answer: |
+  "Ana" "" 31 <nil>
+explanation: |
+  `email` is unexported, so json can't set it, tag or not, and it says nothing. `Age` has no tag, but json matches keys to field names case-insensitively, so "age" fills it.
+trap: |
+  The tag on an unexported field does nothing at all.
+hints:
+  - Can reflection set a lower-case field from another package?
+  - How does json match a key to a field with no tag?

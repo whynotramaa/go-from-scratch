@@ -1,0 +1,24 @@
+kind: predict
+title: Truncating division
+prompt: What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	fmt.Println(-9/4, -9%4, 9/-4)
+  }
+choices:
+  - "-3 3 -3"
+  - "-2 -1 -2"
+  - "-2 1 -2"
+  - "-3 -1 -2"
+answer: |
+  -2 -1 -2
+explanation: |
+  Go's integer division truncates toward zero, so -9/4 is -2 (not -3, as with floor division). The remainder takes the sign of the left operand: -9 = 4*(-2) + (-1).
+trap: |
+  Python's // floors, giving -3 and a remainder of 3. Go doesn't.
+hints:
+  - Truncate toward zero.

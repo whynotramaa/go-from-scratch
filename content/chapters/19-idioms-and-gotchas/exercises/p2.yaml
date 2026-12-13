@@ -1,0 +1,36 @@
+kind: predict
+title: The value receiver
+prompt: What does this print?
+code: |
+  package main
+
+  import "fmt"
+
+  type Tally struct{ hits []int; total int }
+
+  func (t Tally) Add(n int) {
+  	t.total += n
+  	if len(t.hits) > 0 {
+  		t.hits[0] = n
+  	}
+  }
+
+  func main() {
+  	t := Tally{hits: make([]int, 1)}
+  	t.Add(5)
+  	fmt.Println(t.total, t.hits[0])
+  }
+choices:
+  - "5 5"
+  - "0 0"
+  - "0 5"
+  - "5 0"
+answer: |
+  0 5
+explanation: |
+  The value receiver gets a copy of the struct, so `total` changes only in the copy. But the copy's `hits` slice header points to the same backing array, so writing an element is visible to the caller. Half-shared state like this is why types with mutating methods should use pointer receivers.
+trap: |
+  Copying a struct copies the slice header, not the array behind it.
+hints:
+  - What does copying a slice field actually copy?
+verify: false

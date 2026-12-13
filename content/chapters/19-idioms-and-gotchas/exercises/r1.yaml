@@ -1,0 +1,14 @@
+kind: recall
+title: Breaking out early
+from: 18
+prompt: Inside an iterator, what should happen when yield returns false?
+choices:
+  - Call yield again with the next value
+  - Return immediately
+  - Panic
+  - Reset and start over
+answer: 1
+explanation: |
+  False means the loop body broke out or returned. The iterator must stop; calling yield again panics.
+hints:
+  - The loop has already ended.

@@ -1,0 +1,28 @@
+kind: predict
+title: Append into spare room
+prompt: What prints?
+code: |
+  package main
+
+  import "fmt"
+
+  func main() {
+  	s := make([]string, 0, 3)
+  	s = append(s, "a")
+  	x := append(s, "x")
+  	y := append(s, "y")
+  	fmt.Println(x[1], y[1], len(s))
+  }
+choices:
+  - "x y 1"
+  - "y y 1"
+  - "x x 1"
+  - "y y 3"
+answer: |
+  y y 1
+explanation: |
+  `s` has length 1 and capacity 3. Both appends write into index 1 of the same backing array, so the second overwrites the first, and x and y both see "y". `s` itself still has length 1.
+trap: |
+  Appending to a slice with spare capacity doesn't copy, so two results can share memory.
+hints:
+  - Does either append need to grow the array?

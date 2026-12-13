@@ -1,0 +1,102 @@
+kind: build
+title: A zero value that works
+prompt: "Write a `Registry` type with `Register(name string, fn func() string) error` and `Call(name string) (string, error)`. Its zero value must be ready to use (no constructor), it must be safe for concurrent use, registering a name twice returns an error, and calling an unknown name returns an error wrapping the exported `ErrUnknown`."
+starter: |
+  package kata
+
+  import "errors"
+
+  // ErrUnknown is returned by Call for names never registered.
+  var ErrUnknown = errors.New("unknown name")
+
+  // Registry maps names to functions.
+  type Registry struct{}
+
+  // Register adds fn under name.
+  func (r *Registry) Register(name string, fn func() string) error { return nil }
+
+  // Call runs the function registered under name.
+  func (r *Registry) Call(name string) (string, error) { return "", nil }
+tests: |
+  package kata
+
+  import (
+  	"errors"
+  	"fmt"
+  	"sync"
+  	"testing"
+  )
+
+  func TestRegistry(t *testing.T) {
+  	var r Registry
+  	if err := r.Register("hi", func() string { return "hello" }); err != nil {
+  		t.Fatal(err)
+  	}
+  	if err := r.Register("hi", func() string { return "again" }); err == nil {
+  		t.Error("registering twice should fail")
+  	}
+  	if got, err := r.Call("hi"); got != "hello" || err != nil {
+  		t.Errorf("Call(hi) = %q, %v", got, err)
+  	}
+  	if _, err := r.Call("nope"); !errors.Is(err, ErrUnknown) {
+  		t.Errorf("Call(nope) error = %v, want ErrUnknown", err)
+  	}
+  	var wg sync.WaitGroup
+  	for i := range 50 {
+  		wg.Go(func() {
+  			name := fmt.Sprint("f", i)
+  			r.Register(name, func() string { return name })
+  			r.Call(name)
+  		})
+  	}
+  	wg.Wait()
+  }
+solution: |
+  package kata
+
+  import (
+  	"errors"
+  	"fmt"
+  	"sync"
+  )
+
+  // ErrUnknown is returned by Call for names never registered.
+  var ErrUnknown = errors.New("unknown name")
+
+  // Registry maps names to functions.
+  type Registry struct {
+  	mu  sync.RWMutex
+  	fns map[string]func() string
+  }
+
+  // Register adds fn under name.
+  func (r *Registry) Register(name string, fn func() string) error {
+  	r.mu.Lock()
+  	defer r.mu.Unlock()
+  	if _, ok := r.fns[name]; ok {
+  		return fmt.Errorf("register %q: already registered", name)
+  	}
+  	if r.fns == nil {
+  		r.fns = map[string]func() string{}
+  	}
+  	r.fns[name] = fn
+  	return nil
+  }
+
+  // Call runs the function registered under name.
+  func (r *Registry) Call(name string) (string, error) {
+  	r.mu.RLock()
+  	fn, ok := r.fns[name]
+  	r.mu.RUnlock()
+  	if !ok {
+  		return "", fmt.Errorf("call %q: %w", name, ErrUnknown)
+  	}
+  	return fn(), nil
+  }
+explanation: |
+  The zero mutex is unlocked and the nil map is fine to read, so only the first write has to create the map. Pointer receivers keep everyone on the same mutex. Unlocking before calling `fn` means a slow or re-entrant function can't hold the lock.
+hints:
+  - A nil map can be read but not written. Create it on first Register.
+  - Use pointer receivers, so the mutex isn't copied.
+  - Wrap ErrUnknown with %w.
+race: true

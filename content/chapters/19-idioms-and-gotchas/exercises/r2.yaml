@@ -1,0 +1,14 @@
+kind: recall
+title: Generated code
+from: 18
+prompt: When does go generate run?
+choices:
+  - On every go build
+  - On every go test
+  - Only when you run go generate yourself
+  - When a module is downloaded
+answer: 2
+explanation: |
+  go generate never runs automatically. You run it when inputs change and commit the generated files, so users of your package never need the generator.
+hints:
+  - Who needs the generator installed?

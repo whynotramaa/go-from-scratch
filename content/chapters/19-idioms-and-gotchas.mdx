@@ -1,0 +1,386 @@
+---
+number: 19
+title: Idioms and Gotchas
+short: Idioms and gotchas
+hook: "You know the language now. What's left is taste: the habits that make Go code look like Go, and the short list of traps that catch everyone at least once. This last chapter collects both, so you can spot them in your own code and in review."
+accent: "#F4A261"
+readTime: 30
+outcomes:
+  - Design APIs that accept interfaces, return concrete types and have useful zero values
+  - Name packages, types and functions the way Go programmers expect
+  - Shape packages around what they provide, and keep main thin
+  - Recognise the common traps, from slice aliasing to shadowed errors, before they bite
+  - Know which tools catch which mistakes, and run them by default
+---
+
+## Learning the accent
+
+Learning a language's grammar is one thing. Sounding like a native speaker is another. You can say something perfectly correct that no native would ever say, and they'll understand you, but they'll also know at once that you learned it from a book.
+
+Code is the same. Go written by someone fresh from Java tends to have deep type hierarchies, getters for everything and interfaces declared before anything uses them. Go written by someone fresh from Python tends to have `interface{}` everywhere and errors ignored. It all compiles. It just doesn't read like Go, and other Go programmers will find it harder to work with.
+
+This chapter is about the accent. The first half is idioms: the shapes good Go code tends to take, and the reasons behind them. The second half is gotchas: the traps in the language that catch even experienced people. Most of the ideas have come up somewhere earlier in the book. Here they're gathered into one place you can come back to.
+
+## Accept interfaces, return structs
+
+This is the most quoted Go proverb, and it's about where interfaces belong.
+
+**Accept interfaces.** When a function needs something from its argument, ask for the smallest interface that provides it. A function that only reads should take an `io.Reader`, not an `*os.File`. Now it works with files, network connections, HTTP bodies, compressed streams and, in tests, a `strings.Reader`.
+
+**Return structs.** When a function creates something, return the concrete type, like `*Store` or `*Client`. The caller gets every method, not just the ones some interface chose to include. If a caller wants an interface, they can make one, and Go's implicit interfaces mean the concrete type will satisfy it without any changes.
+
+That leads to a related habit: **define interfaces where they're used, not where they're implemented.** In Java you'd write `interface UserStore` next to `class PostgresUserStore`. In Go, the package that **needs** a store declares the small interface it needs:
+
+```go
+// In package billing, which only needs to look users up.
+type userFinder interface {
+	FindUser(ctx context.Context, id int64) (User, error)
+}
+
+func Charge(ctx context.Context, users userFinder, id int64, cents int) error {
+	u, err := users.FindUser(ctx, id)
+	...
+}
+```
+
+The real store, in another package, has twenty methods and doesn't know `userFinder` exists. Billing depends only on the one method it uses, and a test can pass a tiny fake. Interfaces discovered from the consumer's side stay small, and small interfaces are the useful ones. In the standard library, `io.Reader`, `io.Writer`, `fmt.Stringer` and `error` each have **one** method.
+
+<Takeaway>Take the smallest interface you need, return concrete types, and declare interfaces in the package that uses them.</Takeaway>
+
+## Make the zero value useful
+
+In Go, every variable starts as the zero value of its type. Good types are designed so that zero value **works**, with no constructor needed:
+
+```go
+var buf bytes.Buffer      // an empty buffer, ready to write to
+var mu sync.Mutex         // an unlocked mutex
+var wg sync.WaitGroup     // a group with nothing to wait for
+var sb strings.Builder    // an empty builder
+```
+
+When you design a struct, try to make the same thing true. A `Cache` whose map is created lazily on first write is easier to use than one that panics unless you called `NewCache`. If a type does need setup, because it must have a database connection or a non-zero setting, provide a `New` function and make it the obvious way in.
+
+A useful zero value also means **embedding works**: a struct that contains a `sync.Mutex` field is ready to lock as soon as it's declared. That's why mutexes are almost always fields, not pointers.
+
+<Takeaway>Design types so their zero value is ready to use. Add a New function only when setup is truly required.</Takeaway>
+
+## Naming
+
+Go has strong naming conventions, and following them is a big part of the accent.
+
+**Packages are short, lower case, single words**: `http`, `json`, `user`, `billing`. No underscores, no `mixedCaps`. Avoid meaningless names like `util`, `common`, `helpers` or `misc`. They say nothing about what's inside, and they grow forever.
+
+**Don't repeat the package name.** Callers always write the package name, so it's part of every identifier. `http.Server`, not `http.HTTPServer`. `user.New`, not `user.NewUser`. `bytes.Buffer`, not `bytes.ByteBuffer`. If the package mostly provides one type, a plain `New` is conventional.
+
+**Short names for short scopes.** A loop index is `i`. A `context.Context` is `ctx`. A reader in a three-line function is `r`. The further a name travels from where it's declared, the more descriptive it should be. A package-level variable deserves a real name; a variable used on the next line doesn't.
+
+**Initialisms keep their case**: `URL`, `ID`, `HTTP`, so `userID`, `ParseURL` and `ServeHTTP`, not `userId` or `ParseUrl`.
+
+**No getters prefix.** A method returning the owner is `Owner()`, not `GetOwner()`. A setter, if you need one, is `SetOwner`.
+
+**One-method interfaces end in -er**: `Reader`, `Writer`, `Stringer`, `Notifier`.
+
+**Errors**: variables are `ErrNotFound`, types are `NotFoundError`, and messages are lower case with no full stop, because they get wrapped into sentences: `"open config: permission denied"`.
+
+## Package design
+
+A package should be organised around **what it provides**, not what kind of code it contains. Packages called `models`, `controllers` and `services` force every feature to be spread across three folders and create import cycles. Packages called `order`, `payment` and `inventory` keep related code together, and each one's API tells you what it's for.
+
+A few more rules of thumb:
+
+- **Keep `main` thin.** `main` reads configuration, builds the pieces, wires them together and starts the program. The logic lives in packages that can be tested without starting the whole thing.
+- **Pass dependencies in explicitly.** Give a handler the `*Store` it needs as a field or parameter. Package-level variables holding a database connection make testing hard and hide what depends on what.
+- **Use `internal/`** for packages that are an implementation detail (chapter 14). It's much easier to make an internal package public later than the other way round.
+- **Don't panic in libraries.** Return errors. A library that panics on bad input takes down every program that uses it. Panics are for truly impossible situations, and for `Must` helpers used during initialisation, like `regexp.MustCompile`.
+- **Context goes first.** A function that does I/O or might take a while takes `ctx context.Context` as its first parameter, and never stores it in a struct.
+- **Don't start goroutines you can't stop.** A function that starts background work should give the caller a way to stop it, usually a context or a `Close` method, and wait for it to finish.
+
+For options, Go code uses two patterns. A **config struct** is simplest, and its zero values serve as defaults:
+
+```go
+srv := cache.New(cache.Options{MaxEntries: 1000, TTL: time.Minute})
+```
+
+**Functional options** are popular for APIs with many optional settings that may grow over time:
+
+```go
+srv := cache.New(cache.WithMaxEntries(1000), cache.WithTTL(time.Minute))
+```
+
+Each `WithX` returns a function that changes a private config. They're more flexible and more code. Prefer the struct until you have a reason not to.
+
+<Takeaway>Organise packages by what they provide, keep main thin, pass dependencies explicitly, return errors instead of panicking, put ctx first, and own every goroutine you start.</Takeaway>
+
+## A field guide to gotchas
+
+Now the traps. Each one is small, real, and has caught experienced Go programmers. For each, there's the code, what it does, and how to avoid it.
+
+### 1. Two appends, one array
+
+```go run
+package main
+
+import "fmt"
+
+func main() {
+	base := make([]int, 3, 4)
+	a := append(base, 1)
+	b := append(base, 2)
+	fmt.Println(a, b)
+}
+```
+
+```output
+[0 0 0 2] [0 0 0 2]
+```
+
+`base` has room for one more element. The first `append` writes `1` into that spare slot, and `a` shares the array. The second `append` writes `2` into **the same slot**, so now both `a` and `b` see `2`. Nothing was copied, because nothing needed to grow.
+
+Avoid it by never appending to a slice you don't own and then keeping both results. When you need an independent copy, use `slices.Clone`, or the full slice expression `base[:len(base):len(base)]`, which limits capacity so the next append must copy (chapter 4).
+
+### 2. A map of structs can't be changed in place
+
+```go run fails stderr
+package main
+
+type counter struct{ n int }
+
+func main() {
+	m := map[string]counter{"a": {}}
+	m["a"].n++
+}
+```
+
+```output
+# play
+./main.go:7:2: cannot assign to struct field m["a"].n in map
+```
+
+`m["a"]` gives you a **copy** of the struct, not a reference to the one in the map, and the map may move its values when it grows (chapter 16). Changing a field of a temporary copy would be pointless, so the compiler refuses. Either read, change and write back (`c := m["a"]; c.n++; m["a"] = c`), or store pointers: `map[string]*counter`.
+
+### 3. The shadowed error
+
+```go run
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+func find(id int) (string, error) {
+	if id == 0 {
+		return "", errors.New("not found")
+	}
+	return "ana", nil
+}
+
+func lookup(id int) (name string, err error) {
+	if id > 0 {
+		name, err := find(id)
+		if err != nil {
+			return "", err
+		}
+		_ = name
+	}
+	return name, err
+}
+
+func main() {
+	fmt.Printf("%q\n", must(lookup(7)))
+}
+
+func must(s string, err error) string {
+	if err != nil {
+		panic(err)
+	}
+	return s
+}
+```
+
+```output
+""
+```
+
+`find(7)` returned `"ana"`, but `lookup` returned an empty string. The `:=` inside the `if` block didn't assign to the named results. It declared **new** variables, `name` and `err`, that exist only inside that block and shadow the outer ones. The outer `name` was never touched. (The `_ = name` line is there because Go refuses to compile an unused variable, which is often the clue that saves you.)
+
+Avoid it by using `=` when you mean to assign to an existing variable, keeping functions short, and avoiding named results in long functions. Linters with a shadow check will flag this.
+
+### 4. Comparing times with ==
+
+```go run
+package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func main() {
+	t1 := time.Now()
+	t2 := t1.Round(0)
+	fmt.Println(t1 == t2, t1.Equal(t2))
+}
+```
+
+```output
+false true
+```
+
+`t1` and `t2` are the same instant. `Round(0)` only strips the hidden **monotonic clock** reading that `time.Now()` includes for measuring durations accurately. But `==` compares every field of the `time.Time` struct, including that reading and the location. Always compare times with `Equal`, `Before` and `After`, and don't use `time.Time` as a map key without normalising it first with `t.UTC().Round(0)`.
+
+### 5. Unexported fields are invisible to encoders
+
+```go run
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+type Account struct {
+	Name    string
+	balance int
+}
+
+func main() {
+	out, _ := json.Marshal(Account{Name: "Ana", balance: 100})
+	fmt.Println(string(out))
+}
+```
+
+```output
+{"Name":"Ana"}
+```
+
+`encoding/json` works through reflection, and reflection can't read unexported fields from another package (chapter 18). So `balance` is silently skipped: no error, no warning. The same happens on decoding, where the field just stays zero. If a field should be in the JSON, it must start with a capital letter, and a tag like `json:"balance"` gives it a lower-case name in the output.
+
+### 6. Integers wrap, and division truncates
+
+```go run
+package main
+
+import "fmt"
+
+func main() {
+	var x int8 = 127
+	x++
+	fmt.Println(x, 7/2, -7/2, -7%3)
+}
+```
+
+```output
+-128 3 -3 -1
+```
+
+Go integers don't raise an error on overflow. They wrap around: one past the largest `int8` is the smallest. Integer division truncates **toward zero**, so `-7/2` is `-3`, not `-4` as in Python, and the remainder takes the sign of the left side, so `-7%3` is `-1`. For counters and sizes, use `int` (64 bits on modern machines), and for money, count in the smallest unit, like cents, in an `int64`, never in a `float64`.
+
+### 7. Defers run at function exit, in reverse
+
+```go run
+package main
+
+import "fmt"
+
+func main() {
+	for i := range 3 {
+		defer fmt.Println("deferred", i)
+	}
+	fmt.Println("loop done")
+}
+```
+
+```output
+loop done
+deferred 2
+deferred 1
+deferred 0
+```
+
+A `defer` runs when the **function** returns, not when the loop iteration or block ends. Arguments are evaluated immediately, which is why each line has its own `i`, and the calls run last-in, first-out. The real trap is opening files in a loop with `defer f.Close()`: none of them close until the whole function ends, and with enough files you run out. Move the loop body into its own function so each `defer` runs per iteration.
+
+### 8. Copying a lock
+
+```go run
+package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+type Counter struct {
+	mu sync.Mutex
+	n  int
+}
+
+func (c Counter) Inc() {
+	c.mu.Lock()
+	c.n++
+	c.mu.Unlock()
+}
+
+func main() {
+	var c Counter
+	c.Inc()
+	fmt.Println(c.n)
+}
+```
+
+```output
+0
+```
+
+`Inc` has a **value** receiver, so it works on a copy of the counter: a copy of `n`, and a copy of the mutex. The real counter never changes, and if other goroutines were involved, each would lock its own copy of the mutex, which protects nothing. `go vet` catches this one:
+
+```text
+./main.go:13:9: Inc passes lock by value: play.Counter contains sync.Mutex
+```
+
+The fix is a pointer receiver, `func (c *Counter) Inc()`. As a rule, a type that contains a mutex should only ever be used through a pointer.
+
+### 9. And the ones you've already met
+
+Some gotchas got whole sections earlier in the book, so here's just the reminder:
+
+- **The typed nil interface** (chapter 7). Returning a nil `*MyError` as an `error` gives a non-nil error. Return a literal `nil` on success.
+- **Writing to a nil map panics** (chapter 4), but reading from one is fine. Initialise with `make` or a literal.
+- **Ranging over a map has no order** (chapter 16). Sort the keys when order matters.
+- **Indexing a string gives bytes, ranging gives runes** (chapter 2). `len("héllo")` is 6.
+- **A goroutine that blocks forever leaks** (chapter 10), along with everything it references. Give every goroutine a way to finish, usually a context.
+- **Headers after the body are ignored** (chapter 15). Set headers, then `WriteHeader`, then write.
+- **Loop variables are per-iteration since Go 1.22.** Old advice about copying `i := i` before starting a goroutine is no longer needed, but you'll still see it in older code.
+
+<Takeaway>Most Go gotchas come from copies (struct values, map entries, receivers, locks), shared backing arrays, and shadowing with :=. When behaviour surprises you, ask "is this a copy?" first.</Takeaway>
+
+## Let the tools catch it
+
+The most experienced Go programmers aren't the ones who never make these mistakes. They're the ones whose tools catch them before review. A sensible default for every project:
+
+```text
+ Tool                  Catches
+ ────────────────────  ────────────────────────────────────────────────
+ gofmt                 formatting arguments, forever
+ go vet                copied locks, bad Printf verbs, unreachable code,
+                       struct tags, misuse of unsafe.Pointer, and more
+ go test -race         data races, in whatever your tests exercise
+ staticcheck           shadowing, deprecated APIs, dead code, hundreds
+                       of subtle bugs (or golangci-lint, which bundles it)
+ govulncheck           known vulnerabilities in code you actually call
+```
+
+Run them in CI and in your editor (gopls runs many of these as you type). They cost nothing and catch a large share of the traps in this chapter.
+
+## Where to go from here
+
+You've reached the end of the book. You know the types, the control flow, the memory model, interfaces, errors, generics, concurrency and its patterns, the standard library, testing, modules, real services, the runtime, performance and the advanced corners. That's the whole language and most of what working Go programmers use every day.
+
+What turns that knowledge into fluency is reading and writing real code:
+
+- **Read the standard library.** It's the best Go code there is, and it's on your machine already: `go doc -src strings.Builder` shows the source for anything. `net/http`, `strings` and `sync` are good places to start.
+- **Build something you'll use.** A command-line tool for a chore you do every week. A small web service. A bot. Nothing teaches like a program with a real user, even if the user is you.
+- **Read Effective Go and the Go Code Review Comments wiki.** They're the original source of much of this chapter, and short enough for an afternoon.
+- **Follow the release notes.** Go changes slowly and carefully, twice a year. Each release brings a few improvements worth knowing, like the ones you've met in this book.
+
+And keep the playground for each chapter close. When something surprises you, the fastest way to understand it is the one this whole book was built on: write the smallest program that shows it, run it, and look at what really happens.

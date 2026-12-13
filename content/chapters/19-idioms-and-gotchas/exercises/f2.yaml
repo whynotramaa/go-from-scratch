@@ -1,0 +1,43 @@
+kind: fix
+title: Updating a map of structs
+prompt: "`Bump` should add one to the `Visits` of the named page, creating it if needed. The starter doesn't compile. Fix it without changing the map's type."
+starter: |
+  package kata
+
+  // Page tracks one page's stats.
+  type Page struct{ Visits int }
+
+  // Bump records a visit to name.
+  func Bump(stats map[string]Page, name string) {
+  	stats[name].Visits++
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestBump(t *testing.T) {
+  	stats := map[string]Page{"home": {Visits: 2}}
+  	Bump(stats, "home")
+  	Bump(stats, "about")
+  	Bump(stats, "about")
+  	if stats["home"].Visits != 3 || stats["about"].Visits != 2 {
+  		t.Errorf("got %+v", stats)
+  	}
+  }
+solution: |
+  package kata
+
+  // Page tracks one page's stats.
+  type Page struct{ Visits int }
+
+  // Bump records a visit to name.
+  func Bump(stats map[string]Page, name string) {
+  	p := stats[name]
+  	p.Visits++
+  	stats[name] = p
+  }
+explanation: |
+  A map index gives a copy of the struct, so you can't assign to its fields. Read it into a variable, change that, and store it back. A missing key reads as the zero Page, so new pages need no special case.
+hints:
+  - Read, change, write back.
