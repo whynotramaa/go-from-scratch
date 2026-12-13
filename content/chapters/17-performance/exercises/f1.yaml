@@ -1,0 +1,64 @@
+kind: fix
+title: Quadratic string building
+prompt: "`CSVLine` joins fields with commas. It's correct but allocates once per field, plus once per comma. Rewrite it so a call makes at most 2 allocations, using a `strings.Builder`."
+starter: |
+  package kata
+
+  // CSVLine joins fields with commas.
+  func CSVLine(fields []string) string {
+  	line := ""
+  	for i, f := range fields {
+  		if i > 0 {
+  			line += ","
+  		}
+  		line += f
+  	}
+  	return line
+  }
+tests: |
+  package kata
+
+  import (
+  	"strings"
+  	"testing"
+  )
+
+  func TestCSVLine(t *testing.T) {
+  	if got := CSVLine([]string{"a", "bb", "ccc"}); got != "a,bb,ccc" {
+  		t.Errorf("got %q", got)
+  	}
+  	if got := CSVLine(nil); got != "" {
+  		t.Errorf("empty: got %q", got)
+  	}
+  	fields := strings.Split(strings.Repeat("field,", 200), ",")
+  	allocs := testing.AllocsPerRun(50, func() { CSVLine(fields) })
+  	if allocs > 2 {
+  		t.Errorf("%v allocations per call, want at most 2", allocs)
+  	}
+  }
+solution: |
+  package kata
+
+  import "strings"
+
+  // CSVLine joins fields with commas.
+  func CSVLine(fields []string) string {
+  	n := 0
+  	for _, f := range fields {
+  		n += len(f) + 1
+  	}
+  	var b strings.Builder
+  	b.Grow(n)
+  	for i, f := range fields {
+  		if i > 0 {
+  			b.WriteByte(',')
+  		}
+  		b.WriteString(f)
+  	}
+  	return b.String()
+  }
+explanation: |
+  A Builder appends into one buffer and turns it into a string without copying. Growing it to the final size up front means it allocates exactly once. (`strings.Join` does the same thing, and would also pass.)
+hints:
+  - A Builder alone may still grow a few times. How can you tell it the size up front?
+  - Sum the field lengths, plus one per comma.

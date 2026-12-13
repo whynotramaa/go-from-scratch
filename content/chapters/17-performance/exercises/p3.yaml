@@ -1,0 +1,19 @@
+kind: predict
+title: flat and cum
+prompt: "In a CPU profile, `handleOrder` shows flat 2% and cum 61%. What does that tell you?"
+code: |
+  //       flat  flat%   sum%        cum   cum%
+  //       40ms  2.00%  ...       1220ms 61.00%  main.handleOrder
+choices:
+  - "handleOrder is fast and can be ignored"
+  - "handleOrder itself does little work; the functions it calls take most of the time"
+  - "handleOrder is called 61% of the time"
+  - "The profile is wrong"
+answer: "handleOrder itself does little work; the functions it calls take most of the time"
+explanation: |
+  flat is time in the function's own code, cum includes everything it calls. A low flat and high cum means the cost is further down the call chain, so look at its callees with -list or the flame graph.
+trap: |
+  A small flat number doesn't mean the function is cheap to call.
+hints:
+  - What does cum include that flat doesn't?
+verify: false

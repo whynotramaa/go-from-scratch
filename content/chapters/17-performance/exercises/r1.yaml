@@ -1,0 +1,14 @@
+kind: recall
+title: Tuning the collector
+from: 16
+prompt: Your service runs in a container with a 2 GiB memory limit. Which runtime setting should you add first?
+choices:
+  - GOGC=off
+  - GOMAXPROCS=1
+  - GOMEMLIMIT set a little below 2 GiB
+  - GODEBUG=gctrace=1
+answer: 2
+explanation: |
+  GOMEMLIMIT makes the collector work harder as memory nears the limit, rather than letting the container be killed. Leave some headroom below the container's limit.
+hints:
+  - Which setting knows about total memory?

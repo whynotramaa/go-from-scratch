@@ -1,0 +1,49 @@
+kind: build
+title: An allocation-free formatter
+prompt: "Write `AppendPoint(dst []byte, x, y int) []byte` that appends `(x, y)` to dst, like `(3, -4)`, and returns the extended slice. It must not allocate when dst has enough capacity. This is the `append`-style API the standard library uses in `strconv.AppendInt`, so callers can reuse one buffer."
+starter: |
+  package kata
+
+  // AppendPoint appends "(x, y)" to dst.
+  func AppendPoint(dst []byte, x, y int) []byte {
+  	return dst
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestAppendPoint(t *testing.T) {
+  	got := string(AppendPoint([]byte("p="), 3, -4))
+  	if got != "p=(3, -4)" {
+  		t.Errorf("got %q", got)
+  	}
+  	if got := string(AppendPoint(nil, 0, 1234567)); got != "(0, 1234567)" {
+  		t.Errorf("got %q", got)
+  	}
+  	buf := make([]byte, 0, 64)
+  	allocs := testing.AllocsPerRun(100, func() {
+  		buf = AppendPoint(buf[:0], 123, -456)
+  	})
+  	if allocs != 0 {
+  		t.Errorf("%v allocations, want 0", allocs)
+  	}
+  }
+solution: |
+  package kata
+
+  import "strconv"
+
+  // AppendPoint appends "(x, y)" to dst.
+  func AppendPoint(dst []byte, x, y int) []byte {
+  	dst = append(dst, '(')
+  	dst = strconv.AppendInt(dst, int64(x), 10)
+  	dst = append(dst, ", "...)
+  	dst = strconv.AppendInt(dst, int64(y), 10)
+  	return append(dst, ')')
+  }
+explanation: |
+  `fmt.Sprintf("(%d, %d)", x, y)` would box both ints and allocate a new string. Appending into the caller's slice with `strconv.AppendInt` writes straight into memory the caller already owns, so with enough capacity nothing is allocated at all.
+hints:
+  - strconv has an append version of Itoa.
+  - Appending a string to a []byte works with `append(dst, ", "...)`.

@@ -1,0 +1,14 @@
+kind: recall
+title: Map lookups
+from: 16
+prompt: In Go's Swiss-table maps, what is the 7-bit h2 fingerprint used for?
+choices:
+  - Choosing which group to start probing
+  - Rejecting most slots in a group without comparing their keys
+  - Randomising iteration order
+  - Storing the value's type
+answer: 1
+explanation: |
+  Each group's control word holds one fingerprint byte per slot. Comparing h2 against all eight at once rules out almost every non-matching slot before any key is compared. The high bits, h1, choose the group.
+hints:
+  - It's compared eight at a time.

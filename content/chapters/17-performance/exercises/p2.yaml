@@ -1,0 +1,23 @@
+kind: predict
+title: Reading benchstat
+prompt: "benchstat prints this line comparing old and new. What can you claim?"
+code: |
+  // benchstat old.txt new.txt
+  //
+  //           │   old.txt   │            new.txt             │
+  //           │   sec/op    │   sec/op     vs base           │
+  // Parse-8     4.210µ ± 9%   4.050µ ± 11%  ~ (p=0.310 n=6)
+choices:
+  - "The new version is 3.8% faster"
+  - "The new version is slower"
+  - "No real difference was measured"
+  - "The benchmark is broken"
+answer: |
+  No real difference was measured
+explanation: |
+  `~` means the difference is within the noise, and p=0.310 is far above the usual 0.05. The runs vary by about 10%, so a 4% change can't be told apart from chance.
+trap: |
+  The medians differ, but that alone proves nothing.
+hints:
+  - What does ~ mean?
+verify: false

@@ -1,0 +1,56 @@
+kind: fix
+title: A pool that leaks state
+prompt: "`Greet` uses a pooled buffer, but some callers see text from earlier calls in their result. Find the missing step and fix it."
+starter: |
+  package kata
+
+  import (
+  	"bytes"
+  	"sync"
+  )
+
+  var pool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
+  // Greet returns "hello, NAME".
+  func Greet(name string) string {
+  	buf := pool.Get().(*bytes.Buffer)
+  	defer pool.Put(buf)
+  	buf.WriteString("hello, ")
+  	buf.WriteString(name)
+  	return buf.String()
+  }
+tests: |
+  package kata
+
+  import "testing"
+
+  func TestGreet(t *testing.T) {
+  	for _, name := range []string{"ana", "bo", "cy", "di"} {
+  		if got := Greet(name); got != "hello, "+name {
+  			t.Fatalf("Greet(%q) = %q", name, got)
+  		}
+  	}
+  }
+solution: |
+  package kata
+
+  import (
+  	"bytes"
+  	"sync"
+  )
+
+  var pool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
+
+  // Greet returns "hello, NAME".
+  func Greet(name string) string {
+  	buf := pool.Get().(*bytes.Buffer)
+  	buf.Reset()
+  	defer pool.Put(buf)
+  	buf.WriteString("hello, ")
+  	buf.WriteString(name)
+  	return buf.String()
+  }
+explanation: |
+  A pooled object comes back exactly as the last user left it. Without `Reset`, each call appends to the previous greeting. Always reset on Get (or before Put, as long as you do it every time).
+hints:
+  - What's in a buffer that comes back from the pool?

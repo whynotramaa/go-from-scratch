@@ -1,0 +1,47 @@
+kind: predict
+title: Counting allocations
+prompt: "How many heap allocations does each call make?"
+code: |
+  package main
+
+  import (
+  	"fmt"
+  	"testing"
+  )
+
+  func grow(n int) []int {
+  	var s []int
+  	for i := range n {
+  		s = append(s, i)
+  	}
+  	return s
+  }
+
+  func sized(n int) []int {
+  	s := make([]int, 0, n)
+  	for i := range n {
+  		s = append(s, i)
+  	}
+  	return s
+  }
+
+  var sink []int
+
+  func main() {
+  	a := testing.AllocsPerRun(100, func() { sink = grow(1000) })
+  	b := testing.AllocsPerRun(100, func() { sink = sized(1000) })
+  	fmt.Println(a > 1, b)
+  }
+choices:
+  - "true 1"
+  - "false 1"
+  - "true 0"
+  - "false 0"
+answer: |
+  true 1
+explanation: |
+  Growing one element at a time reallocates each time the capacity runs out, several times for 1000 elements. The sized version allocates its whole array once. It can't be zero: the slice is returned and stored in a global, so it lives on the heap.
+trap: |
+  Preallocation removes the regrowth, not the allocation itself.
+hints:
+  - Does the result escape?
